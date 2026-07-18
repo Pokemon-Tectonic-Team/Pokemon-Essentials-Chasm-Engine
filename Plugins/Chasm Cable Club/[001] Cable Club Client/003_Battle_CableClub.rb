@@ -20,7 +20,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
   # around purely so the Poké X-Ray's note-taking display can still list previewed Pokémon
   # the opponent never sent out, marking them "Not Brought" once the pick cap is reached.
   attr_reader :previewed_opponent_party
-  def initialize(connection, client_id, scene, player_party, opponent_party, opponent, seed, previewed_opponent_party: nil, opponent_standby_party: nil)
+  def initialize(connection, client_id, scene, player_party, opponent_party, opponent, previewed_opponent_party: nil, opponent_standby_party: nil)
     @connection = connection
     @client_id = client_id
     @previewed_opponent_party = previewed_opponent_party
@@ -191,6 +191,32 @@ class PokeBattle_CableClub < PokeBattle_Battle
     @random_batch_pending = false
   end
 
+  # Every in-battle message that reflects a game decision piggybacks the sender's
+  # current RNG call count right after the message symbol, so the receiver can
+  # detect a silent RNG desync (a missed/extra roll somewhere) the moment the next
+  # message arrives instead of it silently corrupting the rest of the battle -
+  # unlike VS Recorder's per-turn full reseed, the server-fed random stream has no
+  # resync checkpoint (see Phase 3.5 in the plan doc). Not used for :request_random/
+  # :random_batch themselves - those are the RNG stream's own plumbing, not a
+  # peer-to-peer game decision, so there's nothing meaningful to compare there.
+  def pbSendBattleMessage(sym)
+    @connection.send do |writer|
+      writer.sym(sym)
+      writer.int(@rngCalls)
+      yield writer if block_given?
+    end
+  end
+
+  # Reads the piggybacked RNG call count off an incoming message (call right after
+  # matching on its sym, before consuming the rest of the payload) and raises
+  # CableClub::DesyncError immediately on mismatch - already has full graceful-abort
+  # handling via CableClub.do_battle's rescue clause.
+  def pbCheckRngCalls(record)
+    their_calls = record.int
+    return if their_calls == @rngCalls
+    raise CableClub::DesyncError, "RNG call count mismatch: local=#{@rngCalls}, remote=#{their_calls}"
+  end
+
   # Spins Graphics/Input/the connection until either `until_condition` (a proc,
   # checked once per pump iteration) returns true, or - when a block is given -
   # the block returns truthy for some received message. Handles the two message
@@ -292,10 +318,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
       choice = super(index, checkLaxOnly: lax, canCancel: cancancel, safeSwitch: safeSwitch)
       # bug fix for the unknown type :switch. cause: going into the pokemon menu then backing out and attacking, which sends the switch symbol regardless.
       if !cancancel # forced switches do not allow canceling, and both sides would expect a response.
-        @connection.send do |writer|
-          writer.sym(:switch)
-          writer.int(choice)
-        end
+        pbSendBattleMessage(:switch) { |writer| writer.int(choice) }
       end
       return choice
     else
@@ -303,6 +326,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
       pbWaitForMessage(status_text: "Waiting") do |type, record|
         case type
         when :switch
+          pbCheckRngCalls(record)
           result = record.int
           true
         else
@@ -399,8 +423,7 @@ class PokeBattle_CableClub_AI < PokeBattle_AI
       # TODO: patch this up to be index agnostic.
       # Would work fine if restricted to single/double battles
       target_order = CableClub::pokemon_target_order(@battle.client_id)
-      @battle.connection.send do |writer|
-        writer.sym(:battle_data)
+      @battle.pbSendBattleMessage(:battle_data) do |writer|
         # Send Extra Battle Mechanics
         writer.sym(:mechanic)
         # Mega Evolution
@@ -432,6 +455,7 @@ class PokeBattle_CableClub_AI < PokeBattle_AI
       @battle.pbWaitForMessage(status_text: "Waiting") do |type, record|
         case type
         when :battle_data
+          @battle.pbCheckRngCalls(record)
           loop do
             case (t = record.sym)
             when :mechanic
@@ -486,16 +510,14 @@ class PokeBattle_Move
     end
     if user.pbOwnedByPlayer?
       chosen = _cc_pbChooseOption(user, options, optionNames, prompt, replayed_choice, ai_default_index: ai_default_index)
-      @battle.connection.send do |writer|
-        writer.sym(:resolution_choice)
-        writer.int(options.index(chosen))
-      end
+      @battle.pbSendBattleMessage(:resolution_choice) { |writer| writer.int(options.index(chosen)) }
       return chosen
     else
       chosenIndex = nil
       @battle.pbWaitForMessage(status_text: "Waiting") do |type, record|
         case type
         when :resolution_choice
+          @battle.pbCheckRngCalls(record)
           chosenIndex = record.int
           true
         else
