@@ -1,68 +1,3 @@
-# super ugly convoluted vibe coded hack to make Array.sample predictable
-# but i tested it and it seems to work - LunaFlare
-module DeterministicSample
-  def self.included(base)
-    base.prepend(InstanceMethods)
-  end
-
-  module InstanceMethods
-    def initialize(*args, **kwargs)
-      super
-      override_array_sample
-    end
-
-    private
-
-    def override_array_sample
-      Array.class_eval do
-        unless method_defined?(:cable_club_sample)
-          alias_method :original_ruby_sample, :sample
-          
-          define_method :cable_club_sample do |n = nil, random: nil|
-            # Get the current battle instance dynamically
-            battle = Thread.current[:current_cable_club_battle]
-            return original_ruby_sample(n, random: random) unless battle&.respond_to?(:pbRandom)
-            if n.nil?
-              # Sample single element
-              return nil if empty?
-              self[battle.pbRandom(length)]
-            else
-              # Sample n elements (without replacement by default)
-              return [] if n <= 0 || empty?
-              n = [n, length].min
-              
-              # Use reservoir sampling algorithm with pbRandom
-              result = []
-              self.each_with_index do |item, index|
-                if index < n
-                  result << item
-                else
-                  # Random index from 0 to index (inclusive)
-                  j = battle.pbRandom(index + 1)
-                  if j < n
-                    result[j] = item
-                  end
-                end
-              end
-              result
-            end
-          end
-          
-          define_method :sample do |n = nil, random: nil|
-            # Use deterministic sample if we have access to the battle instance
-            battle = Thread.current[:current_cable_club_battle]
-            if battle&.respond_to?(:pbRandom)
-              cable_club_sample(n, random: random)
-            else
-              original_ruby_sample(n, random: random)
-            end
-          end
-        end
-      end
-    end
-  end
-end
-
 class PokeBattle_Battle
   attr_reader :client_id
   def is_online?
@@ -71,9 +6,15 @@ class PokeBattle_Battle
 end
 
 class PokeBattle_CableClub < PokeBattle_Battle
-  include DeterministicSample
+  include PokeBattle_BattleRandomSync
+  # Sizing for the server-fed random buffer: fire off a refill once headroom drops
+  # to RANDOM_PREFETCH_THRESHOLD, requesting RANDOM_BATCH_SIZE more - generous
+  # enough that pbEnsureRandomAvailable's blocking fallback should essentially
+  # never trigger mid-computation.
+  RANDOM_BATCH_SIZE = 64
+  RANDOM_PREFETCH_THRESHOLD = 16
+
   attr_reader :connection
-  attr_reader :battleRNG
   attr_reader :rngCalls
   # The opponent's full team-preview roster (nil if team preview was off this match), kept
   # around purely so the Poké X-Ray's note-taking display can still list previewed Pokémon
@@ -100,11 +41,15 @@ class PokeBattle_CableClub < PokeBattle_Battle
     # are set up the same way and neither relies on that as an unstated assumption.
     player.standby_party = player.party
     opponent.standby_party = opponent_standby_party || opponent_party
-    Thread.current[:current_cable_club_battle] = self
     super(scene, player_party, opponent_party, [player], [opponent])
     @battleAI  = PokeBattle_CableClub_AI.new(self)
-    @battleRNG = Random.new(seed)
+    # Server-authoritative RNG: the relay server generates the shared value stream and
+    # broadcasts identical batches to both peers, so neither client can dictate rolls to
+    # the other. See BattleRandomSource's :network_replay mode and pbEnsureRandomAvailable below.
+    @random_source = BattleRandomSource.new(mode: :network_replay, log: [])
+    @random_batch_pending = false
     @rngCalls = 0
+    request_random_batch(RANDOM_BATCH_SIZE)
     # Diagnostic RNG logging for desync debugging. Always buffered in memory, and only
     # written to disk if a desync is detected, or on battle end in Debug mode - so
     # battles that complete normally outside Debug mode don't clutter the Analysis folder.
@@ -112,7 +57,6 @@ class PokeBattle_CableClub < PokeBattle_Battle
     @desyncLogLines << "=== Cable Club Desync Log ==="
     @desyncLogLines << "Context: Battle (includes RNG diagnostics)"
     @desyncLogLines << "Client ID: #{client_id}"
-    @desyncLogLines << "Seed: #{seed}"
     @desyncLogLines << "Player: #{$Trainer.name}"
     @desyncLogLines << "Opponent: #{opponent.name}"
     @desyncLogLines << "Started: #{Time.now}"
@@ -143,16 +87,13 @@ class PokeBattle_CableClub < PokeBattle_Battle
           # Each of the player's pokemon (or NPC allies)
           eachSameSideBattler do |b|
               next unless b.hasActiveAbility?(:INVESTIGATOR)
-              possibleInvestigation = []
-              b.eachOpposing do |bOpp|
-                  next if bOpp.fainted?
-                  possibleInvestigation.push(bOpp)
-              end
-              next if possibleInvestigation.length == 0
-              investigating = possibleInvestigation.sample
+              hasTarget = false
+              b.eachOpposing { |bOpp| hasTarget = true }
+              next unless hasTarget
               pbShowAbilitySplash(b, :INVESTIGATOR)
-              # Cannot predict opponent online
-              pbDisplay(_INTL("{1} cannot get a read on {2}!", b.pbThis, investigating.pbThis(true)))
+              # Cannot predict opponent online - no specific target named (and no RNG spent
+              # picking one), unlike the offline version which samples a target to name.
+              pbDisplay(_INTL("{1} cannot get a read on the opposing team!", b.pbThis))
               pbHideAbilitySplash(b)
           end
       end
@@ -187,15 +128,17 @@ class PokeBattle_CableClub < PokeBattle_Battle
       triggerAllChoicesDialogue
   end
   
-  def pbRandom(x)
+  # PokeBattle_BattleRandomSync hook: record RNG diagnostics for desync debugging,
+  # same content pbRandom used to build inline before @battleRNG was replaced by
+  # the server-fed @random_source.
+  def pbLogRandomRoll(result)
     @rngCalls += 1
-    result = @battleRNG.rand(x)
     # Capture the stack trace, filtering to only battle-relevant frames
     trace = caller.select { |frame| frame.include?("Chasm") || frame.include?("Cable Club") }
     lines = []
     lines << "--- RNG Call ##{@rngCalls} ---"
     lines << "Turn: #{@turnCount || 'pre-battle'}"
-    lines << "rand(#{x}) => #{result}"
+    lines << "roll => #{result}"
     # Battler state snapshot
     @battlers.each_with_index do |b, i|
       next unless b
@@ -208,7 +151,99 @@ class PokeBattle_CableClub < PokeBattle_Battle
     lines << ""
     @desyncLogLines.concat(lines)
     echoln("RNG calls this battle: #{rngCalls}")
-    return result
+  end
+
+  # PokeBattle_BattleRandomSync hook: block until at least `count` more values are
+  # buffered ahead of the cursor, requesting/receiving more from the server as needed.
+  #
+  # A single `count` can exceed RANDOM_BATCH_SIZE (e.g. Metronome's pbRandomSample
+  # needs buffered_ahead >= @metronomeMoves.length - 1, which is most of the move
+  # dex - hundreds of values, not 64) - so this must keep re-requesting bigger
+  # batches for as long as it's still short, not fire a single fixed-size request
+  # and then just wait for a reply that can never satisfy `count` on its own.
+  def pbEnsureRandomAvailable(count)
+    return if @random_source.buffered_ahead >= count
+    pbWaitForMessage(until_condition: lambda {
+      if !@random_batch_pending && @random_source.buffered_ahead < count
+        request_random_batch([count - @random_source.buffered_ahead, RANDOM_BATCH_SIZE].max)
+      end
+      @random_source.buffered_ahead >= count
+    })
+  end
+
+  # Sends a request for `count` more raw random values, no-op if one is already
+  # outstanding (a reply refills the buffer for whatever the actual need turns
+  # out to be, so there's no reason to have more than one request in flight).
+  def request_random_batch(count)
+    return if @random_batch_pending
+    @random_batch_pending = true
+    @connection.send do |writer|
+      writer.sym(:request_random)
+      writer.int(count)
+    end
+  end
+
+  # Reads a :random_batch message's payload (a count followed by that many raw
+  # integers) and appends the values to the random source's log.
+  def receive_random_batch(record)
+    count = record.int
+    count.times { @random_source.log.push(record.int) }
+    @random_batch_pending = false
+  end
+
+  # Spins Graphics/Input/the connection until either `until_condition` (a proc,
+  # checked once per pump iteration) returns true, or - when a block is given -
+  # the block returns truthy for some received message. Handles the two message
+  # types every Cable Club wait point needs to react to regardless of what it's
+  # actually waiting for: :forfeit, and an incoming :random_batch (which may
+  # arrive at any wait point, since random-buffer prefetch requests are fired
+  # independently of whatever else is happening). Anything else not recognized
+  # by the block (or when no block is given at all) raises CableClub::DesyncError,
+  # matching every wait loop's existing behavior.
+  #
+  # status_text, when given, shows the animated "status_text..." message window
+  # other wait points already use. Left nil for waits that can be triggered from
+  # arbitrary mid-computation points (the random-buffer wait) - forcing a message
+  # window open there risks stomping on whatever the current animation already
+  # has on screen.
+  def pbWaitForMessage(status_text: nil, until_condition: nil)
+    frame = 0
+    if status_text
+      @scene.pbShowWindow(PokeBattle_Scene::MESSAGE_BOX)
+      cw = @scene.sprites["messageWindow"]
+      cw.letterbyletter = false
+    end
+    begin
+      loop do
+        frame += 1
+        if status_text
+          cw.text = _INTL(status_text + "." * (1 + ((frame / 8) % 3)))
+          @scene.pbFrameUpdate(cw)
+        end
+        Graphics.update
+        Input.update
+        raise Connection::Disconnected.new("disconnected") if Input.trigger?(Input::BACK) && pbConfirmMessageSerious("Would you like to disconnect?")
+        done = false
+        @connection.update do |record|
+          case (type = record.sym)
+          when :forfeit
+            pbSEPlay("Battle flee")
+            pbDisplay(_INTL("{1} forfeited the match!", @opponent[0].full_name))
+            @decision = 1
+            pbAbort
+          when :random_batch
+            receive_random_batch(record)
+          else
+            raise CableClub::DesyncError, "Unknown message: #{type}" unless block_given?
+            done = yield(type, record)
+          end
+        end
+        done ||= until_condition.call if until_condition
+        break if done
+      end
+    ensure
+      cw.letterbyletter = true if status_text
+    end
   end
 
   # Writes the buffered desync log to disk, unless it was already written.
@@ -248,7 +283,6 @@ class PokeBattle_CableClub < PokeBattle_Battle
         "Ended: #{Time.now}"
       ])
     end
-    Thread.current[:current_cable_club_battle] = nil
     super
   end
 
@@ -265,37 +299,17 @@ class PokeBattle_CableClub < PokeBattle_Battle
       end
       return choice
     else
-      frame = 0
-      @scene.pbShowWindow(PokeBattle_Scene::MESSAGE_BOX)
-      cw = @scene.sprites["messageWindow"]
-      cw.letterbyletter = false
-      begin
-        loop do
-          frame += 1
-          cw.text = _INTL("Waiting" + "." * (1 + ((frame / 8) % 3)))
-          @scene.pbFrameUpdate(cw)
-          Graphics.update
-          Input.update
-          raise Connection::Disconnected.new("disconnected") if Input.trigger?(Input::BACK) && pbConfirmMessageSerious("Would you like to disconnect?")
-          @connection.update do |record|
-            case (type = record.sym)
-            when :forfeit
-              pbSEPlay("Battle flee")
-              pbDisplay(_INTL("{1} forfeited the match!", @opponent[0].full_name))
-              @decision = 1
-              pbAbort
-
-            when :switch
-              return record.int
-
-            else
-              raise CableClub::DesyncError, "Unknown message: #{type}"
-            end
-          end
+      result = nil
+      pbWaitForMessage(status_text: "Waiting") do |type, record|
+        case type
+        when :switch
+          result = record.int
+          true
+        else
+          raise CableClub::DesyncError, "Unknown message: #{type}"
         end
-      ensure
-        cw.letterbyletter = false
       end
+      return result
     end
   end
 
@@ -387,11 +401,6 @@ class PokeBattle_CableClub_AI < PokeBattle_AI
       target_order = CableClub::pokemon_target_order(@battle.client_id)
       @battle.connection.send do |writer|
         writer.sym(:battle_data)
-        # Send Seed
-        cur_seed=@battle.battleRNG.srand
-        @battle.battleRNG.srand(cur_seed)
-        writer.sym(:seed)
-        writer.int(cur_seed)
         # Send Extra Battle Mechanics
         writer.sym(:mechanic)
         # Mega Evolution
@@ -419,65 +428,38 @@ class PokeBattle_CableClub_AI < PokeBattle_AI
         end
         echoln("Cable Club: Sent choices")
       end
-      frame = 0
-      @battle.scene.pbShowWindow(PokeBattle_Scene::MESSAGE_BOX)
-      cw = @battle.scene.sprites["messageWindow"]
-      cw.letterbyletter = false
       echoln("Cable Club: Waiting for opponent's choices")
-      begin
-        loop do
-          frame += 1
-          cw.text = _INTL("Waiting" + "." * (1 + ((frame / 8) % 3)))
-          @battle.scene.pbFrameUpdate(cw)
-          Graphics.update
-          Input.update
-          raise Connection::Disconnected.new("disconnected") if Input.trigger?(Input::BACK) && pbConfirmMessageSerious("Would you like to disconnect?")
-          @battle.connection.update do |record|
-            case (type = record.sym)
-            when :forfeit
-              echoln("Cable Club: Opponent forfeited")
-              pbSEPlay("Battle flee")
-              @battle.pbDisplay(_INTL("{1} forfeited the match!", @battle.opponent[0].full_name))
-              @battle.decision = 1
-              @battle.pbAbort
-            
-            when :battle_data
-              loop do
-                case (t = record.sym)
-                when :seed
-                  seed=record.int()
-                  @battle.battleRNG.srand(seed) if @battle.client_id==1
-                when :mechanic
-                  @battle.megaEvolution[1][0] = record.int
-                when :choice
-                  echoln("Cable Club: Receiving opponent's choice")
-                  their_index = their_indices.shift
-                  partner_pkmn = @battle.battlers[their_index]
-                  @battle.choices[their_index][0] = record.sym
-                  @battle.choices[their_index][1] = record.int
-                  move = record.nil_or(:bool)
-                  if move
-                    move = (@battle.choices[their_index][1]<0) ? @battle.struggle : partner_pkmn.getMoves[@battle.choices[their_index][1]]
-                  end
-                  @battle.choices[their_index][2] = move
-                  @battle.choices[their_index][3] = record.int
-                  if their_indices.empty?
-                    echoln("Cable Club: Received all opponent's choices")
-                    break
-                  end
-                else
-                  raise CableClub::DesyncError, "Unknown message: #{t}"
-                end
+      @battle.pbWaitForMessage(status_text: "Waiting") do |type, record|
+        case type
+        when :battle_data
+          loop do
+            case (t = record.sym)
+            when :mechanic
+              @battle.megaEvolution[1][0] = record.int
+            when :choice
+              echoln("Cable Club: Receiving opponent's choice")
+              their_index = their_indices.shift
+              partner_pkmn = @battle.battlers[their_index]
+              @battle.choices[their_index][0] = record.sym
+              @battle.choices[their_index][1] = record.int
+              move = record.nil_or(:bool)
+              if move
+                move = (@battle.choices[their_index][1]<0) ? @battle.struggle : partner_pkmn.getMoves[@battle.choices[their_index][1]]
               end
-              return
-
+              @battle.choices[their_index][2] = move
+              @battle.choices[their_index][3] = record.int
+              if their_indices.empty?
+                echoln("Cable Club: Received all opponent's choices")
+                break
+              end
             else
-              raise CableClub::DesyncError, "Unknown message: #{type}"
+              raise CableClub::DesyncError, "Unknown message: #{t}"
             end
           end
+          true
+        else
+          raise CableClub::DesyncError, "Unknown message: #{type}"
         end
-      ensure
-        cw.letterbyletter = true
       end
     end
   end
@@ -510,39 +492,17 @@ class PokeBattle_Move
       end
       return chosen
     else
-      frame = 0
-      @battle.scene.pbShowWindow(PokeBattle_Scene::MESSAGE_BOX)
-      cw = @battle.scene.sprites["messageWindow"]
-      cw.letterbyletter = false
-      begin
-        loop do
-          frame += 1
-          cw.text = _INTL("Waiting" + "." * (1 + ((frame / 8) % 3)))
-          @battle.scene.pbFrameUpdate(cw)
-          Graphics.update
-          Input.update
-          raise Connection::Disconnected.new("disconnected") if Input.trigger?(Input::BACK) && pbConfirmMessageSerious("Would you like to disconnect?")
-          chosenIndex = nil
-          @battle.connection.update do |record|
-            case (type = record.sym)
-            when :forfeit
-              pbSEPlay("Battle flee")
-              @battle.pbDisplay(_INTL("{1} forfeited the match!", @battle.opponent[0].full_name))
-              @battle.decision = 1
-              @battle.pbAbort
-
-            when :resolution_choice
-              chosenIndex = record.int
-
-            else
-              raise CableClub::DesyncError, "Unknown message: #{type}"
-            end
-          end
-          return options[chosenIndex] if chosenIndex
+      chosenIndex = nil
+      @battle.pbWaitForMessage(status_text: "Waiting") do |type, record|
+        case type
+        when :resolution_choice
+          chosenIndex = record.int
+          true
+        else
+          raise CableClub::DesyncError, "Unknown message: #{type}"
         end
-      ensure
-        cw.letterbyletter = true
       end
+      return options[chosenIndex]
     end
   end
 end

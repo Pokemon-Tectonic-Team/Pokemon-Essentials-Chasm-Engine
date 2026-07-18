@@ -5,6 +5,7 @@ import csv
 import io
 import logging
 import os.path
+import random
 import re
 import select
 import socket
@@ -40,6 +41,12 @@ EBDX_INSTALLED = False
 TCP_KEEPALIVE_IDLE = 30
 TCP_KEEPALIVE_INTERVAL = 10
 TCP_KEEPALIVE_COUNT = 6
+
+# Width of each server-authoritative random value handed to clients for
+# :request_random - clients mod each raw value by whatever bound their own
+# rand(x) call needs locally, so this just needs to comfortably exceed any x
+# used in-battle.
+RANDOM_VALUE_BITS = 62
 
 
 def enable_keepalive(s):
@@ -161,9 +168,13 @@ class Server:
             self.write_server_rules(writer)
             writer.send(st)
 
+        # One PRNG per pairing, shared by reference between both directions' Connected
+        # state - server-authoritative RNG for any battle this pairing goes on to play
+        # (see handle_connected's :request_random handling).
+        rng = random.Random()
         for _, s, s_ in connections:
             st = self.clients[s]
-            st.state = Connected(s_)
+            st.state = Connected(s_, rng)
 
         for _, s, s_ in connections:
             st = self.clients[s]
@@ -241,11 +252,39 @@ class Server:
     def handle_finding(self, s, st, message):
         logging.info("%s: message dropped (no peer)", st)
 
-    # Connected, simply forward messages to the peer.
+    # Connected, simply forward messages to the peer - except :request_random,
+    # which the server answers itself (see handle_request_random).
     def handle_connected(self, s, st, message):
+        if message.split(b",", 1)[0] == b"request_random":
+            self.handle_request_random(s, st, message)
+            return
         st_ = self.clients.get(st.state.peer)
         if st_:
             st_.send_buffer += message + b"\n"
+        else:
+            logging.info("%s: message dropped (no peer)", st)
+
+    # Generates `count` fresh raw random values from this pairing's shared PRNG and
+    # broadcasts them to both peers as one :random_batch message, so neither client
+    # is ever the source of truth for a roll and both consume the same value stream
+    # in the same order regardless of which one happened to ask for more.
+    def handle_request_random(self, s, st, message):
+        record = RecordParser(message.decode("utf8"))
+        assert record.str() == "request_random"
+        count = record.int()
+        values = [str(st.state.rng.getrandbits(RANDOM_VALUE_BITS)) for _ in range(count)]
+        writer = RecordWriter()
+        writer.str("random_batch")
+        writer.int(count)
+        writer.raw(values)
+        writer.send(st)
+        st_ = self.clients.get(st.state.peer)
+        if st_:
+            writer_ = RecordWriter()
+            writer_.str("random_batch")
+            writer_.int(count)
+            writer_.raw(values)
+            writer_.send(st_)
         else:
             logging.info("%s: message dropped (no peer)", st)
 
@@ -272,7 +311,7 @@ Connecting = collections.namedtuple("Connecting", "")
 Finding = collections.namedtuple(
     "Finding", "peer_id name id trainertype party win_text lose_text"
 )
-Connected = collections.namedtuple("Connected", "peer")
+Connected = collections.namedtuple("Connected", "peer rng")
 
 
 class RecordParser:

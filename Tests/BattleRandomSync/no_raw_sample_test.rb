@@ -22,6 +22,8 @@ require "minitest/autorun"
 class NoRawSampleTest < Minitest::Test
   REPO_ROOT = File.expand_path("../..", __dir__)
   CHASM_BATTLE_DIR = File.join(REPO_ROOT, "Plugins", "Chasm Battle")
+  CHASM_CABLE_CLUB_DIR = File.join(REPO_ROOT, "Plugins", "Chasm Cable Club")
+  SCANNED_DIRS = [CHASM_BATTLE_DIR, CHASM_CABLE_CLUB_DIR].freeze
 
   ALLOWLIST = [
     # AI-only decision paths: recomputed live during replay, not logged (same
@@ -48,12 +50,14 @@ class NoRawSampleTest < Minitest::Test
 
   def test_battle_code_never_calls_array_sample_directly_unless_allowlisted
     offenders = []
-    Dir.glob(File.join(CHASM_BATTLE_DIR, "**", "*.rb")).sort.each do |path|
-      relative_path = path.sub("#{CHASM_BATTLE_DIR}/", "").sub("#{CHASM_BATTLE_DIR}\\", "")
-      File.readlines(path).each_with_index do |line, i|
-        next unless line =~ /\.sample\b/
-        next if ALLOWLIST.any? { |allowed_path, snippet| relative_path == allowed_path && line.include?(snippet) }
-        offenders << "#{path}:#{i + 1}: #{line.strip}"
+    SCANNED_DIRS.each do |dir|
+      Dir.glob(File.join(dir, "**", "*.rb")).sort.each do |path|
+        relative_path = path.sub("#{dir}/", "").sub("#{dir}\\", "")
+        File.readlines(path).each_with_index do |line, i|
+          next unless line =~ /\.sample\b/
+          next if ALLOWLIST.any? { |allowed_path, snippet| relative_path == allowed_path && line.include?(snippet) }
+          offenders << "#{path}:#{i + 1}: #{line.strip}"
+        end
       end
     end
     assert_empty offenders,

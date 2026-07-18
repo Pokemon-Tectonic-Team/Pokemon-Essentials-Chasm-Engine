@@ -1,5 +1,6 @@
 module PokeBattle_BattleRecorder
-	
+	include PokeBattle_BattleRandomSync
+
 	attr_accessor :type #Battle type. 0 for wild, 1 for trainer, 2 for avatar
 
 	attr_accessor :recorded_choices #Array of the move choices made
@@ -44,17 +45,8 @@ module PokeBattle_BattleRecorder
 		Dir.mkdir("./VSRecorder/#{save_file_name}") unless Dir.exists?("./VSRecorder/#{save_file_name}")
 	end
 
-	def pbRandom(x)
-		if x == 1 && x.is_a?(Integer) then
-			return 0 # Don't add to random stack if the outcome is certain
-		end
-		ret = @random_source.next(x)
-		@random_log.push("#{ret.to_s}#{$/}#{caller.to_s}#{$/}")
-		return ret
-	end
-
-	def pbRandomSample(array)
-		return @random_source.sample_from(array)
+	def pbLogRandomRoll(result)
+		@random_log.push("#{result.to_s}#{$/}#{caller.to_s}#{$/}")
 	end
 
 	def recordChoices
@@ -247,13 +239,8 @@ module PokeBattle_BattleReplayer
 
 	end
 
-	def pbRandom(x)
-		if x == 1 && x.is_a?(Integer) then
-			return 0 # Don't take from random stack if the outcome is certain
-		end
-		ret = @random_source.next(x)
-		@random_log.push("#{ret.to_s}\n#{caller.to_s}\n")
-		return ret
+	def pbLogRandomRoll(result)
+		@random_log.push("#{result.to_s}\n#{caller.to_s}\n")
 	end
 
 	def pbCommandPhase
