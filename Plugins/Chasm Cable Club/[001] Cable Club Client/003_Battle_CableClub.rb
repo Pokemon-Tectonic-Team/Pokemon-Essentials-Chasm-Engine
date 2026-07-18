@@ -47,6 +47,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
     # broadcasts identical batches to both peers, so neither client can dictate rolls to
     # the other. See BattleRandomSource's :network_replay mode and pbEnsureRandomAvailable below.
     @random_source = BattleRandomSource.new(mode: :network_replay, log: [])
+    @decision_sync = BattleDecisionSync::NetworkPeerBackend.new(self)
     @random_batch_pending = false
     @rngCalls = 0
     request_random_batch(RANDOM_BATCH_SIZE)
@@ -312,31 +313,6 @@ class PokeBattle_CableClub < PokeBattle_Battle
     super
   end
 
-  # Added optional args to not make v18 break.
-  def pbSwitchInBetween(index, lax=false, cancancel=false, safeSwitch=nil)
-    if pbOwnedByPlayer?(index)
-      choice = super(index, checkLaxOnly: lax, canCancel: cancancel, safeSwitch: safeSwitch)
-      # bug fix for the unknown type :switch. cause: going into the pokemon menu then backing out and attacking, which sends the switch symbol regardless.
-      if !cancancel # forced switches do not allow canceling, and both sides would expect a response.
-        pbSendBattleMessage(:switch) { |writer| writer.int(choice) }
-      end
-      return choice
-    else
-      result = nil
-      pbWaitForMessage(status_text: "Waiting") do |type, record|
-        case type
-        when :switch
-          pbCheckRngCalls(record)
-          result = record.int
-          true
-        else
-          raise CableClub::DesyncError, "Unknown message: #{type}"
-        end
-      end
-      return result
-    end
-  end
-
   def pbRun(idxPokemon, duringBattle=false)
     ret = super(idxPokemon, duringBattle)
     if ret == 1
@@ -490,42 +466,6 @@ class PokeBattle_CableClub_AI < PokeBattle_AI
 
   def pbDefaultChooseNewEnemy(index, party)
     raise "Expected this to be unused."
-  end
-end
-
-#===============================================================================
-# Moves like Fire For Effect and Elemental Crunch ask the user to pick between
-# several options mid-turn (outside the synced command phase). pbChooseOption's
-# default treats any battler not owned by the local player as Trainer AI and
-# just picks ai_default_index - which is wrong online, since that "AI" battler
-# is actually the opponent's own Pokemon, being chosen for by a real person on
-# their client. So if it's ours, send the chosen index once we know it; if it's
-# theirs, wait for them to send theirs instead of guessing.
-#===============================================================================
-class PokeBattle_Move
-  alias _cc_pbChooseOption pbChooseOption
-  def pbChooseOption(user, options, optionNames, prompt, replayed_choice = nil, ai_default_index: 0)
-    unless @battle.is_online? && options.length > 1
-      return _cc_pbChooseOption(user, options, optionNames, prompt, replayed_choice, ai_default_index: ai_default_index)
-    end
-    if user.pbOwnedByPlayer?
-      chosen = _cc_pbChooseOption(user, options, optionNames, prompt, replayed_choice, ai_default_index: ai_default_index)
-      @battle.pbSendBattleMessage(:resolution_choice) { |writer| writer.int(options.index(chosen)) }
-      return chosen
-    else
-      chosenIndex = nil
-      @battle.pbWaitForMessage(status_text: "Waiting") do |type, record|
-        case type
-        when :resolution_choice
-          @battle.pbCheckRngCalls(record)
-          chosenIndex = record.int
-          true
-        else
-          raise CableClub::DesyncError, "Unknown message: #{type}"
-        end
-      end
-      return options[chosenIndex]
-    end
   end
 end
 

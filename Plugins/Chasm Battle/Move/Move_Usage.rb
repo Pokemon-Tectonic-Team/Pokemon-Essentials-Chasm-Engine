@@ -53,18 +53,21 @@ class PokeBattle_Move
 
     # Shared chooser for moves that pick one of several options when used (a type,
     # a move, a form, an item, etc.) - used by resolutionChoice implementations.
-    # Cable Club overrides this so that the "Trainer AI" branch (taken for any
-    # battler not owned by the local player) waits for the real choice the
-    # opponent's own client sent over the network, rather than always defaulting
-    # to ai_default_index.
+    # Routed through @decision_sync#choose_option so a network peer (Cable Club)
+    # can intercept the "Trainer AI" branch (taken for any battler not owned by
+    # the local player) and wait for the real choice the opponent's own client
+    # sent over the network, rather than always defaulting to ai_default_index;
+    # every other backend just runs the block below unchanged.
     def pbChooseOption(user, options, optionNames, prompt, replayed_choice = nil, ai_default_index: 0)
         return nil if options.empty?
         return options[0] if options.length == 1
         return options.sample if @battle.autoTesting
-        return options[ai_default_index] unless user.pbOwnedByPlayer? # Trainer AI
-        return replayed_choice unless replayed_choice.nil?
-        chosenIndex = @battle.scene.pbChooseWithThinkingLoop(prompt, optionNames)
-        return options[chosenIndex]
+        return @battle.decision_sync.choose_option(user, options, optionNames, prompt, replayed_choice, ai_default_index) do
+            next options[ai_default_index] unless user.pbOwnedByPlayer? # Trainer AI
+            next replayed_choice unless replayed_choice.nil?
+            chosenIndex = @battle.scene.pbChooseWithThinkingLoop(prompt, optionNames)
+            next options[chosenIndex]
+        end
     end
 
     #=============================================================================
