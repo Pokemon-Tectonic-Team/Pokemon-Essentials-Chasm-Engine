@@ -29,6 +29,7 @@ module PokeBattle_BattleRecorder
 		@recorded_switches = []
 		@random = []
 		@random_log = []
+		@random_source = BattleRandomSource.new(mode: :live_logging, log: @random)
 		@is_recorded = true
 		@save_battle = true
 		@type = type
@@ -47,8 +48,7 @@ module PokeBattle_BattleRecorder
 		if x == 1 && x.is_a?(Integer) then
 			return 0 # Don't add to random stack if the outcome is certain
 		end
-		ret = rand(x)
-		@random.push(ret)
+		ret = @random_source.next(x)
 		@random_log.push("#{ret.to_s}#{$/}#{caller.to_s}#{$/}")
 		return ret
 	end
@@ -177,7 +177,6 @@ end
 module PokeBattle_BattleReplayer
 	include PokeBattle_BattleRecorder
 
-	attr_accessor :randomindex
 	attr_accessor :level_cap
 
 	def initialize(scene, file_name)
@@ -187,7 +186,6 @@ module PokeBattle_BattleReplayer
 		battle = File.open("./VSRecorder/#{save_file_name}/#{file_name}.dat", "rb") {|f| Marshal.load(f)}
 		raise LoadError _INTL("Record is from a different version ({1}), and cannot be opened.", battle[:version]) if Settings::GAME_VERSION != battle[:version]
 		
-		@randomindex               = 0
 		@player_info               = Marshal.load(battle[:player_info])
 		@opponent_info             = Marshal.load(battle[:opponent_info])
 		@player_party              = Marshal.load(battle[:player_party])
@@ -225,6 +223,7 @@ module PokeBattle_BattleReplayer
 		@recorded_choices          = battle[:recorded_choices]
 		@recorded_switches         = battle[:recorded_switches]
 		@random                    = battle[:random]
+		@random_source             = BattleRandomSource.new(mode: :replay, log: @random)
 		@save_battle               = false
 		@is_replayed               = true
 		@is_recorded               = false
@@ -248,8 +247,7 @@ module PokeBattle_BattleReplayer
 		if x == 1 && x.is_a?(Integer) then
 			return 0 # Don't take from random stack if the outcome is certain
 		end
-		ret = @random[@randomindex]
-		@randomindex += 1
+		ret = @random_source.next(x)
 		@random_log.push("#{ret.to_s}\n#{caller.to_s}\n")
 		return ret
 	end
