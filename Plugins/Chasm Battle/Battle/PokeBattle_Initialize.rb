@@ -172,6 +172,7 @@ class PokeBattle_Battle
         @doubleShift = false
         @recorded_choice = nil
         @replayed_choice = nil
+        @decision_sync = BattleDecisionSync::LiveBackend.new
         @is_recorded = false
 	    @is_replayed = false
         if GameData::Move.exists?(:STRUGGLE)

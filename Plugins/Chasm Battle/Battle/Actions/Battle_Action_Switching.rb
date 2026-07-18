@@ -171,11 +171,15 @@ class PokeBattle_Battle
     # For choosing a replacement Pokémon when prompted in the middle of other
     # things happening (U-turn, Baton Pass, in def pbSwitch).
     def pbSwitchInBetween(idxBattler, checkLaxOnly: false, canCancel: false, safeSwitch: nil)
+        replayed = @decision_sync.switch_choice(idxBattler)
+        return replayed unless replayed.nil?
         if pbOwnedByPlayer?(idxBattler) && !@autoTesting && !@controlPlayer
-            return pbPartyScreen(idxBattler, checkLaxOnly, canCancel) 
+            ret = pbPartyScreen(idxBattler, checkLaxOnly, canCancel)
         else
-            return @battleAI.pbDefaultChooseNewEnemy(idxBattler, safeSwitch)
+            ret = @battleAI.pbDefaultChooseNewEnemy(idxBattler, safeSwitch)
         end
+        @decision_sync.record_switch_choice(idxBattler, ret)
+        return ret
     end
 
     def triggeredSwitchOut(idxBattler, ability: nil)

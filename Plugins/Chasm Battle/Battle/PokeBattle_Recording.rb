@@ -4,7 +4,7 @@ module PokeBattle_BattleRecorder
 	attr_accessor :type #Battle type. 0 for wild, 1 for trainer, 2 for avatar
 
 	attr_accessor :recorded_choices #Array of the move choices made
-	attr_accessor :recorded_switches #Array of switches made
+	attr_accessor :recorded_switches #Hash of battler index => queue of switches made
 	attr_accessor :random #Array of the random numbers used in the battle
 	attr_accessor :random_log
 
@@ -27,10 +27,11 @@ module PokeBattle_BattleRecorder
 	def initialize(scene, playerParty, foeParty, playerTrainers, foeTrainers, type)
 		super(scene, playerParty, foeParty, playerTrainers, foeTrainers)
 		@recorded_choices = []
-		@recorded_switches = []
+		@recorded_switches = {}
 		@random = []
 		@random_log = []
 		@random_source = BattleRandomSource.new(mode: :live_logging, log: @random)
+		@decision_sync = BattleDecisionSync::LogSinkBackend.new(recorded_choices: @recorded_choices, recorded_switches: @recorded_switches)
 		@is_recorded = true
 		@save_battle = true
 		@type = type
@@ -91,22 +92,6 @@ module PokeBattle_BattleRecorder
 		save_random_log = true
 		saveRandomLog(@save_battle ? "random_record.txt" : "random_replay.txt") if save_random_log
 		super
-	end
-
-	def pbSwitchInBetween(idxBattler, checkLaxOnly: false, canCancel: false, safeSwitch: nil)
-		if pbOwnedByPlayer?(idxBattler) && !@autoTesting && !@controlPlayer
-			ret = pbPartyScreen(idxBattler, checkLaxOnly, canCancel) 
-			@recorded_switches.push(ret)
-			return ret
-		else
-			return @battleAI.pbDefaultChooseNewEnemy(idxBattler, safeSwitch)
-		end
-	end
-
-	def registerRecordedChoice(index)
-    	return if @recorded_choices[@turnCount][index].length < @commandPhasesThisRound
-    	@recorded_choices[@turnCount][index][@commandPhasesThisRound-1] ||= []
-    	@recorded_choices[@turnCount][index][@commandPhasesThisRound-1].push(@recorded_choice)
 	end
 
 	def registerRules
@@ -220,6 +205,7 @@ module PokeBattle_BattleReplayer
 		@recorded_switches         = battle[:recorded_switches]
 		@random                    = battle[:random]
 		@random_source             = BattleRandomSource.new(mode: :replay, log: @random)
+		@decision_sync             = BattleDecisionSync::LogSourceBackend.new(recorded_choices: @recorded_choices, recorded_switches: @recorded_switches)
 		@save_battle               = false
 		@is_replayed               = true
 		@is_recorded               = false
@@ -287,30 +273,17 @@ module PokeBattle_BattleReplayer
 		end
 	end
 
-	def registerReplayedChoice(index)
-		choice = @recorded_choices[@turnCount][index]
-		if choice.nil?
-			@replayed_choice = nil
-		elsif choice.length < 5
-			@replayed_choice = @recorded_choices[@turnCount][index][4]
-		else
-			@replayed_choice = nil
-		end
-	end
-
-	def pbSwitchInBetween(idxBattler, checkLaxOnly: false, canCancel: false, safeSwitch: nil)
-		if pbOwnedByPlayer?(idxBattler) && !@autoTesting && !@controlPlayer
-			return @recorded_switches.shift
-		else
-			return @battleAI.pbDefaultChooseNewEnemy(idxBattler, safeSwitch)
-		end
-	end
-
 end
 
 class PokeBattle_Battle
-	def registerRecordedChoice(index); end
-	def registerReplayedChoice(index); end
+	def registerRecordedChoice(index)
+		@decision_sync.record_resolution_choice(index, @turnCount, @commandPhasesThisRound, @recorded_choice)
+	end
+
+	def registerReplayedChoice(index)
+		@replayed_choice = @decision_sync.resolution_choice(index, @turnCount, @commandPhasesThisRound)
+	end
+
 	def registerRules; end
 	def recordSkippedTurn; end
 end
