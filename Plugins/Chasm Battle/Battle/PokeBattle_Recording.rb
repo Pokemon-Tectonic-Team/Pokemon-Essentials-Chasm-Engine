@@ -53,6 +53,10 @@ module PokeBattle_BattleRecorder
 		return ret
 	end
 
+	def pbRandomSample(array)
+		return @random_source.sample_from(array)
+	end
+
 	def recordChoices
 		@choices.each_with_index do |c, i|
 			c_clone = c.clone

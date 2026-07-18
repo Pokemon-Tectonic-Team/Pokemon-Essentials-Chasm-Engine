@@ -1,6 +1,11 @@
 class PokeBattle_Battle
     def pbRandom(x); return rand(x); end
 
+    # Picks one element of array the same way pbRandom rolls dice - live/plain battles just
+    # sample normally, but recorded/replayed battles route this through their random source
+    # so the pick can be replayed exactly instead of drifting from Array#sample's own RNG.
+    def pbRandomSample(array); return array.sample; end
+
     #=============================================================================
     # Information about the type and size of the battle
     #=============================================================================
