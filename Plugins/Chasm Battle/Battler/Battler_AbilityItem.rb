@@ -138,7 +138,7 @@ class PokeBattle_Battler
                 choices.push(b)
             end
             unless choices.empty?
-                choice = choices.sample
+                choice = @battle.pbRandomSample(choices)
                 showMyAbilitySplash(:TRACE)
                 stolenAbility = choice.ability
                 setAbility(stolenAbility)

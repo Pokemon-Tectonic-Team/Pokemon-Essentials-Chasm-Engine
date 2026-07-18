@@ -387,7 +387,7 @@ class PokeBattle_Battler
                 if faintedPartyMembers.empty?
                     @battle.pbDisplay(_INTL("But there was no one to revive!"))
                 else
-                    reviver = faintedPartyMembers.sample
+                    reviver = @battle.pbRandomSample(faintedPartyMembers)
                     reviver.heal
                     @battle.pbDisplay(_INTL("Its allied {1} was revived to full health!", reviver.name))
                 end

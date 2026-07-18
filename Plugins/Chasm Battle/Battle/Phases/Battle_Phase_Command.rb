@@ -242,7 +242,7 @@ class PokeBattle_Battle
                     possibleInvestigation.push(bOpp)
                 end
                 next if possibleInvestigation.length == 0
-                investigating = possibleInvestigation.sample
+                investigating = pbRandomSample(possibleInvestigation)
                 pbShowAbilitySplash(b, :INVESTIGATOR)
                 choice = @choices[investigating.index]
                 case choice[0]

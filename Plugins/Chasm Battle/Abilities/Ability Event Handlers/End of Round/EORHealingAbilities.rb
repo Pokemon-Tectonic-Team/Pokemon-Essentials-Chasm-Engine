@@ -130,7 +130,7 @@ BattleHandlers::EORHealingAbility.add(:LIFELINE,
             potentialHeals.push(pkmn)
         end
         unless potentialHeals.empty?
-            healTarget = potentialHeals.sample
+            healTarget = battle.pbRandomSample(potentialHeals)
             battle.pbDisplay(_INTL("{1} also heals {2}!", battler.pbThis, healTarget.name))
             healTarget.healBy(healingAmount)
         end
