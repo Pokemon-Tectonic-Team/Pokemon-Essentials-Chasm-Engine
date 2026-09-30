@@ -2308,14 +2308,6 @@ Price = 1000
 FieldUse = OnPokemon
 Description = A capsule that allows a Pokémon with two Abilities to switch between these Abilities when it is used.
 #-------------------------------
-[SPRINKLOTAD]
-Name = Sprinklotad
-NamePlural = Sprinklotads
-Pocket = 8
-Price = 0
-Flags = KeyItem
-Description = A watering can shaped like a Lotad. It helps promote the healthy growth of any Berries planted in soft soil.
-#-------------------------------
 [PRISONBOTTLE]
 Name = Prison Bottle
 NamePlural = Prison Bottles
@@ -2467,15 +2459,6 @@ Pocket = 7
 Price = 0
 Flags = KeyItem,SkipPocketMessage
 Description = A charm that doubles the chance of getting a critical catch.
-#-------------------------------
-[INFINITEROPE]
-Name = Escape Rope
-NamePlural = Escape Ropes
-Pocket = 8
-Price = 0
-FieldUse = Direct
-Flags = KeyItem
-Description = A long, durable rope. Use it to escape instantly from a cave or a dungeon.
 #-------------------------------
 [GRASSTOKEN]
 Name = Grass Token
@@ -2735,6 +2718,15 @@ Price = 0
 FieldUse = Direct
 Flags = KeyItem
 Description = A high tech surveillance device. Use it to scout out the teams of nearby trainers or mid-battle.
+#-------------------------------
+[POKEXRAY2]
+Name = Poké X-Ray 2
+NamePlural = Poké X-Rays 2
+Pocket = 8
+Price = 0
+FieldUse = Direct
+Flags = KeyItem
+Description = Used to scout the teams of nearby trainers and the behaviour of nearby Avatars. Can also be used mid-battle.
 #-------------------------------
 [CELLBOOSTER]
 Name = Cell Booster
