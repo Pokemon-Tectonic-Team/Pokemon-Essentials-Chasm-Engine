@@ -141,6 +141,11 @@ class Player < Trainer
         return false if species_id.nil?
         return @owned[species_id] == true
       end
+
+      # @return [Array<Symbol>] the species owned in this Pokédex
+      def owned_species
+        return @owned.keys.select { |species| @owned[species] }
+      end
   
       # @param species [Symbol, GameData::Species] species to check
       # @return [Boolean] whether a Shadow Pokémon of the species is owned

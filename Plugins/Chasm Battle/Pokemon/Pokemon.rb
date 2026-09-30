@@ -1670,6 +1670,81 @@ class Pokemon
             pbMessage(_INTL("You decide to keep {1} in its {2}.",name,currentBallName))
         end
     end
+
+    #=============================================================================
+    # Plain-data records
+    #=============================================================================
+
+    # Stored raw, nils included: several of these are lazily derived when nil
+    # (gender, shiny, ability, level), and must derive identically after a load.
+    RECORD_FIELDS = %i[
+        species form forced_form time_form_set exp level steps_to_hatch
+        hp totalhp attack defense spatk spdef speed status statusCount afraid
+        gender shiny shiny_variant shinyRolls manual_hue_shift manual_shade_shift aestheticsRandomness
+        ability_index ability extraAbilities extraMoves extraTypes nature nature_for_stats
+        itemTypeChosen first_moves ribbons cool beauty cute smart tough sheen
+        name happiness poke_ball markings ev
+        obtain_method obtain_map obtain_text obtain_level hatched_map timeReceived timeEggHatched
+        personalID assignedPosition battlingStreak
+        boss hpMult dmgMult dmgResist bossVersion bossType extraMovesPerTurn
+    ].freeze
+
+    # Personality fields hold GameData objects, so they are recorded by ID.
+    def self.personality_record_fields
+        return {
+            :Trait1  => GameData::Trait,
+            :Trait2  => GameData::Trait,
+            :Trait3  => GameData::Trait,
+            :Like    => GameData::Like,
+            :Dislike => GameData::Dislike,
+        }
+    end
+
+    def self.copy_record_value(value)
+        return value.clone if value.is_a?(Array) || value.is_a?(Hash) || value.is_a?(String)
+        return value
+    end
+
+    # @return [Hash] this Pokémon's full state as plain data (see Pokemon.from_record)
+    def to_record
+        record = {}
+        RECORD_FIELDS.each do |field|
+            record[field] = Pokemon.copy_record_value(instance_variable_get("@#{field}"))
+        end
+        Pokemon.personality_record_fields.each_key do |field|
+            record[field] = instance_variable_get("@#{field}")&.id
+        end
+        record[:items] = items.clone
+        record[:moves] = @moves.map { |move| move.to_record }
+        record[:owner] = @owner.to_record
+        record[:fused] = @fused&.to_record
+        return record
+    end
+
+    # Builds a Pokémon from a record made by #to_record. Keys missing from the
+    # record keep the defaults of a freshly created Pokémon.
+    # @param record [Hash] the record to load
+    # @return [Pokemon] the loaded Pokémon
+    def self.from_record(record)
+        pkmn = Pokemon.new(record[:species], record[:level] || 1, nil, false, false)
+        pkmn.load_record(record)
+        return pkmn
+    end
+
+    def load_record(record)
+        RECORD_FIELDS.each do |field|
+            next unless record.key?(field)
+            instance_variable_set("@#{field}", Pokemon.copy_record_value(record[field]))
+        end
+        Pokemon.personality_record_fields.each do |field, data_class|
+            next unless record.key?(field)
+            instance_variable_set("@#{field}", record[field] && data_class.get(record[field]))
+        end
+        setItems(record[:items]) if record.key?(:items)
+        @moves = record[:moves].map { |move| Pokemon::Move.from_record(move) } if record.key?(:moves)
+        @owner = Pokemon::Owner.from_record(record[:owner]) if record.key?(:owner)
+        @fused = record[:fused] && Pokemon.from_record(record[:fused]) if record.key?(:fused)
+    end
 end
 
 def hash32Bit(item)

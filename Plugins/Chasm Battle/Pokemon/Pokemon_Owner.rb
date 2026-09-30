@@ -82,6 +82,14 @@ class Pokemon
       def public_id
         return @id & 0xFFFF
       end
+
+      def to_record
+        return { :id => @id, :name => @name.clone, :gender => @gender, :language => @language }
+      end
+
+      def self.from_record(record)
+        return new(record[:id], record[:name].clone, record[:gender], record[:language])
+      end
     end
 end
   

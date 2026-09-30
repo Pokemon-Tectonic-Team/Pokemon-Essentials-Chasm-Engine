@@ -81,7 +81,25 @@ class Player < Trainer
     end
   
     #=============================================================================
-  
+
+    def to_record
+      return super.merge({
+        :player        => true,
+        :badges        => @badges.clone,
+        :money         => @money,
+        :owned_species => @pokedex.owned_species,
+      })
+    end
+
+    def load_record(record)
+      super
+      @badges = record[:badges].clone
+      @money  = record[:money]
+      record[:owned_species].each { |species| @pokedex.set_owned(species, false) }
+    end
+
+    #=============================================================================
+
     def initialize(name, trainer_type)
       super
       @character_ID          = -1

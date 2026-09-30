@@ -62,6 +62,18 @@ class Pokemon
       def restore_pp
         @pp = total_pp
       end
+
+      def to_record
+        return { :id => @id, :pp => @pp, :ppup => @ppup, :pp_mult => @pp_mult }
+      end
+
+      def self.from_record(record)
+        move = new(record[:id])
+        move.ppup = record[:ppup]
+        move.pp_mult = record[:pp_mult]
+        move.pp = record[:pp]
+        return move
+      end
   
       def function_code; return GameData::Move.get(@id).function_code; end
       def base_damage;   return GameData::Move.get(@id).base_damage;   end
