@@ -57,6 +57,13 @@ class PokeBattle_AI
         end
     end
 
+    # Applies the side effects of a choice that was replayed or received instead of chosen here
+    def pbEnemyCommandChosen(idxBattler)
+        battler = @battle.battlers[idxBattler]
+        return unless battler.boss? && @battle.choices[idxBattler][0] == :UseMove
+        bossMovesChosen(battler, @battle.choices[idxBattler], battler.bossAI)
+    end
+
     def logMoveChoices(user, choices)
         # Log the available choices
         logMsg = "[AI] Move choices for #{user.pbThis(true)} (#{user.index}): "

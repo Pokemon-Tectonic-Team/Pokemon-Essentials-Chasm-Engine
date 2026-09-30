@@ -52,9 +52,7 @@ module PokeBattle_BattleRecorder
 
 	def recordChoices
 		@choices.each_with_index do |c, i|
-			c_clone = c.clone
-			c_clone[2] = nil unless c_clone.nil? #Remove move object (not parsable)
-			@recorded_choices[@turnCount][i].push(c_clone)
+			@decision_sync.record_command_choice(i, @turnCount, @commandPhasesThisRound + 1, c)
 		end
 	end
 
@@ -205,7 +203,7 @@ module PokeBattle_BattleReplayer
 		@recorded_switches         = battle[:recorded_switches]
 		@random                    = battle[:random]
 		@random_source             = BattleRandomSource.new(mode: :replay, log: @random)
-		@decision_sync             = BattleDecisionSync::LogSourceBackend.new(recorded_choices: @recorded_choices, recorded_switches: @recorded_switches)
+		@decision_sync             = BattleDecisionSync::LogSourceBackend.new(battle: self, recorded_choices: @recorded_choices, recorded_switches: @recorded_switches)
 		@save_battle               = false
 		@is_replayed               = true
 		@is_recorded               = false
@@ -232,13 +230,13 @@ module PokeBattle_BattleReplayer
 	def pbCommandPhase
 		pbCommandPhaseLoop(false)
 		@choices = []
-		@recorded_choices[@turnCount].each do |c|
-			if c.length == 0 # If choice is empty
+		(maxBattlerIndex + 1).times do |i|
+			c = @decision_sync.command_choice(i, @turnCount, @commandPhasesThisRound + 1)
+			if c.nil?
 				@choices.push([])
 				next
 			end
-			@choices.push(c[0])
-			next if @choices[-1].nil?
+			@choices.push(c)
 			currentBattlerIndex = @choices.length - 1
 			if @choices[-1][0] == :UseMove
 				if @choices[-1][1] == -1
@@ -255,13 +253,13 @@ module PokeBattle_BattleReplayer
 	def pbExtraCommandPhase
 		pbCommandPhaseLoop(false)
 		@choices = []
-		@recorded_choices[@turnCount].each do |c|
-			if c.length < @commandPhasesThisRound + 1 # If there is no choice for this command phase
+		(maxBattlerIndex + 1).times do |i|
+			c = @decision_sync.command_choice(i, @turnCount, @commandPhasesThisRound + 1)
+			if c.nil?
 				@choices.push([])
 				next
 			end
-			@choices.push(c[@commandPhasesThisRound]) # Not decremented since commandPhasesThisRound is incremented AFTER the command phase
-			next if @choices[-1].nil?
+			@choices.push(c)
 			currentBattlerIndex = @choices.length - 1
 			if @choices[-1][0] == :UseMove
 				if @choices[-1][1] == -1

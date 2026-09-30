@@ -467,7 +467,13 @@ class PokeBattle_Battle
                 # Have the AI choose an action
                 # For Cable Club reasons, this happens even on an extra turn if the AI can't move
                 # But it will make sure communication still happens and shouldn't have ill effects
-                @battleAI.pbDefaultChooseEnemyCommand(idxBattler)
+                recorded_choice = @decision_sync.command_choice(idxBattler, @turnCount, @commandPhasesThisRound + 1)
+                if recorded_choice
+                    @choices[idxBattler] = recorded_choice
+                    @battleAI.pbEnemyCommandChosen(idxBattler)
+                else
+                    @battleAI.pbDefaultChooseEnemyCommand(idxBattler)
+                end
 
                 # Go to the next battler
                 next

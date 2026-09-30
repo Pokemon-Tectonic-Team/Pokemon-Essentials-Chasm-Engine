@@ -384,85 +384,8 @@ class PokeBattle_CableClub < PokeBattle_Battle
 end
 
 class PokeBattle_CableClub_AI < PokeBattle_AI
-  def pbDefaultChooseEnemyCommand(index)
-    echoln("Cable Club: Start AI check")
-    # Sort ascending so both clients assign choices to matching battlers.
-    # In 2v1 (after avatar summoning), pbGetOpposingIndicesInOrder returns [0,2]
-    # and reversing it gives [2,0], but the receiver expects ascending order [0,2].
-    # Sorting is equivalent to .reverse for 2v2 ([2,0]→[0,2]) while also being
-    # correct for 2v1 ([0,2]→[0,2]).
-    our_indices = @battle.pbGetOpposingIndicesInOrder(1).sort
-    their_indices = @battle.pbGetOpposingIndicesInOrder(0).reverse
-    # Sends our choices after they have all been locked in.
-    if index == their_indices.last
-      echoln("Cable Club: Sending choices")
-      # TODO: patch this up to be index agnostic.
-      # Would work fine if restricted to single/double battles
-      target_order = CableClub::pokemon_target_order(@battle.client_id)
-      @battle.pbSendBattleMessage(:battle_data) do |writer|
-        # Send Extra Battle Mechanics
-        writer.sym(:mechanic)
-        # Mega Evolution
-        mega=@battle.megaEvolution[0][0]
-        mega^=1 if mega>=0
-        writer.int(mega)
-        # Send Choices for Player's Mons
-        for our_index in our_indices
-          pkmn = @battle.battlers[our_index]
-          writer.sym(:choice)
-          # choice picked was changed to be a symbol now.
-          writer.sym(@battle.choices[our_index][0])
-          writer.int(@battle.choices[our_index][1])
-          move = !!@battle.choices[our_index][2]
-          writer.nil_or(:bool, move)
-          # -1 invokes the RNG, out of order (somehow?!) which causes desync.
-          # But this is a single battle, so the only possible choice is the foe.
-          if @battle.singleBattle? && @battle.choices[our_index][3] == -1
-            @battle.choices[our_index][3] = their_indices[0]
-          end
-          # Target from their POV.
-          our_target = @battle.choices[our_index][3]
-          their_target = target_order[our_target] rescue our_target
-          writer.int(their_target)
-        end
-        echoln("Cable Club: Sent choices")
-      end
-      echoln("Cable Club: Waiting for opponent's choices")
-      @battle.pbWaitForMessage(status_text: "Waiting") do |type, record|
-        case type
-        when :battle_data
-          @battle.pbCheckRngCalls(record)
-          loop do
-            case (t = record.sym)
-            when :mechanic
-              @battle.megaEvolution[1][0] = record.int
-            when :choice
-              echoln("Cable Club: Receiving opponent's choice")
-              their_index = their_indices.shift
-              partner_pkmn = @battle.battlers[their_index]
-              @battle.choices[their_index][0] = record.sym
-              @battle.choices[their_index][1] = record.int
-              move = record.nil_or(:bool)
-              if move
-                move = (@battle.choices[their_index][1]<0) ? @battle.struggle : partner_pkmn.getMoves[@battle.choices[their_index][1]]
-              end
-              @battle.choices[their_index][2] = move
-              @battle.choices[their_index][3] = record.int
-              if their_indices.empty?
-                echoln("Cable Club: Received all opponent's choices")
-                break
-              end
-            else
-              raise CableClub::DesyncError, "Unknown message: #{t}"
-            end
-          end
-          true
-        else
-          raise CableClub::DesyncError, "Unknown message: #{type}"
-        end
-      end
-    end
-  end
+  # The opponent's choices arrive through NetworkPeerBackend#command_choice.
+  def pbDefaultChooseEnemyCommand(index); end
 
   def pbDefaultChooseNewEnemy(index, party)
     raise "Expected this to be unused."
