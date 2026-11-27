@@ -30,9 +30,9 @@ Category = Status
 Accuracy = 0
 TotalPP = 10
 Target = User
-FunctionCode = MaxUserAtkLoseHalfOfTotalHP
+FunctionCode = MaxUserAtkLoseThirdOfTotalHP
 Flags = CanSnatch
-Description = The user maximizes its Attack stat in exchange for HP equal to half its max HP.
+Description = The user maximizes its Attack in exchange for 33% of its max HP.
 #-------------------------------
 [BESTOW]
 Name = Bestow
@@ -74,7 +74,7 @@ Type = NORMAL
 Category = Physical
 Power = 85
 Accuracy = 100
-TotalPP = 12
+TotalPP = 15
 Target = NearOther
 FunctionCode = Numb
 Flags = CanProtect
@@ -98,22 +98,11 @@ Name = Conversion
 Type = NORMAL
 Category = Status
 Accuracy = 0
-TotalPP = 25
+TotalPP = 5
 Target = User
 FunctionCode = SetUserTypesToUserMoveType
 Flags = CanSnatch,ForceSignature
-Description = The user changes its type to become the same type as one of its moves.
-#-------------------------------
-[CONVERSION2]
-Name = Conversion 2
-Type = NORMAL
-Category = Status
-Accuracy = 0
-TotalPP = 25
-Target = NearOther
-FunctionCode = SetUserTypesToResistLastAttack
-Flags = ForceSignature
-Description = The user changes its type to make itself resistant to the type of the attack the opponent used last.
+Description = The user changes its type to become the same type as its first moveslot. After changing its type, this raises all stats.
 #-------------------------------
 [COVET]
 Name = Covet
@@ -351,7 +340,7 @@ TotalPP = 4
 Target = User
 FunctionCode = RaiseUserDef3
 Flags = CanSnatch
-Description = The user stiffens all the muscles in its body to raise its Defense stat by three steps.
+Description = The user stiffens all the muscles in its body to raise its Defense by three steps.
 #-------------------------------
 [HEADBUTT]
 Name = Headbutt
@@ -471,7 +460,7 @@ TotalPP = 25
 Target = AllNearFoes
 FunctionCode = LowerTargetDef2
 Flags = CanProtect,CanMagicCoat
-Description = The user leers at nearby foes with sharp eyes. Their Defense stat is lowered by two steps.
+Description = The user leers at nearby foes with sharp eyes. Their Defense is lowered by two steps.
 #-------------------------------
 [MEFIRST]
 Name = Me First
@@ -619,7 +608,7 @@ Name = Recover
 Type = NORMAL
 Category = Status
 Accuracy = 0
-TotalPP = 8
+TotalPP = 5
 Target = User
 FunctionCode = HealUserHalfOfTotalHP
 Flags = CanSnatch
@@ -727,7 +716,7 @@ TotalPP = 25
 Target = User
 FunctionCode = RaiseUserAtk3
 Flags = CanSnatch
-Description = The user's edges become sharper, raising its Attack stat by three steps.
+Description = The user's edges become sharper, raising its Attack by three steps.
 #-------------------------------
 [SIMPLEBEAM]
 Name = Simple Beam
@@ -756,7 +745,7 @@ Name = Slack Off
 Type = NORMAL
 Category = Status
 Accuracy = 0
-TotalPP = 8
+TotalPP = 5
 Target = User
 FunctionCode = HealUserHalfOfTotalHP
 Flags = CanSnatch
@@ -894,7 +883,7 @@ Name = Swallow
 Type = NORMAL
 Category = Status
 Accuracy = 0
-TotalPP = 10
+TotalPP = 8
 Target = User
 FunctionCode = HealUserDependingOnUserStockpile
 Flags = CanSnatch
@@ -944,7 +933,7 @@ TotalPP = 15
 Target = NearOther
 FunctionCode = LowerTargetAtkSpAtk2
 Flags = CanMagicCoat
-Description = The user gets teary eyed. This lowers the target's Attack and Sp. Atk stats by two steps.
+Description = The user gets teary eyed. This lowers the target's Attack and Sp. Atk by two steps.
 #-------------------------------
 [TEATIME]
 Name = Teatime
@@ -1000,7 +989,7 @@ TotalPP = 15
 Target = NearOther
 FunctionCode = LowerTargetAtkDef2
 Flags = CanProtect,CanMagicCoat
-Description = The user tickles the target into laughing, reducing its Attack and Defense by two steps.
+Description = The user tickles the target into laughing, lowering its Attack and Defense by two steps.
 #-------------------------------
 [TRANSFORM]
 Name = Transform
@@ -1080,7 +1069,7 @@ TotalPP = 8
 Target = NearOther
 FunctionCode = SleepTargetNextTurn
 Flags = CanProtect,CanMagicCoat,Sound
-Description = The user yawns, making the target drowsy. They'll fall asleep at end of the next turn.
+Description = The user yawns, making the target drowsy. They'll fall asleep at the end of the next turn.
 #-------------------------------
 #		FIGHTING MOVES
 #-------------------------------
@@ -1182,7 +1171,7 @@ Description = The user delivers a chop with its forearms crossed. Can random cri
 Name = Double Kick
 Type = FIGHTING
 Category = Physical
-Power = 30
+Power = 40
 Accuracy = 100
 TotalPP = 25
 Target = NearOther
@@ -1222,7 +1211,7 @@ Power = 100
 Accuracy = 100
 TotalPP = 10
 Target = NearOther
-FunctionCode = EffectivenessIncludesFlyingType
+FunctionCode = AlsoFlyingType
 Flags = CanProtect
 Description = The user dives down onto the target from the sky. This move is also Flying-type.
 #-------------------------------
@@ -1236,7 +1225,7 @@ TotalPP = 5
 Target = NearOther
 FunctionCode = Basic
 Flags = CanProtect
-Description = The user heightens its mental focus and unleashes its power.
+Description = The user focuses its energy and unleashes its power.
 #-------------------------------
 [FOCUSPUNCH]
 Name = Focus Punch
@@ -1257,7 +1246,7 @@ Type = FIGHTING
 Category = Physical
 Power = 60
 Accuracy = 100
-TotalPP = 10
+TotalPP = 15
 Target = NearOther
 FunctionCode = Numb
 Flags = CanProtect
@@ -1300,7 +1289,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpd2
 Flags = CanProtect,Kick
 EffectChance = 100
-Description = The user attacks the target's legs swiftly, reducing the target's Speed stat by two steps.
+Description = The user attacks the target's legs swiftly, lowering the target's Speed by two steps.
 #-------------------------------
 [MACHPUNCH]
 Name = Mach Punch
@@ -1373,7 +1362,7 @@ Target = NearOther
 FunctionCode = RaiseUserAttack2
 Flags = CanProtect,Punch
 EffectChance = 100
-Description = Striking opponents repeatedly makes the user's fists harder, raising the user's Attack stat by two steps.
+Description = Striking opponents repeatedly makes the user's fists harder, raising the user's Attack by two steps.
 #-------------------------------
 [QUICKGUARD]
 Name = Quick Guard
@@ -1608,7 +1597,7 @@ TotalPP = 12
 Target = NearOther
 FunctionCode = LowerTargetAtk5
 Flags = CanProtect,CanMagicCoat,Dance
-Description = The user covers the target's body with a mass of down that lowers its Attack stat by five steps.
+Description = The user covers the target's body with a mass of down that lowers its Attack by five steps.
 #-------------------------------
 [FLY]
 Name = Fly
@@ -1730,7 +1719,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpDef4
 Flags = CanProtect
 EffectChance = 100
-Description = The user spits fluid that works to melt the target. This reduces the target's Sp. Def stat by four steps.
+Description = The user spits fluid that works to melt the target. This lowers the target's Sp. Def by four steps.
 #-------------------------------
 [BELCH]
 Name = Belch
@@ -1813,7 +1802,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = Poison
 Flags = CanProtect,CanMagicCoat,Wind
-Description = A cloud of poison gas is sprayed in the face of the target, poisoning it.
+Description = A cloud of noxious gas is sprayed in the face of the target, poisoning it.
 #-------------------------------
 [POISONJAB]
 Name = Poison Jab
@@ -1826,7 +1815,7 @@ Target = NearOther
 FunctionCode = Poison
 Flags = CanProtect,Punch
 EffectChance = 10
-Description = The target is stabbed with a tentacle or arm seeped with poison. It has a 10% chance to poison.
+Description = The target is stabbed with a tentacle or arm seeped with toxins. It has a 10% chance to poison.
 #-------------------------------
 [POISONSTING]
 Name = Poison Sting
@@ -1870,7 +1859,7 @@ Description = Inflicts physical or special damage, whichever will be more effect
 Name = Sludge
 Type = POISON
 Category = Special
-Power = 65
+Power = 60
 Accuracy = 100
 TotalPP = 15
 Target = NearOther
@@ -1913,7 +1902,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = PoisonTargetLowerTargetSpd4
 Flags = CanProtect,CanMagicCoat
-Description = The user shoots poisonous threads to poison the target and lowers the target's Speed stat by four steps.
+Description = The user shoots poisonous threads to poison the target and lowers the target's Speed by four steps.
 #-------------------------------
 [VENOMDRENCH]
 Name = Venom Drench
@@ -1963,7 +1952,7 @@ Target = AllNearOthers
 FunctionCode = LowerTargetSpd1
 Flags = CanProtect,Kick
 EffectChance = 100
-Description = The user strikes everything around it by stomping on the ground. It reduces hit Pokémon's Speed.
+Description = The user strikes everything around it by stomping on the ground. This lowers hit Pokémon's Speed.
 #-------------------------------
 [DIG]
 Name = Dig
@@ -2035,7 +2024,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpd2
 Flags = CanProtect
 EffectChance = 100
-Description = The user attacks by shooting a beam of mud at the target. It also reduces the target's Speed by two steps.
+Description = The user attacks by shooting a beam of mud at the target. It also lowers the target's Speed by two steps.
 #-------------------------------
 [PRECIPICEBLADES]
 Name = Precipice Blades
@@ -2240,7 +2229,7 @@ Type = ROCK
 Category = Physical
 Power = 45
 Accuracy = 100
-TotalPP = 12
+TotalPP = 30
 Target = NearOther
 FunctionCode = Basic
 Flags = CanProtect
@@ -2250,7 +2239,7 @@ Description = The user picks up and throws a small rock at the target to attack.
 Name = Rock Tomb
 Type = ROCK
 Category = Physical
-Power = 60
+Power = 55
 Accuracy = 100
 TotalPP = 12
 Target = NearOther
@@ -2384,13 +2373,13 @@ Description = The user calls its underlings to shield it, raising its Defense an
 Name = Fell Stinger
 Type = BUG
 Category = Physical
-Power = 60
+Power = 50
 Accuracy = 100
 TotalPP = 20
 Target = NearOther
 FunctionCode = RaiseUserAttack5IfTargetFaints
 Flags = CanProtect
-Description = When the user knocks out a target with this move, the user's Attack stat rises by five steps.
+Description = When the user knocks out a target with this move, this raises the user's Attack by five steps.
 #-------------------------------
 [FIRSTIMPRESSION]
 Name = First Impression
@@ -2410,7 +2399,7 @@ Name = Heal Order
 Type = BUG
 Category = Status
 Accuracy = 0
-TotalPP = 8
+TotalPP = 5
 Target = User
 FunctionCode = HealUserThreeFifthsOfTotalHP
 Flags = CanSnatch
@@ -2536,8 +2525,8 @@ TotalPP = 15
 Target = NearOther
 FunctionCode = LowerTargetDef1
 Flags = CanProtect
-EffectChance = 30
-Description = The user rolls over its foes, crushing them. It has a 30% chance to reduce the target's Defense.
+EffectChance = 40
+Description = The user rolls over its foes, crushing them. It has a 40% chance to lower the target's Defense.
 #-------------------------------
 [STICKYWEB]
 Name = Sticky Web
@@ -2583,7 +2572,7 @@ TotalPP = 15
 Target = User
 FunctionCode = RaiseUserSpAtk5
 Flags = CanSnatch,Light
-Description = The user stares at flashing lights to focus its mind, raising its Sp. Atk stat by five steps.
+Description = The user stares at flashing lights to focus its mind, raising its Sp. Atk by five steps.
 #-------------------------------
 [UTURN]
 Name = U-turn
@@ -2750,7 +2739,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = LowerTargetSpd4
 Flags = CanProtect,CanMagicCoat
-Description = The user frightens the target with a scary face to reduce its Speed stat by four steps.
+Description = The user frightens the target with a scary face to lower its Speed by four steps.
 #-------------------------------
 [SHADOWBALL]
 Name = Shadow Ball
@@ -3006,7 +2995,7 @@ TotalPP = 4
 Target = User
 FunctionCode = RaiseUserDef4
 Flags = CanSnatch
-Description = The user hardens its body's surface like iron, raising its Defense stat by four steps.
+Description = The user hardens its body's surface like iron, raising its Defense by four steps.
 #-------------------------------
 [IRONHEAD]
 Name = Iron Head
@@ -3062,7 +3051,7 @@ Type = STEEL
 Category = Physical
 Power = 60
 Accuracy = 100
-TotalPP = 30
+TotalPP = 20
 Target = NearOther
 FunctionCode = RaiseUserAtk1
 Flags = CanProtect,Slice
@@ -3078,7 +3067,7 @@ TotalPP = 30
 Target = NearOther
 FunctionCode = LowerTargetSpDef4
 Flags = CanProtect,CanMagicCoat,Sound
-Description = A horrible sound like scraping metal reduces the target's Sp. Def stat by four steps.
+Description = A horrible sound like scraping metal lowers the target's Sp. Def by four steps.
 #-------------------------------
 [METEORMASH]
 Name = Meteor Mash
@@ -3162,7 +3151,7 @@ TotalPP = 6
 Target = User
 FunctionCode = RaiseUserAtk4
 Flags = CanSnatch,Dance
-Description = A frenetic dance to uplift the fighting spirit. It raises the user's Attack stat by four steps.
+Description = A frenetic dance to uplift the fighting spirit. It raises the user's Attack by four steps.
 #-------------------------------
 #		FIRE MOVES
 #-------------------------------
@@ -3277,7 +3266,7 @@ Target = NearOther
 FunctionCode = LowerTargetDef2
 Flags = CanProtect
 EffectChance = 100
-Description = The user strikes the target with a flaming lash. This also lowers the target's Defense stat by two steps.
+Description = The user strikes the target with a flaming lash. This also lowers the target's Defense by two steps.
 #-------------------------------
 [FIREPLEDGE]
 Name = Fire Pledge
@@ -3348,12 +3337,12 @@ Type = FIRE
 Category = Physical
 Power = 60
 Accuracy = 100
-TotalPP = 20
+TotalPP = 15
 Target = NearOther
 FunctionCode = Burn
 Flags = CanProtect
-EffectChance = 20
-Description = The user cloaks itself in fire and rushes at the target. It has a 20% chance to burn.
+EffectChance = 30
+Description = The user cloaks itself in fire and rushes at the target. It has a 30% chance to burn.
 #-------------------------------
 [FLAREBLITZ]
 Name = Flare Blitz
@@ -3452,7 +3441,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpAtk2
 Flags = CanProtect
 EffectChance = 100
-Description = The user attacks by breathing a special, hot fire. This also lowers the target's Sp. Atk stat by two steps.
+Description = The user attacks by breathing a special, hot fire. This also lowers the target's Sp. Atk by two steps.
 #-------------------------------
 [OVERHEAT]
 Name = Overheat
@@ -3490,19 +3479,6 @@ FunctionCode = Rampage
 Flags = CanProtect
 Description = The user rampages and attacks while spewing flames for two turns.
 Animation = FLAREBLITZ
-#-------------------------------
-[SEARINGSHOT]
-Name = Searing Shot
-Type = FIRE
-Category = Special
-Power = 100
-Accuracy = 100
-TotalPP = 5
-Target = AllNearOthers
-FunctionCode = Burn
-Flags = CanProtect
-EffectChance = 30
-Description = An inferno of scarlet flames torches everything around the user. It has a 30% chance to burn.
 #-------------------------------
 [SHELLTRAP]
 Name = Shell Trap
@@ -3580,7 +3556,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpd1
 Flags = CanProtect
 EffectChance = 100
-Description = A spray of bubbles is forcefully ejected at the target. It also lowers the foe's Speed stat.
+Description = A spray of bubbles is forcefully ejected at the target. It also lowers the foe's Speed.
 #-------------------------------
 [CLAMP]
 Name = Clamp
@@ -3709,7 +3685,7 @@ Type = WATER
 Category = Special
 Power = 80
 Accuracy = 100
-TotalPP = 12
+TotalPP = 10
 Target = NearOther
 FunctionCode = Burn
 Flags = CanProtect
@@ -3769,14 +3745,13 @@ Description = The user immerses the target in superheated steam. This has a 30% 
 Name = Surf
 Type = WATER
 Category = Special
-Power = 90
+Power = 95
 Accuracy = 100
 TotalPP = 10
 Target = AllNearOthers
-FunctionCode = WaterlogTargetHitsDivers
+FunctionCode = HitsDivers
 Flags = CanProtect
-EffectChance = 10
-Description = It swamps the area with a giant wave, hitting every battler nearby and underwater. Has a 10% chance to waterlog.
+Description = It swamps the area with a giant wave, hitting every battler nearby and underwater.
 #-------------------------------
 [SURGINGSTRIKES]
 Name = Surging Strikes
@@ -3912,7 +3887,7 @@ TotalPP = 4
 Target = User
 FunctionCode = RaiseUserDefense5
 Flags = CanSnatch
-Description = The user protects itself by wrapping its body in soft cotton, raising its Defense stat by five steps.
+Description = The user protects itself by wrapping its body in soft cotton, raising its Defense by five steps.
 #-------------------------------
 [COTTONSPORE]
 Name = Cotton Spore
@@ -3923,7 +3898,7 @@ TotalPP = 30
 Target = AllNearFoes
 FunctionCode = LowerTargetSpd4
 Flags = CanProtect,CanMagicCoat
-Description = The user releases cotton-like spores that cling to all foes nearby, reducing their Speed by four steps.
+Description = The user releases cotton-like spores that cling to all foes nearby, lowering their Speed by four steps.
 #-------------------------------
 [ENERGYBALL]
 Name = Energy Ball
@@ -4194,7 +4169,7 @@ Target = NearOther
 FunctionCode = LowerTargetAtk2
 Flags = CanProtect,Kick
 EffectChance = 100
-Description = The user lands an intense tropical kick on the target. This also lowers the target's Attack stat by two steps.
+Description = The user lands an intense tropical kick on the target. This also lowers the target's Attack by two steps.
 #-------------------------------
 [VINEWHIP]
 Name = Vine Whip
@@ -4202,7 +4177,7 @@ Type = GRASS
 Category = Physical
 Power = 45
 Accuracy = 100
-TotalPP = 20
+TotalPP = 30
 Target = NearOther
 FunctionCode = Basic
 Flags = CanProtect
@@ -4256,7 +4231,7 @@ Target = NearOther
 FunctionCode = RaiseUserSpAtk2
 Flags = CanProtect
 EffectChance = 100
-Description = The user fires a concentrated bundle of electricity, raising the user's Sp. Atk stat by two steps.
+Description = The user fires a concentrated bundle of electricity, raising the user's Sp. Atk by two steps.
 #-------------------------------
 [EERIEIMPULSE]
 Name = Eerie Impulse
@@ -4267,7 +4242,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = LowerTargetSpAtk4
 Flags = CanProtect,CanMagicCoat
-Description = The user's body generates an eerie impulse. Lowers the target's Sp. Atk stat by four steps.
+Description = The user's body generates an eerie impulse. Lowers the target's Sp. Atk by four steps.
 #-------------------------------
 [ELECTROBALL]
 Name = Electro Ball
@@ -4292,7 +4267,7 @@ Target = AllNearFoes
 FunctionCode = LowerTargetSpd2
 Flags = CanProtect
 EffectChance = 100
-Description = The user captures and attacks foes by using an electric net, which lowers their Speed stat by two steps.
+Description = The user captures and attacks foes by using an electric net, which lowers their Speed by two steps.
 #-------------------------------
 [MAGNETRISE]
 Name = Magnet Rise
@@ -4357,7 +4332,7 @@ Description = The user strikes the target with a quick jolt of electricity. Can'
 Name = Spark
 Type = ELECTRIC
 Category = Physical
-Power = 65
+Power = 60
 Accuracy = 100
 TotalPP = 15
 Target = NearOther
@@ -4746,7 +4721,7 @@ Type = PSYCHIC
 Category = Physical
 Power = 80
 Accuracy = 100
-TotalPP = 10
+TotalPP = 15
 Target = NearOther
 FunctionCode = RemoveScreens
 Flags = CanProtect,Biting
@@ -4879,8 +4854,8 @@ TotalPP = 15
 Target = NearOther
 FunctionCode = LowerTargetAtk1
 Flags = CanProtect,Light
-EffectChance = 30
-Description = The target is hit with a rainbow-colored beam. It has a 30% chance to lower Attack.
+EffectChance = 40
+Description = The target is hit with a rainbow-colored beam. It has a 40% chance to lower Attack.
 #-------------------------------
 [AURORAVEIL]
 Name = Aurora Veil
@@ -5015,7 +4990,7 @@ Target = AllNearFoes
 FunctionCode = LowerTargetSpd2
 Flags = CanProtect,Wind
 EffectChance = 100
-Description = The user attacks with a gust of chilled air. It also lowers the targets' Speed stat by two steps.
+Description = The user attacks with a gust of chilled air. It also lowers the targets' Speed by two steps.
 #-------------------------------
 [POWDERSNOW]
 Name = Powder Snow
@@ -5040,10 +5015,10 @@ Power = 55
 Accuracy = 100
 TotalPP = 12
 Target = AllNearFoes
-FunctionCode = LowerTargetAtk2
+FunctionCode = LowerTargetHighestStat2
 Flags = CanProtect
 EffectChance = 100
-Description = The user swings its tail wildly and attacks opposing Pokémon, lowering their Attack stats by two steps.
+Description = The user swings its tail wildly at opposing Pokémon, lowering their Attack or Sp. Atk (whichever is higher) by two steps.
 #-------------------------------
 [CLANGOROUSSOUL]
 Name = Clangorous Soul
@@ -5165,18 +5140,6 @@ Priority = -6
 FunctionCode = SwitchOutTargetDamagingMove
 Flags = CanProtect
 Description = The user forces the target to switch out, to be replaced at random. Always goes last.
-#-------------------------------
-[DUALCHOP]
-Name = Dual Chop
-Type = DRAGON
-Category = Physical
-Power = 40
-Accuracy = 100
-TotalPP = 12
-Target = NearOther
-FunctionCode = HitTwoTimes
-Flags = CanProtect
-Description = The user attacks its target by hitting it with brutal strikes. The target is hit twice in a row.
 #-------------------------------
 [DYNAMAXCANNON]
 Name = Dynamax Cannon
@@ -5386,7 +5349,7 @@ TotalPP = 15
 Target = NearOther
 FunctionCode = LowerTargetSpDef4
 Flags = CanProtect,CanMagicCoat
-Description = The user feigns crying to worry the target, lowering its Sp. Def stat by four steps.
+Description = The user feigns crying to worry the target, lowering its Sp. Def by four steps.
 #-------------------------------
 [FALSESURRENDER]
 Name = False Surrender
@@ -5740,7 +5703,7 @@ Accuracy = 0
 TotalPP = 4
 Target = NearAlly
 FunctionCode = RaiseTargetDefSpDef2
-Description = The user raises the Defense and Sp. Def stats of an ally Pokémon by two steps using a mysterious aroma.
+Description = The user raises the Defense and Sp. Def of an ally Pokémon by two steps using a mysterious aroma.
 #-------------------------------
 [BABYDOLLEYES]
 Name = Baby-Doll Eyes
@@ -5752,7 +5715,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = LowerTargetAtk3
 Flags = CanProtect,CanMagicCoat
-Description = The user stares with its baby-doll eyes, which lowers the target's Attack stat by three steps. Always goes first.
+Description = The user stares with its baby-doll eyes, which lowers the target's Attack by three steps. Always goes first.
 #-------------------------------
 [CHARM]
 Name = Charm
@@ -5819,7 +5782,7 @@ Type = FAIRY
 Category = Special
 Power = 45
 Accuracy = 100
-TotalPP = 25
+TotalPP = 30
 Target = NearOther
 FunctionCode = Basic
 Flags = CanProtect,Wind

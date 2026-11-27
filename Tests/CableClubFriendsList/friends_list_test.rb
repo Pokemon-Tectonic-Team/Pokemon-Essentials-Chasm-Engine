@@ -10,7 +10,7 @@
 require "minitest/autorun"
 
 REPO_ROOT = File.expand_path("../..", __dir__)
-require_relative "#{REPO_ROOT}/Plugins/Chasm Cable Club/[001] Cable Club Client/010_CableClub_FriendsList.rb"
+require_relative "#{REPO_ROOT}/Plugins/Chasm Cable Club/Cable Club Client/010_CableClub_FriendsList.rb"
 
 class CableClubFriendsListTest < Minitest::Test
   def test_valid_id_accepts_exactly_five_digits
