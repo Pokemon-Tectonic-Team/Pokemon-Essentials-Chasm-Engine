@@ -214,7 +214,7 @@ def decode_team(code)
         index = sp_data.abilities.index(resolved_ability)
         if index
           mon.ability_index = index # Should also set ability automatically
-        elsif
+        else
           echoln(_INTL("WARNING: Illegal ability #{ability_id} for species #{mon_id} in team code."))
           mon.ability_index = 0 # Default to first ability index for consistent behaviour
           mon.ability = resolved_ability # Override with illegal ability anyway, but it may cause issues
