@@ -89,7 +89,9 @@ class Server:
             )
             if reload_rules:
                 self.rules_files = rule_files
-                self.rules = load_rules_files(self.rules_dir, self.rules_files)
+                self.rules = load_rules_files(
+                    self.rules_dir, self.rules_files, self.rules
+                )
             self.loop_count = 0
         self.loop_count += 1
         reads = list(self.clients)
@@ -251,7 +253,7 @@ class Server:
 
     def write_server_rules(self, writer):
         writer.int(len(self.rules))
-        for r in self.rules:
+        for r in self.rules.values():
             writer.raw(r)
 
 
@@ -622,14 +624,20 @@ def make_party_validator(pbs_dir):
     return validate_party
 
 
+# Returns whether the directory's .rules files changed since old_files_hash,
+# and their current modification times keyed by file name. Other entries
+# (editor temp files, backups, subfolders) are ignored, as is a file deleted
+# while the directory is read.
 def find_changed_files(directory, old_files_hash):
     if os.path.isdir(directory):
-        new_files_hash = dict(
-            [
-                (f, os.stat(os.path.join(directory, f)).st_mtime)
-                for f in os.listdir(directory)
-            ]
-        )
+        new_files_hash = {}
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                try:
+                    if entry.name.endswith(".rules") and entry.is_file():
+                        new_files_hash[entry.name] = entry.stat().st_mtime
+                except OSError:
+                    continue
         changed = old_files_hash.keys() != new_files_hash.keys()
         if not changed:
             for k in old_files_hash.keys() & new_files_hash.keys():
@@ -644,6 +652,7 @@ def find_changed_files(directory, old_files_hash):
 
 RULE_HEADER_RE = re.compile(r"^\[(.+)\]$")
 RULE_INT_ARG_RE = re.compile(r"^-?\d+$")
+RULE_UINT_RE = re.compile(r"^[0-9]+$")
 RULE_STR_ARG_RE = re.compile(r'^"(.*)"$')
 RULE_CATEGORY_KEYS = ["PokemonRules", "TeamRules"]
 
@@ -729,15 +738,26 @@ def parse_rule_file(path):
     return data
 
 
+def required_rule_value(data, key):
+    if not data.get(key):
+        raise ValueError(f"missing {key}")
+    return data[key][0]
+
+
 # Compiles a parsed rule file's data into the flat field list the network
 # protocol expects: name, description, team preview, min/max party size,
 # level adjustment, battle mode, then each remaining rule category's count
 # followed by its clauses, in the order pokemon/team.
 def compile_rule(data):
-    rule = [data["Name"][0], data["Description"][0], data.get("TeamPreview", ["0"])[0]]
-    min_value, _, max_value = data["PartySize"][0].partition(",")
-    rule.append(min_value.strip())
-    rule.append(max_value.strip())
+    description = required_rule_value(data, "Description")
+    rule = [data["Name"][0], description, data.get("TeamPreview", ["0"])[0]]
+    party_size = required_rule_value(data, "PartySize")
+    min_value, _, max_value = (v.strip() for v in party_size.partition(","))
+    if not (RULE_UINT_RE.match(min_value) and RULE_UINT_RE.match(max_value)
+            and 1 <= int(max_value) and int(min_value) <= int(max_value)):
+        raise ValueError(f"invalid PartySize \"{party_size}\", expected \"min,max\" with 0 <= min <= max, max >= 1")
+    rule.append(min_value)
+    rule.append(max_value)
     level_adjustment = data.get("LevelAdjustment", [""])[0]
     rule.append(encode_rule_clause(level_adjustment) if level_adjustment else "")
     battle_mode = data.get("BattleMode", [""])[0]
@@ -749,11 +769,23 @@ def compile_rule(data):
     return rule
 
 
-def load_rules_files(directory, files_hash):
-    rules = []
-    for f in iter(files_hash):
-        data = parse_rule_file(os.path.join(directory, f))
-        rules.append(compile_rule(data))
+# Loads and compiles every rule file in the directory, keyed by file name. A
+# file that can't be read, parsed or compiled is logged and skipped; if it
+# compiled in a previous load (a hot reload after it was edited), its last
+# good rule is kept instead.
+def load_rules_files(directory, files_hash, previous_rules=None):
+    previous_rules = previous_rules or {}
+    rules = {}
+    for f in files_hash:
+        try:
+            data = parse_rule_file(os.path.join(directory, f))
+            rules[f] = compile_rule(data)
+        except (OSError, ValueError) as e:
+            if f in previous_rules:
+                logging.error("Rule file %s is invalid, keeping its previous version: %s", f, e)
+                rules[f] = previous_rules[f]
+            else:
+                logging.error("Rule file %s is invalid, skipping it: %s", f, e)
     return rules
 
 
