@@ -127,6 +127,35 @@ class ClauseEncodingTest(unittest.TestCase):
         self.assertEqual(cc.infer_rule_arg('"hello"'), ("str", "hello"))
         self.assertEqual(cc.infer_rule_arg("MEWTWO"), ("sym", "MEWTWO"))
 
+    def test_escaped_quote_does_not_end_a_quoted_field(self):
+        self.assertEqual(cc.split_rule_fields('Foo,"a\\",b",C'), ["Foo", '"a\\",b"', "C"])
+        self.assertEqual(cc.infer_rule_arg('"a\\",b\\\\"'), ("str", 'a",b\\'))
+
+    def test_unterminated_quote_is_rejected(self):
+        for clause in ['Foo,"a,b', 'Foo,"a\\"']:
+            with self.subTest(clause=clause):
+                with self.assertRaises(ValueError):
+                    cc.split_rule_fields(clause)
+
+
+class EscapeTest(unittest.TestCase):
+    def test_unescape_rule_text(self):
+        self.assertEqual(cc.unescape_rule_text('a\\\\b \\"c\\"'), 'a\\b "c"')
+        self.assertEqual(cc.unescape_rule_text("plain"), "plain")
+
+    def test_unknown_or_dangling_escapes_are_rejected(self):
+        for text in ["a\\n", "a\\", "\\x"]:
+            with self.subTest(text=text):
+                with self.assertRaises(ValueError):
+                    cc.unescape_rule_text(text)
+
+    def test_name_and_description_escapes_are_read(self):
+        data = cc.parse_rule_file(os.path.join(REPO_ROOT, "OnlinePresets", "singles.rules"))
+        data["Name"] = ["A \\\\ B"]
+        data["Description"] = ['say \\"hi\\"']
+        rule = cc.compile_rule(data)
+        self.assertEqual(rule[:2], ["A \\ B", 'say "hi"'])
+
 
 if __name__ == "__main__":
     unittest.main()

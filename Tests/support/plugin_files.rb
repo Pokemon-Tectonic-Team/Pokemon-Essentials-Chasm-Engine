@@ -59,6 +59,7 @@ module PluginFiles
         "Chasm Battle/Move Codes/Move_Codes_HelpingHand.rb",
         "Chasm Battle/Move Codes/Move_Codes_MoveOrder.rb",
         "Chasm Battle/Battle/PokeBattle_Battle.rb",
+        "Chasm Battle/Battle/Battle_StartAndEnd.rb",
         "Chasm Battle/Battle/PokeBattle_Catching.rb",
         "Chasm Battle/Battle/PokeBattle_Weather.rb",
         "Chasm Battle/Items/ItemHandlerHelpers.rb",

@@ -1,6 +1,10 @@
 class PokeBattle_Battle
     class BattleAbortedException < StandardError; end
 
+    # A disconnect or desync. Passed up to whoever started the battle, not
+    # reported as a battle bug.
+    class BattleInterruptedError < StandardError; end
+
     def pbAbort
         raise BattleAbortedException, "Battle aborted"
     end
@@ -310,6 +314,8 @@ class PokeBattle_Battle
         rescue BattleAbortedException
             @decision = 0
             @scene.pbEndBattle(@decision)
+        rescue BattleInterruptedError
+            raise
         rescue StandardError
             pbMessage(_INTL("\\wmA major error has occured! Please screen-shot the following error message and share it in our bug channel."))
             pbPrintException($!)
@@ -914,6 +920,24 @@ class PokeBattle_Battle
         # Reset the state of all moves
         pbPriority.each do |b|
             b.getMoves.each(&:resetMoveUsageState)
+        end
+    end
+end
+
+# Core logonerr swallows every StandardError; let BattleInterruptedError through.
+module PBDebug
+    class << self
+        alias_method :logonerr_swallowing_interruptions, :logonerr
+
+        def logonerr
+            interruption = nil
+            result = logonerr_swallowing_interruptions do
+                yield
+            rescue PokeBattle_Battle::BattleInterruptedError => e
+                interruption = e
+            end
+            raise interruption if interruption
+            return result
         end
     end
 end
