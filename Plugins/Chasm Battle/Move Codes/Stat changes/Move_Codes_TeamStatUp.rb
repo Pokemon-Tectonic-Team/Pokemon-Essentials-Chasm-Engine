@@ -135,7 +135,6 @@ end
 #===============================================================================
 # Raises the Speed by 1 step and Accuracy by 4 steps of the user and allies. (Fandango)
 #===============================================================================
-
 class PokeBattle_Move_RaiseUserAndAlliesSpe1Acc4 < PokeBattle_Move_RaiseUserAndAlliesSpdAcc1
     def initialize(battle, move)
         super

@@ -317,5 +317,7 @@ def battleGuideLegendaryAbilitiesHash
         _INTL("Thundurus: Wish of Summer") => _INTL("Raises the side's Speed by 50%. On the final turn, that side deals 50% more move damage, but takes 25% recoil."),
         _INTL("Landorus: Wish of Autumn") => _INTL("Raises the side's Defense by 50%. On the final turn, that side is healed for 33% max HP. This can overheal."),
         _INTL("Enamorus: Wish of Spring") => _INTL("Raises the side's Sp. Def by 50%. On the final turn, that side is cured of non-volatile status conditions and mental conditions."),
+        _INTL("Latias/Latios: Eon Assist") => _INTL("Using an ally-targeting move like Helping Hand or Coaching or a team-buffing move like Symbiosis or Mind Link gives the ally Pokémon the Eon Dew item."),
+        _INTL("Eon Assist: Eon Dew") => _INTL("This hold item raises all base stats (excluding HP) of the holder to 100, if that base stat is lower than 100. Higher base stats are unaffected."),
     }
 end

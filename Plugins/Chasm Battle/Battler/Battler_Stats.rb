@@ -99,6 +99,7 @@ class PokeBattle_Battler
     end
 
     OFFENSIVE_LOCK_STAT = 120
+    EON_DEW_STAT = 100
 
     def immuneToBaseStatChanges?
         return hasActiveAbility?(:ACCUMULATION)
@@ -109,54 +110,75 @@ class PokeBattle_Battler
         return calcStatGlobal(base, @level, @pokemon.ev[stat], stylish: hasActiveAbility?(:STYLISH), accumulation: hasActiveAbility?(:ACCUMULATION))
     end
 
+    def eonDewStat(stat, current_stat)
+        return [current_stat, recalcStat(stat, EON_DEW_STAT)].max
+    end
+
     def base_attack
         return @effects[:BaseAttack] if effectActive?(:BaseAttack)
         attack_bonus = tribalBonusForStat(:ATTACK)
         attack_bonus += allStatBonus
-        if hasActiveItem?(%i[POWERLOCK POWERKEY]) && !immuneToBaseStatChanges?
-            return recalcStat(:ATTACK, OFFENSIVE_LOCK_STAT) + attack_bonus
-        else
-            return @attack + attack_bonus
+        unless immuneToBaseStatChanges?
+            if hasActiveItem?(%i[POWERLOCK POWERKEY])
+                return recalcStat(:ATTACK, OFFENSIVE_LOCK_STAT) + attack_bonus
+            elsif hasActiveItem?(:EONDEW)
+                return eonDewStat(:ATTACK, @attack) + attack_bonus
+            end
         end
+        return @attack + attack_bonus
     end
 
     def base_defense
         return @effects[:BaseDefense] if effectActive?(:BaseDefense)
         defense_bonus = tribalBonusForStat(:DEFENSE)
         defense_bonus += allStatBonus
-        if hasActiveItem?(:POWERKEY) && !immuneToBaseStatChanges?
-            return recalcStat(:DEFENSE, OFFENSIVE_LOCK_STAT) + defense_bonus
-        else
-            return @defense + defense_bonus
+        unless immuneToBaseStatChanges?
+            if hasActiveItem?(:POWERKEY)
+                return recalcStat(:DEFENSE, OFFENSIVE_LOCK_STAT) + defense_bonus
+            elsif hasActiveItem?(:EONDEW)
+                return eonDewStat(:DEFENSE, @defense) + defense_bonus
+            end
         end
+        return @defense + defense_bonus
     end
 
     def base_special_attack
         return @effects[:BaseSpecialAttack] if effectActive?(:BaseSpecialAttack)
         spatk_bonus = tribalBonusForStat(:SPECIAL_ATTACK)
         spatk_bonus += allStatBonus
-        if hasActiveItem?(%i[ENERGYLOCK ENERGYKEY]) && !immuneToBaseStatChanges?
-            return recalcStat(:SPECIAL_ATTACK, OFFENSIVE_LOCK_STAT) + spatk_bonus
-        else
-            return @spatk + spatk_bonus
+        unless immuneToBaseStatChanges?
+            if hasActiveItem?(%i[ENERGYLOCK ENERGYKEY])
+                return recalcStat(:SPECIAL_ATTACK, OFFENSIVE_LOCK_STAT) + spatk_bonus
+            elsif hasActiveItem?(:EONDEW)
+                return eonDewStat(:SPECIAL_ATTACK, @spatk) + spatk_bonus
+            end
         end
+        return @spatk + spatk_bonus
     end
 
     def base_special_defense
         return @effects[:BaseSpecialDefense] if effectActive?(:BaseSpecialDefense)
         spdef_bonus = tribalBonusForStat(:SPECIAL_DEFENSE)
         spdef_bonus += allStatBonus
-        if hasActiveItem?(:ENERGYKEY) && !immuneToBaseStatChanges?
-            return recalcStat(:SPECIAL_DEFENSE, OFFENSIVE_LOCK_STAT) + spdef_bonus
-        else
-            return @spdef + spdef_bonus
+        unless immuneToBaseStatChanges?
+            if hasActiveItem?(:ENERGYKEY)
+                return recalcStat(:SPECIAL_DEFENSE, OFFENSIVE_LOCK_STAT) + spdef_bonus
+            elsif hasActiveItem?(:EONDEW)
+                return eonDewStat(:SPECIAL_DEFENSE, @spdef) + spdef_bonus
+            end
         end
+        return @spdef + spdef_bonus
     end
 
     def base_speed
         return @effects[:BaseSpeed] if effectActive?(:BaseSpeed)
         speed_bonus = tribalBonusForStat(:SPEED)
         speed_bonus += allStatBonus
+        unless immuneToBaseStatChanges?
+            if hasActiveItem?(:EONDEW)
+                return eonDewStat(:SPEED, @speed) + speed_bonus
+            end
+        end
         return @speed + speed_bonus
     end
 

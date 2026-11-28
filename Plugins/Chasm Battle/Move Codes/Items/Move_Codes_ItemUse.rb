@@ -208,7 +208,8 @@ class PokeBattle_Move_Fling < PokeBattle_Move
             itemData = GameData::Item.get(@chosenItem)
             if itemData.is_choice_locking? ||
                 itemData.is_weather_rock? ||
-                itemData.is_attacker_recoil?
+                itemData.is_attacker_recoil? ||
+                @chosenItem == :EONDEW
                 return 100
             end
         end
@@ -229,6 +230,8 @@ class PokeBattle_Move_Fling < PokeBattle_Move
             target.applyLeeched(user) if target.canLeech?(user, false, self)
         when :WATERBALLOON
             target.applyWaterlog(user) if target.canWaterlog?(user, false, self)
+        when :EONDEW
+            target.pbLowerMultipleStatSteps(ALL_STATS_1, user, move: self)
         else
             target.pbHeldItemTriggerCheck(@chosenItem, true)
         end
@@ -251,13 +254,14 @@ class PokeBattle_Move_Fling < PokeBattle_Move
     def getDetailsForMoveDex(detailsList = [])
         detailsList << _INTL("<u>300 BP</u>: Pearl of Wisdom")
         detailsList << _INTL("<u>150 BP</u>: Iron Ball")
-        detailsList << _INTL("<u>100 BP</u>: Choice Items, Weather Rocks, Life Orb")
+        detailsList << _INTL("<u>100 BP</u>: Choice Items, Life Orb, Weather Rocks, Eon Dew")
         detailsList << _INTL("<u>75 BP</u>: Everything else")
         detailsList << _INTL("<u>Poison</u>: Poison Orb")
         detailsList << _INTL("<u>Burn</u>: Flame Orb")
         detailsList << _INTL("<u>Frostbite</u>: Frost Orb")
         detailsList << _INTL("<u>Leech</u>: Big Root")
         detailsList << _INTL("<u>Waterlog</u>: Water Balloon")
+        detailsList << _INTL("<u>Lower every Stat</u>: Eon Dew")
     end
 end
 

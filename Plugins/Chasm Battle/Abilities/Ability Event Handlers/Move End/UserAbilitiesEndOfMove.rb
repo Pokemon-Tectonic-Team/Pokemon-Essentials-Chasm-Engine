@@ -899,6 +899,36 @@ BattleHandlers::UserAbilityEndOfMove.add(:PROBEWEAKNESS,
   }
 )
 
+BattleHandlers::UserAbilityEndOfMove.add(:EONASSIST,
+  proc { |ability, user, targets, move, battle, _switchedBattlers|
+      next unless move.statusMove?
+      next unless move.is_a?(PokeBattle_TeamStatBuffMove) || move.target == :NearAlly
+      allies = []
+      battle.eachSameSideBattler(user) do |b|
+          next if b.index == user.index
+          next if b.fainted?
+          next unless move.is_a?(PokeBattle_TeamStatBuffMove) || targets.include?(b)
+          next if b.hasItem?(:EONDEW)
+          unremovableItem = false
+          b.eachItem do |item|
+            unremovableItem = true unless move.canRemoveItem?(user, b, item)
+          end
+          next if unremovableItem
+          allies.push(b)
+      end
+      next if allies.empty?
+      battle.pbShowAbilitySplash(user, ability)
+      allies.each do |ally|
+          ally.eachItem do |item|
+            ally.removeItem(item)
+          end
+          ally.giveItem(:EONDEW)
+      end
+      battle.pbDisplay(_INTL("{1} manifested Eon Dew!", user.pbThis))
+      battle.pbHideAbilitySplash(user)
+  }
+)
+
 #########################################
 # Swords of Justice Abilities
 #########################################
