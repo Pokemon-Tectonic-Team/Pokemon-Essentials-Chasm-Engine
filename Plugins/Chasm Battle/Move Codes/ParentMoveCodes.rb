@@ -17,7 +17,7 @@ end
 # Pseudomove parent for self-hit damage.
 #===============================================================================
 class PokeBattle_SelfHit < PokeBattle_Move
-    def initialize(battle, move, basePower = 50)
+    def initialize(battle, move, basePower = 50) # rubocop:disable Lint/MissingSuper -- built without move data, which the parent reads
         @battle     = battle
         @realMove   = move
         @id         = 0
@@ -72,7 +72,7 @@ end
 # For cases where the real move named Struggle is not defined.
 #===============================================================================
 class PokeBattle_Struggle < PokeBattle_Move
-    def initialize(battle, move)
+    def initialize(battle, move) # rubocop:disable Lint/MissingSuper -- built without move data, which the parent reads
         @battle     = battle
         @realMove   = nil # Not associated with a move
         @id         = move ? move.id : :STRUGGLE
