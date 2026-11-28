@@ -364,7 +364,7 @@ BattleHandlers::UserAbilityEndOfMove.add(:SANDBANKBRUTE,
       next if user.dummy
       next unless move.damagingMove?
       next unless battle.sandy?
-      user.pbRecoverHPFromMultiDrain(targets, 0.25, user:user, ability: ability)
+      user.pbRecoverHPFromMultiDrain(targets, 0.25, user: user, ability: ability)
   }
 )
 
@@ -475,9 +475,9 @@ BattleHandlers::UserAbilityEndOfMove.add(:STEEPMOMENTUM,
       next unless move.damagingMove?
       hitAnything = false
       targets.each do |b|
-        next if b.damageState.unaffected
-        hitAnything = true
-        break
+          next if b.damageState.unaffected
+          hitAnything = true
+          break
       end
       next unless hitAnything
       user.effects[:SteepMomentumDealtDamage] = true
@@ -874,10 +874,10 @@ BattleHandlers::UserAbilityEndOfMove.add(:PRIMEVALMEGALAUNCHER,
 BattleHandlers::UserAbilityEndOfMove.add(:MARIACHI,
   proc { |ability, user, _targets, move, _battle, _switchedBattlers|
       if move.danceMove?
-        healingMessage = _INTL("{1} dances a healing rhythm!", user.pbThis)
-        user.applyFractionalHealing(1.0 / 5.0, ability: ability, customMessage: healingMessage, canOverheal: true)
+          healingMessage = _INTL("{1} dances a healing rhythm!", user.pbThis)
+          user.applyFractionalHealing(1.0 / 5.0, ability: ability, customMessage: healingMessage, canOverheal: true)
       elsif move.soundMove?
-        user.tryRaiseStat(:SPECIAL_ATTACK, user, increment: 1, ability: ability)
+          user.tryRaiseStat(:SPECIAL_ATTACK, user, increment: 1, ability: ability)
       end
   }
 )
@@ -911,7 +911,7 @@ BattleHandlers::UserAbilityEndOfMove.add(:EONASSIST,
           next if b.hasItem?(:EONDEW)
           unremovableItem = false
           b.eachItem do |item|
-            unremovableItem = true unless move.canRemoveItem?(user, b, item)
+              unremovableItem = true unless move.canRemoveItem?(user, b, item)
           end
           next if unremovableItem
           allies.push(b)
@@ -920,7 +920,7 @@ BattleHandlers::UserAbilityEndOfMove.add(:EONASSIST,
       battle.pbShowAbilitySplash(user, ability)
       allies.each do |ally|
           ally.eachItem do |item|
-            ally.removeItem(item)
+              ally.removeItem(item)
           end
           ally.giveItem(:EONDEW)
       end
