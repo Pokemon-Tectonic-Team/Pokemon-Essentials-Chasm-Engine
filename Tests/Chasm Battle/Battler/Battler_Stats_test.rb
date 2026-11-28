@@ -132,6 +132,20 @@ class BattlerStatsTest < Minitest::Test
                      room_stats(:PuzzleRoom, :OddRoom))
     end
 
+    # The game has no Wonder Room, so these stand it in to check the swaps kept for it.
+    def wonder_room_stats(*rooms)
+        subject = battler(attack: 1, defense: 2, spatk: 3, spdef: 4, battle: StatsBattle.new(field_effects: rooms))
+        subject.stub(:wonderRoom?, true) { subject.plainStats }
+    end
+
+    def test_wonder_room_swaps_the_defending_stats
+        assert_equal({ ATTACK: 1, DEFENSE: 4, SPECIAL_ATTACK: 3, SPECIAL_DEFENSE: 2, SPEED: 50 }, wonder_room_stats)
+    end
+
+    def test_wonder_and_odd_room_together_swap_defense_with_sp_atk
+        assert_equal({ ATTACK: 2, DEFENSE: 3, SPECIAL_ATTACK: 4, SPECIAL_DEFENSE: 1, SPEED: 50 }, wonder_room_stats(:OddRoom))
+    end
+
     def test_there_is_no_wonder_room
         refute_predicate battler, :wonderRoom?
     end
