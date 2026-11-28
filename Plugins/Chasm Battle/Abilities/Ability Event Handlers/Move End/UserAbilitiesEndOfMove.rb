@@ -906,7 +906,6 @@ BattleHandlers::UserAbilityEndOfMove.add(:EONASSIST,
       allies = []
       battle.eachSameSideBattler(user) do |b|
           next if b.index == user.index
-          next if b.fainted?
           next unless move.is_a?(PokeBattle_TeamStatBuffMove) || targets.include?(b)
           next if b.hasItem?(:EONDEW)
           unremovableItem = false
@@ -919,7 +918,7 @@ BattleHandlers::UserAbilityEndOfMove.add(:EONASSIST,
       next if allies.empty?
       battle.pbShowAbilitySplash(user, ability)
       allies.each do |ally|
-          ally.eachItem do |item|
+          ally.items.clone.each do |item|
               ally.removeItem(item)
           end
           ally.giveItem(:EONDEW)
