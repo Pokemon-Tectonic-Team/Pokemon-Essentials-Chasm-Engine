@@ -62,6 +62,22 @@ class UserAbilitiesEndOfMoveTest < Minitest::Test
         assert_equal [:EONDEW], ally.items
     end
 
+    def test_a_status_move_buffing_every_ally_gives_eon_dew_too
+        user, ally, _foe, battle = eon_assist_battle
+        fandango = make_move(PokeBattle_Move_RaiseUserAndAlliesSpe1Acc4, battle: battle, category: 2, target: :User)
+        trigger(:EONASSIST, user, [], fandango, battle)
+
+        assert_equal [:EONDEW], ally.items
+    end
+
+    def test_a_damaging_move_buffing_every_ally_gives_nothing
+        user, ally, _foe, battle = eon_assist_battle
+        kick_drum = make_move(PokeBattle_Move_RaiseUserAndAlliesSpdAcc1, battle: battle, category: 0, target: :NearOther)
+        trigger(:EONASSIST, user, [], kick_drum, battle)
+
+        assert_empty ally.items
+    end
+
     def test_neither_the_user_nor_a_foe_receives_eon_dew
         user, _ally, foe, battle = eon_assist_battle
         trigger(:EONASSIST, user, [foe], team_buff_move(battle), battle)

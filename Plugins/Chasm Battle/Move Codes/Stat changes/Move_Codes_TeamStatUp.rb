@@ -91,6 +91,8 @@ class PokeBattle_Move_RaiseUserAndAlliesSpdAcc1 < PokeBattle_Move
         @statUp = [:SPEED, 1, :ACCURACY, 1]
     end
 
+    def buffsAllies?; return true; end
+
     def pbMoveFailed?(user, _targets, show_message)
         return false if damagingMove?
         failed = true

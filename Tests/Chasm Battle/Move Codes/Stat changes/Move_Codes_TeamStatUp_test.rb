@@ -55,6 +55,19 @@ class TeamStatUpMoveCodesTest < Minitest::Test
         assert_equal expected, results
     end
 
+    def test_every_team_buff_and_kick_drum_move_buffs_allies
+        move_classes = TEAM_BUFFS.keys + [PokeBattle_Move_RaiseUserAndAlliesSpdAcc1, PokeBattle_Move_RaiseUserAndAlliesSpe1Acc4]
+        buffing = move_classes.select do |move_class|
+            make_move(move_class, id: move_class.name.to_sym, category: 2).buffsAllies?
+        end
+
+        assert_equal move_classes, buffing
+    end
+
+    def test_an_ordinary_move_does_not_buff_allies
+        refute_predicate make_move, :buffsAllies?
+    end
+
     EMPOWERED = {
         PokeBattle_Move_EmpoweredHowl => [:POOCHYENA, "User calls out to the pack!", :ATTACK, :DARK],
         PokeBattle_Move_EmpoweredStandTogether => [:TYROGUE, "User joins with an ally!", :DEFENSE, :FIGHTING],

@@ -1265,6 +1265,8 @@ end
 
 # Each subclass must have an initialization method that defines the @statUp array
 class PokeBattle_TeamStatBuffMove < PokeBattle_Move
+    def buffsAllies?; return true; end
+
     def pbMoveFailed?(user, _targets, show_message)
         return false if damagingMove?
         failed = true

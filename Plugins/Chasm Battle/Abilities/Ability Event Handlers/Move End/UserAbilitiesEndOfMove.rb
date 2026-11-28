@@ -902,11 +902,11 @@ BattleHandlers::UserAbilityEndOfMove.add(:PROBEWEAKNESS,
 BattleHandlers::UserAbilityEndOfMove.add(:EONASSIST,
   proc { |ability, user, targets, move, battle, _switchedBattlers|
       next unless move.statusMove?
-      next unless move.is_a?(PokeBattle_TeamStatBuffMove) || move.target == :NearAlly
+      next unless move.buffsAllies? || move.target == :NearAlly
       allies = []
       battle.eachSameSideBattler(user) do |b|
           next if b.index == user.index
-          next unless move.is_a?(PokeBattle_TeamStatBuffMove) || targets.include?(b)
+          next unless move.buffsAllies? || targets.include?(b)
           next if b.hasItem?(:EONDEW)
           unremovableItem = false
           b.eachItem do |item|
