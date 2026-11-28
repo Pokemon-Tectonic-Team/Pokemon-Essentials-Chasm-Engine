@@ -1011,8 +1011,9 @@ def getGreyMistSettingEffectScore(user,duration)
     score = 0
     user.battle.eachBattler do |b|
         if b.opposes?(user)
-            score += statStepsValueScore(b)
-            score += 15 * duration if b.hasSetupMove? && score = 0
+            stepsScore = statStepsValueScore(b)
+            score += stepsScore
+            score += 15 * duration if b.hasSetupMove? && stepsScore == 0
         else
             score -= statStepsValueScore(b)
         end
