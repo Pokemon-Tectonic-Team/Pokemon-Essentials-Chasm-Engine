@@ -48,3 +48,17 @@ jobs:
                   name: pr-report
                   path: pr-report/
                   retention-days: 7
+            - name: Build coverage badge
+              id: badge
+              if: >-
+                  github.repository ==
+                  'Pokemon-Tectonic-Team/Pokemon-Essentials-Chasm-Engine' &&
+                  github.event_name == 'push' && steps.tests.outcome == 'success'
+              run: bundle exec ruby .github/scripts/coverage_badge.rb coverage/badge.json
+            # Deployed to GitHub Pages by coverage_pages.yml.
+            - uses: actions/upload-artifact@v7
+              if: ${{ steps.badge.outcome == 'success' }}
+              with:
+                  name: coverage-pages
+                  path: coverage/
+                  retention-days: 1
