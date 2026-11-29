@@ -12,13 +12,13 @@ class TeamRulesTest < Minitest::Test
         create_item(id: :LEFTOVERS)
     end
 
-    # NicknameChecker caches species names in a class variable, which the per-test reset leaves.
+    # NicknameChecker caches species names in a module instance variable, which the per-test reset leaves.
     def teardown
-        NicknameChecker.class_variable_get(:@@names).clear
+        NicknameChecker.instance_variable_get(:@names).clear
     end
 
     def test_every_listed_rule_has_builder_metadata
-        assert_builder_metadata TEAM_RULE_CLASSES
+        assert_builder_metadata TeamRuleMetadata.classes
     end
 
     def test_item_clause_names_both_pokemon_and_the_item

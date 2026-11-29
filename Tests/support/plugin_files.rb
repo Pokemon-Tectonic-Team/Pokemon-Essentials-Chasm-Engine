@@ -108,6 +108,7 @@ module PluginFiles
         "Chasm MasterDex/Config.rb",
         "Chasm MasterDex/Other.rb",
         "Chasm Other/Utilities/Utilities.rb",
+        "Chasm Other/Utilities/Utilities_Messages.rb",
         "Chasm Cable Club/001_Settings.rb",
         "Chasm Cable Club/Rules/LevelAdjustments.rb",
         "Chasm Cable Club/Rules/PokemonRules.rb",

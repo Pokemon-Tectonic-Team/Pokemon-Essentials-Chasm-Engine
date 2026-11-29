@@ -9,7 +9,26 @@ class LevelAdjustmentsTest < Minitest::Test
     end
 
     def test_every_listed_adjustment_has_builder_metadata
-        assert_builder_metadata LEVEL_ADJUSTMENT_CLASSES
+        assert_builder_metadata LevelAdjustmentMetadata.classes
+    end
+
+    def test_each_cable_club_adjustment_registers_itself_in_load_order
+        assert_equal [FixedLevelAdjustment, CappedLevelAdjustment, LevelBalanceAdjustment], LevelAdjustmentMetadata.classes
+    end
+
+    def test_base_level_adjustment_leaves_levels_alone
+        team1 = [make_pokemon(:PIKACHU, level: 10)]
+        team2 = [make_pokemon(:CHARMANDER, level: 20)]
+        LevelAdjustment.new.adjustLevels(team1, team2)
+
+        assert_equal [10, 20], [team1[0].level, team2[0].level]
+    end
+
+    def test_level_is_clamped_to_the_level_cap
+        team = [make_pokemon(:PIKACHU, level: 10)]
+        FixedLevelAdjustment.new(1000).adjustLevels(team, [])
+
+        assert_equal GameData::GrowthRate.max_level, team[0].level
     end
 
     def test_fixed_level_adjustment_sets_every_pokemon_on_both_teams

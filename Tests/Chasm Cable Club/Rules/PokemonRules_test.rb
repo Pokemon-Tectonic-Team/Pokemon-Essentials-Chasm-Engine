@@ -12,7 +12,7 @@ class PokemonRulesTest < Minitest::Test
     end
 
     def test_every_listed_rule_has_builder_metadata
-        assert_builder_metadata POKEMON_RULE_CLASSES
+        assert_builder_metadata PokemonRuleMetadata.classes
     end
 
     def test_no_legendary_restriction_names_the_legendary

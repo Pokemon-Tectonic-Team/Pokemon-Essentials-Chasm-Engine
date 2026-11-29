@@ -120,8 +120,8 @@ def pbEditRuleset(builder)
         when 3 then pbEditTeamPreview(builder.rules)
         when 4 then pbEditBattleMode(builder.rules)
         when 5 then pbEditLevelAdjustment(builder.rules)
-        when 6 then pbEditClauseList(builder.rules, :pokemon, :addPokemonRule, POKEMON_RULE_CLASSES, _INTL("Pokémon Rules"))
-        when 7 then pbEditClauseList(builder.rules, :team, :addTeamRule, TEAM_RULE_CLASSES, _INTL("Team Rules"))
+        when 6 then pbEditClauseList(builder.rules, :pokemon, :addPokemonRule, PokemonRuleMetadata.classes, _INTL("Pokémon Rules"))
+        when 7 then pbEditClauseList(builder.rules, :team, :addTeamRule, TeamRuleMetadata.classes, _INTL("Team Rules"))
         else
             if command == cmdSave
                 saved_once = true if pbSaveRuleset(builder, false)
@@ -177,7 +177,7 @@ end
 def pbEditLevelAdjustment(rules)
     cmds = [_INTL("None")]
     classes = [nil]
-    LEVEL_ADJUSTMENT_CLASSES.each do |klass|
+    LevelAdjustmentMetadata.classes.each do |klass|
         cmds.push(klass.builder_name)
         classes.push(klass)
     end

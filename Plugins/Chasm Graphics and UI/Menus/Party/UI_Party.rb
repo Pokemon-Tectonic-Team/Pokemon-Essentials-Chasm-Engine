@@ -1035,7 +1035,7 @@ end
       if !ruleset.hasValidTeam?(@party)
         errors = ruleset.registrationErrors(@party)
         pbDisplay(_INTL("I'm sorry, you do not have a valid Pokémon team with these rules."))
-        pbMessage("Issues:\n" + errors.map { |e| "- #{e}" }.join("\n")) unless errors.empty?
+        pbMessageIssues(errors)
         return nil
       end
       ret = nil
@@ -1076,7 +1076,7 @@ end
           break if ruleset.isValid?(ret)
           errors = ruleset.validityErrors(ret)
           pbDisplay(_INTL("I'm sorry, this team isn't allowed."))
-          pbMessage("Issues:\n" + errors.map { |e| "- #{e}" }.join("\n")) unless errors.empty?
+          pbMessageIssues(errors)
           ret = nil
         end
         break if pkmnid<0   # Cancelled
