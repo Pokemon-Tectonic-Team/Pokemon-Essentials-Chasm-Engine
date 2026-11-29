@@ -23,17 +23,10 @@ module CableClub
         echoln("WARNING: Couldn't tell the other client about the desync (#{e.message})")
     end
 
-    # Creates the folder unless it exists. The engine's Ruby has no FileUtils.
-    def self.make_folder(path)
-        Dir.mkdir(path)
-    rescue Errno::EEXIST
-        # Already there.
-    end
-
     # Logs a desync outside battle, named like PokeBattle_CableClub#pbDumpDesyncLog's log
     # but with no RNG history. Returns its path, or nil if it couldn't be written.
     def self.write_desync_log(client_id, error)
-        make_folder("Analysis")
+        makeFolder("Analysis")
         timestamp = Time.now.strftime("%Y%m%d_%H%M%S")
         filename = "Analysis/desync_log_client#{client_id}_#{timestamp}.txt"
         File.open(filename, "w:UTF-8") do |f|
@@ -674,7 +667,7 @@ module CableClub
     # Writes to LocalPresets/filename, creating the folder. The caller sanitises filename
     # and confirms overwrites.
     def self.write_rule_file(filename, battle_rule)
-        make_folder(FOLDER_FOR_BATTLE_PRESETS)
+        makeFolder(FOLDER_FOR_BATTLE_PRESETS)
         return write_rule_file_to_path("#{FOLDER_FOR_BATTLE_PRESETS}/#{filename}", battle_rule)
     end
 end

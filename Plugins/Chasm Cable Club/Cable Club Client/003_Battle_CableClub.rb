@@ -279,7 +279,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
     # Writes the buffered desync log to disk, unless it was already written.
     def pbWriteDesyncLog(footer)
         return @desyncLogFilename if @desyncLogFilename
-        CableClub.make_folder("Analysis")
+        makeFolder("Analysis")
         timestamp = Time.now.strftime("%Y%m%d_%H%M%S")
         @desyncLogFilename = "Analysis/desync_log_client#{@client_id}_#{timestamp}.txt"
         File.open(@desyncLogFilename, "w:UTF-8") do |f|
