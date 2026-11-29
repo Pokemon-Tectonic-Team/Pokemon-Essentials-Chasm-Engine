@@ -376,6 +376,27 @@ class CableClubPokemonTest < Minitest::Test
         assert_equal ["Eevee", "Val"], [parsed.name, parsed.owner.name]
     end
 
+    # The ability sent is dropped for the one its index gives.
+    def test_a_parsed_pokemons_ability_follows_its_index
+        pokemon = eevee
+        pokemon.ability = :RUNAWAY
+
+        assert_equal :ADAPTABILITY, sent_and_parsed(pokemon).ability_id
+    end
+
+    # The species name is sent for a Pokémon with no nickname, and arrives as no nickname.
+    def test_a_pokemon_with_no_nickname_arrives_with_none
+        refute_predicate sent_and_parsed(eevee(name: nil)), :nicknamed?
+    end
+
+    def test_a_fused_pokemons_stats_are_worked_out
+        pokemon = eevee
+        pokemon.fused = eevee(name: +"Fuse")
+        pokemon.fused.calc_stats
+
+        assert_equal pokemon.fused.attack, sent_and_parsed(pokemon).fused.attack
+    end
+
     def test_a_fused_pokemon_is_sent_with_its_fusion
         pokemon = eevee
         pokemon.fused = eevee(name: +"Fuse")

@@ -131,6 +131,32 @@ class PokemonTest < Minitest::Test
         assert_equal [999, 5], [loaded.totalhp, loaded.attack]
     end
 
+    # An avatar's or a trainer's ability can differ from the one its index gives, and is kept.
+    def test_a_recorded_ability_is_kept_over_its_index
+        pokemon = charmander
+        pokemon.ability = :BLAZE
+
+        loaded = Pokemon.from_record(pokemon.to_record)
+
+        assert_equal [:BLAZE, 1], [loaded.ability_id, loaded.ability_index]
+    end
+
+    def test_a_record_with_no_ability_takes_it_from_the_index
+        assert_equal :SOLARPOWER, Pokemon.from_record(charmander.to_record.merge(ability: nil)).ability_id
+    end
+
+    # Values go through the setters, which drop what the game doesn't know.
+    def test_unknown_first_moves_and_natures_are_dropped
+        loaded = Pokemon.from_record({ species: :CHARMANDER, first_moves: %i[EMBER NOSUCHMOVE], nature: :NOSUCHNATURE })
+
+        assert_equal [[:EMBER], nil], [loaded.first_moves, loaded.nature_id]
+    end
+
+    # A name equal to the species name is no nickname.
+    def test_a_species_name_loads_as_no_nickname
+        refute_predicate Pokemon.from_record({ species: :CHARMANDER, name: +"Charmander" }), :nicknamed?
+    end
+
     def test_a_move_round_trips_through_its_record
         move = Pokemon::Move.new(:EMBER)
         move.pp_mult = 1.5
@@ -147,6 +173,21 @@ class PokemonTest < Minitest::Test
         loaded = Pokemon::Move.from_record(move.to_record)
 
         assert_equal [50, 50], [loaded.pp, loaded.total_pp]
+    end
+
+    # The name given may be frozen or shared, so it is left as it was.
+    def test_a_nickname_drops_percent_signs_from_a_copy
+        given = "Ch%ar"
+        pokemon = charmander
+        pokemon.name = given
+
+        assert_equal ["Char", "Ch%ar"], [pokemon.name, given]
+    end
+
+    def test_a_move_with_only_an_id_loads_at_full_pp
+        move = Pokemon::Move.from_record({ id: :EMBER })
+
+        assert_equal [25, 25], [move.pp, move.total_pp]
     end
 
     def test_an_owner_round_trips_through_its_record

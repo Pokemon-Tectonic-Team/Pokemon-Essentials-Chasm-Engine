@@ -192,62 +192,98 @@ module CableClub
         end
     end
 
+    CONTEST_STATS = %i[cool beauty cute smart tough sheen].freeze
+
     def self.write_pkmn(writer, pkmn)
-        writer.sym(pkmn.species)
-        writer.int(pkmn.level)
-        writer.int(pkmn.personalID)
-        writer.int(pkmn.owner.id)
-        writer.str(pkmn.owner.safe_name)
-        writer.int(pkmn.owner.gender)
-        writer.int(pkmn.exp)
-        writer.int(pkmn.form)
-        writer.nil_or(:sym, pkmn.items[0])
-        writer.nil_or(:sym, pkmn.items[1])
-        writer.sym(pkmn.itemTypeChosen) # don't need nil_or because defaults to normal
-        writer.int(pkmn.numMoves)
-        pkmn.moves.each do |move|
-            writer.sym(move.id)
-        end
-        writer.int(pkmn.first_moves.length)
-        pkmn.first_moves.each do |move|
-            writer.sym(move)
-        end
-        writer.int(pkmn.gender)
-        writer.nil_or(:bool, pkmn.shiny?)
-        writer.nil_or(:sym, pkmn.ability_id)
-        writer.nil_or(:int, pkmn.ability_index)
-        writer.nil_or(:sym, pkmn.nature_id)
-        writer.nil_or(:sym, pkmn.nature_for_stats_id)
-        GameData::Stat.each_main do |s|
-            writer.int(pkmn.ev[s.id])
-        end
-        writer.int(pkmn.happiness)
-        writer.str(pkmn.safe_name)
-        writer.sym(pkmn.poke_ball)
-        writer.int(pkmn.steps_to_hatch)
-        writer.int(pkmn.obtain_method)
-        writer.int(pkmn.obtain_map)
-        writer.nil_or(:str, pkmn.obtain_text)
-        writer.int(pkmn.obtain_level)
-        writer.int(pkmn.hatched_map)
-        writer.int(pkmn.cool)
-        writer.int(pkmn.beauty)
-        writer.int(pkmn.cute)
-        writer.int(pkmn.smart)
-        writer.int(pkmn.tough)
-        writer.int(pkmn.sheen)
-        writer.int(pkmn.numRibbons)
-        pkmn.ribbons.each do |ribbon|
-            writer.sym(ribbon)
-        end
-        writer.bool(!pkmn.fused.nil?)
-        if pkmn.fused
-            write_pkmn(writer, pkmn.fused)
-        end
+        write_pkmn_record(writer, online_pkmn_record(pkmn))
+    end
+
+    # The part of Pokemon#to_record that Cable Club sends, under the same keys.
+    # Values are read through the getters, so what is lazily derived (gender,
+    # shininess, the ability) is sent as this client derives it, and names are
+    # sent safe for the wire.
+    def self.online_pkmn_record(pkmn)
+        record = {
+            :species          => pkmn.species,
+            :level            => pkmn.level,
+            :personalID       => pkmn.personalID,
+            :owner            => { :id => pkmn.owner.id, :name => pkmn.owner.safe_name, :gender => pkmn.owner.gender },
+            :exp              => pkmn.exp,
+            :form             => pkmn.form,
+            :items            => pkmn.items,
+            :itemTypeChosen   => pkmn.itemTypeChosen,
+            :moves            => pkmn.moves.map { |move| { :id => move.id } },
+            :first_moves      => pkmn.first_moves,
+            :gender           => pkmn.gender,
+            :shiny            => pkmn.shiny?,
+            :ability          => pkmn.ability_id,
+            :ability_index    => pkmn.ability_index,
+            :nature           => pkmn.nature_id,
+            :nature_for_stats => pkmn.nature_for_stats_id,
+            :ev               => pkmn.ev,
+            :happiness        => pkmn.happiness,
+            :name             => pkmn.safe_name,
+            :poke_ball        => pkmn.poke_ball,
+            :steps_to_hatch   => pkmn.steps_to_hatch,
+            :obtain_method    => pkmn.obtain_method,
+            :obtain_map       => pkmn.obtain_map,
+            :obtain_text      => pkmn.obtain_text,
+            :obtain_level     => pkmn.obtain_level,
+            :hatched_map      => pkmn.hatched_map,
+            :ribbons          => pkmn.ribbons,
+            :fused            => pkmn.fused && online_pkmn_record(pkmn.fused),
+        }
+        CONTEST_STATS.each { |stat| record[stat] = pkmn.public_send(stat) }
         if defined?(EliteBattle) # EBDX compat
-            # this looks so dumb I know, but the variable can be nil, false, or an int.
-            writer.str(pkmn.superHue.to_s)
-            writer.nil_or(:bool, pkmn.superVariant)
+            record[:superHue] = pkmn.superHue
+            record[:superVariant] = pkmn.superVariant
+        end
+        return record
+    end
+
+    # Writes the fields in the order parse_pkmn_record reads them, which is also
+    # the order the relay server reads them in.
+    def self.write_pkmn_record(writer, record)
+        writer.sym(record[:species])
+        writer.int(record[:level])
+        writer.int(record[:personalID])
+        writer.int(record[:owner][:id])
+        writer.str(record[:owner][:name])
+        writer.int(record[:owner][:gender])
+        writer.int(record[:exp])
+        writer.int(record[:form])
+        writer.nil_or(:sym, record[:items][0])
+        writer.nil_or(:sym, record[:items][1])
+        writer.sym(record[:itemTypeChosen])
+        writer.int(record[:moves].length)
+        record[:moves].each { |move| writer.sym(move[:id]) }
+        writer.int(record[:first_moves].length)
+        record[:first_moves].each { |move| writer.sym(move) }
+        writer.int(record[:gender])
+        writer.nil_or(:bool, record[:shiny])
+        writer.nil_or(:sym, record[:ability])
+        writer.nil_or(:int, record[:ability_index])
+        writer.nil_or(:sym, record[:nature])
+        writer.nil_or(:sym, record[:nature_for_stats])
+        GameData::Stat.each_main { |s| writer.int(record[:ev][s.id]) }
+        writer.int(record[:happiness])
+        writer.str(record[:name])
+        writer.sym(record[:poke_ball])
+        writer.int(record[:steps_to_hatch])
+        writer.int(record[:obtain_method])
+        writer.int(record[:obtain_map])
+        writer.nil_or(:str, record[:obtain_text])
+        writer.int(record[:obtain_level])
+        writer.int(record[:hatched_map])
+        CONTEST_STATS.each { |stat| writer.int(record[stat]) }
+        writer.int(record[:ribbons].length)
+        record[:ribbons].each { |ribbon| writer.sym(ribbon) }
+        writer.bool(!record[:fused].nil?)
+        write_pkmn_record(writer, record[:fused]) if record[:fused]
+        if defined?(EliteBattle) # EBDX compat
+            # superHue can be nil, false or an Integer, so it is sent as a string.
+            writer.str(record[:superHue].to_s)
+            writer.nil_or(:bool, record[:superVariant])
         end
     end
 
@@ -260,75 +296,69 @@ module CableClub
     end
 
     def self.parse_pkmn(record)
-        species = record.sym
-        level = record.int
-        pkmn = Pokemon.new(species, level, $Trainer)
-        pkmn.personalID = record.int
-        pkmn.owner.id = record.int
-        pkmn.owner.name = record.str
-        pkmn.owner.gender = record.int
-        pkmn.exp = record.int
-        form = record.int
-        # pkmn.forced_form = form if MultipleForms.hasFunction?(pkmn.species,"getForm")
-        pkmn.form_simple = form
-        items = [record.sym, record.sym]
-        # filter out blank items
-        items = items.reject(&:empty?)
-        pkmn.setItems(items)
-        pkmn.itemTypeChosen = record.sym
-        pkmn.forget_all_moves
-        record.int.times do |i|
-            pkmn.moves[i] = Pokemon::Move.new(record.sym)
-        end
-        pkmn.moves.compact!
-        pkmn.clear_first_moves
-        record.int.times do |_i|
-            pkmn.add_first_move(record.sym)
-        end
-        pkmn.gender = record.int
-        pkmn.shiny = record.nil_or(:bool)
-        pkmn.ability = record.nil_or(:sym)
-        pkmn.ability_index = record.nil_or(:int)
-        pkmn.nature = record.sym
-        pkmn.nature_for_stats = record.nil_or(:sym)
-        GameData::Stat.each_main do |s|
-            pkmn.ev[s.id] = record.int
-        end
-        pkmn.happiness = record.int
-        pkmn.name = record.str
-        pkmn.poke_ball = record.sym
-        pkmn.steps_to_hatch = record.int
-        pkmn.obtain_method = record.int
-        pkmn.obtain_map = record.int
-        pkmn.obtain_text = record.nil_or(:str)
-        pkmn.obtain_level = record.int
-        pkmn.hatched_map = record.int
-        pkmn.cool = record.int
-        pkmn.beauty = record.int
-        pkmn.cute = record.int
-        pkmn.smart = record.int
-        pkmn.tough = record.int
-        pkmn.sheen = record.int
-        record.int.times do |_i|
-            pkmn.giveRibbon(record.sym)
-        end
-        if record.bool() # fused
-            pkmn.fused = parse_pkmn(record)
-        end
-        if defined?(EliteBattle) # EBDX compat
-            # this looks so dumb I know, but the variable can be nil, false, or an int.
-            superhue = record.str
-            if superhue == ""
-                pkmn.superHue = nil
-            elsif superhue == "false"
-                pkmn.superHue = false
-            else
-                pkmn.superHue = superhue.to_i
-            end
-            pkmn.superVariant = record.nil_or(:bool)
-        end
-        pkmn.calc_stats
+        pkmn_record = parse_pkmn_record(record)
+        pkmn = Pokemon.from_record(pkmn_record)
+        finish_parsed_pkmn(pkmn, pkmn_record)
         return pkmn
+    end
+
+    # Reads the fields write_pkmn_record writes, into a record for Pokemon.from_record.
+    def self.parse_pkmn_record(record)
+        pkmn_record = {}
+        pkmn_record[:species] = record.sym
+        pkmn_record[:level] = record.int
+        pkmn_record[:personalID] = record.int
+        # The language isn't sent, so the owner takes this player's.
+        pkmn_record[:owner] = { :id => record.int, :name => record.str, :gender => record.int, :language => local_language }
+        pkmn_record[:exp] = record.int
+        pkmn_record[:form] = record.int
+        pkmn_record[:items] = [record.nil_or(:sym), record.nil_or(:sym)].compact
+        pkmn_record[:itemTypeChosen] = record.sym
+        pkmn_record[:moves] = Array.new(record.int) { { :id => record.sym } }
+        pkmn_record[:first_moves] = Array.new(record.int) { record.sym }
+        pkmn_record[:gender] = record.int
+        pkmn_record[:shiny] = record.nil_or(:bool)
+        # The ability sent is dropped: it follows from the index, which is what
+        # was chosen, since the two have disagreed before.
+        record.nil_or(:sym)
+        pkmn_record[:ability_index] = record.nil_or(:int)
+        pkmn_record[:nature] = record.nil_or(:sym)
+        pkmn_record[:nature_for_stats] = record.nil_or(:sym)
+        pkmn_record[:ev] = {}
+        GameData::Stat.each_main { |s| pkmn_record[:ev][s.id] = record.int }
+        pkmn_record[:happiness] = record.int
+        pkmn_record[:name] = record.str
+        pkmn_record[:poke_ball] = record.sym
+        pkmn_record[:steps_to_hatch] = record.int
+        pkmn_record[:obtain_method] = record.int
+        pkmn_record[:obtain_map] = record.int
+        pkmn_record[:obtain_text] = record.nil_or(:str)
+        pkmn_record[:obtain_level] = record.int
+        pkmn_record[:hatched_map] = record.int
+        CONTEST_STATS.each { |stat| pkmn_record[stat] = record.int }
+        pkmn_record[:ribbons] = Array.new(record.int) { record.sym }
+        pkmn_record[:fused] = record.bool ? parse_pkmn_record(record) : nil
+        if defined?(EliteBattle) # EBDX compat
+            superhue = record.str
+            pkmn_record[:superHue] = { "" => nil, "false" => false }.fetch(superhue) { superhue.to_i }
+            pkmn_record[:superVariant] = record.nil_or(:bool)
+        end
+        return pkmn_record
+    end
+
+    def self.local_language
+        return $Trainer ? $Trainer.language : 2
+    end
+
+    # The wire carries style values but no stats, so the stats are worked out
+    # here, and HP is full since Pokemon.from_record starts from a new Pokémon.
+    def self.finish_parsed_pkmn(pkmn, pkmn_record)
+        pkmn.calc_stats
+        if defined?(EliteBattle) # EBDX compat
+            pkmn.superHue = pkmn_record[:superHue]
+            pkmn.superVariant = pkmn_record[:superVariant]
+        end
+        finish_parsed_pkmn(pkmn.fused, pkmn_record[:fused]) if pkmn.fused
     end
 
     def self.parse_battle_rules(record)

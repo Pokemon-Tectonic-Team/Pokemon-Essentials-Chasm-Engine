@@ -56,10 +56,11 @@ class Pokemon
             return { :id => @id, :pp => @pp, :pp_mult => @pp_mult }
         end
 
+        # A record with no PP multiplier or PP keeps a new move's, so full PP.
         def self.from_record(record)
             move = new(record[:id])
-            move.pp_mult = record[:pp_mult]
-            move.pp = record[:pp]
+            move.pp_mult = record[:pp_mult] if record.key?(:pp_mult)
+            move.pp = record[:pp] if record.key?(:pp)
             return move
         end
 
