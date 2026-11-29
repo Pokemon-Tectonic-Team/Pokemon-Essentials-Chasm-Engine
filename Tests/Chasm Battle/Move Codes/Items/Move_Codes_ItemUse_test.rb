@@ -3,8 +3,9 @@ require_relative "../../../support/test_helper"
 class ItemUseMoveCodesTest < Minitest::Test
     # A TestBattle that also answers the prompts, animations and battle facts the item moves read.
     # pbDisplayPaused and pbDisplayBrief record into messages too; the scene picks choice_index.
+    # Choices go through the live (unrecorded, offline) decision backend, as in an ordinary battle.
     class ItemBattle < TestBattle
-        attr_reader :animations, :thrown_in
+        attr_reader :animations, :thrown_in, :decision_sync
         attr_accessor :autoTesting
 
         Scene = Struct.new(:choice_index, :prompts) do
@@ -19,6 +20,7 @@ class ItemUseMoveCodesTest < Minitest::Test
             @wild = wild
             @scene = Scene.new(choice_index, [])
             @autoTesting = false
+            @decision_sync = BattleDecisionSync::LiveBackend.new
             @animations = []
             @thrown_in = []
         end

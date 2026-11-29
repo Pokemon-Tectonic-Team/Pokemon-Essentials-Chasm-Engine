@@ -135,7 +135,7 @@ def getRandomFickleUnionNumber(user, _targets)
     if user.hasActiveAbility?(GameData::Ability.getByFlag("MaxRandomHits"))
         numHits = hitChances.last
     else
-        numHits = hitChances.sample
+        numHits = user.battle.pbRandomSample(hitChances)
     end
     numHits += 1 if user.hasActiveAbility?(:REPETITION)
     return numHits
