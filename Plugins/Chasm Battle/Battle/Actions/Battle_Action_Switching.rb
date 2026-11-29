@@ -13,15 +13,13 @@ class PokeBattle_Battle
         partyMember = party[idxParty]
         return false unless partyMember
         if partyMember.egg?
-            partyScene.pbDisplay(_INTL("An Egg can't battle!")) if partyScene
+            partyScene&.pbDisplay(_INTL("An Egg can't battle!"))
             return false
         end
         unless pbIsOwner?(idxBattler, idxParty)
             owner = pbGetOwnerFromPartyIndex(idxBattler, idxParty)
-            if partyScene
-                partyScene.pbDisplay(_INTL("You can't switch {1}'s Pokémon with one of yours!",
+            partyScene&.pbDisplay(_INTL("You can't switch {1}'s Pokémon with one of yours!",
                   owner.name))
-            end
             return false
         end
         unless party[idxParty].able?(false, getAbleParametersByBattlerIndex(idxParty, idxBattler))
@@ -41,9 +39,7 @@ class PokeBattle_Battle
             return false
         end
         if pbFindBattler(idxParty, idxBattler)
-            if partyScene
-                partyScene.pbDisplay(_INTL("{1} is already in battle!", partyMember.name))
-            end
+            partyScene&.pbDisplay(_INTL("{1} is already in battle!", partyMember.name))
             return false
         end
         return true
@@ -55,15 +51,15 @@ class PokeBattle_Battle
     #       command for the next round.
     def pbCanSwitch?(idxBattler, idxParty = -1, partyScene = nil)
         if @battlers[idxBattler].boss?
-            partyScene.pbDisplay(_INTL("Avatars can't be switched out!")) if partyScene
+            partyScene&.pbDisplay(_INTL("Avatars can't be switched out!"))
             return false
         end
-        if @battlers[idxBattler].effectActive?(:RampageLocked)  && @battlers[idxBattler].effectActive?(:Rampaging)
-            partyScene.pbDisplay(_INTL("Rampaging Pokémon can't be switched out!")) if partyScene
+        if @battlers[idxBattler].effectActive?(:RampageLocked) && @battlers[idxBattler].effectActive?(:Rampaging)
+            partyScene&.pbDisplay(_INTL("Rampaging Pokémon can't be switched out!"))
             return false
         end
         if @battlers[idxBattler].effectActive?(:HyperBeam)
-            partyScene.pbDisplay(_INTL("Exhausted Pokémon can't be switched out!")) if partyScene
+            partyScene&.pbDisplay(_INTL("Exhausted Pokémon can't be switched out!"))
             return false
         end
         # Check whether party Pokémon can switch in
@@ -72,10 +68,8 @@ class PokeBattle_Battle
         # Pokémon
         eachSameSideBattler(idxBattler) do |b|
             next if choices[b.index][0] != :SwitchOut || choices[b.index][1] != idxParty
-            if partyScene
-                partyScene.pbDisplay(_INTL("{1} has already been selected.",
+            partyScene&.pbDisplay(_INTL("{1} has already been selected.",
                    pbParty(idxBattler)[idxParty].name))
-            end
             return false
         end
         return true if @battlers[idxBattler].fainted?
@@ -84,12 +78,12 @@ class PokeBattle_Battle
 
     def pbIsTrapped?(idxBattler, partyScene = nil)
         battler = @battlers[idxBattler]
-        
+
         if battler.effectActive?(:LastGasp)
-            partyScene.pbDisplay(_INTL("{1} can't be switched out!", battler.pbThis)) if partyScene
+            partyScene&.pbDisplay(_INTL("{1} can't be switched out!", battler.pbThis))
             return true
         end
-        
+
         # Ability effects that allow switching no matter what
         battler.eachActiveAbility do |ability|
             return false if BattleHandlers.triggerCertainSwitchingUserAbility(ability, battler, self, false)
@@ -102,7 +96,7 @@ class PokeBattle_Battle
         # Other certain trapping effects
         battler.eachEffectAllLocations(true) do |_effect, _value, data|
             next unless data.trapping?
-            partyScene.pbDisplay(_INTL("{1} can't be switched out!", battler.pbThis)) if partyScene
+            partyScene&.pbDisplay(_INTL("{1} can't be switched out!", battler.pbThis))
             return true
         end
 
@@ -110,10 +104,8 @@ class PokeBattle_Battle
         eachOtherSideBattler(idxBattler) do |b|
             b.eachActiveAbility do |ability|
                 if BattleHandlers.triggerTrappingTargetAbility(ability, battler, b, self)
-                    if partyScene
-                        partyScene.pbDisplay(_INTL("{1}'s {2} prevents switching!",
+                    partyScene&.pbDisplay(_INTL("{1}'s {2} prevents switching!",
                             b.pbThis, getAbilityName(ability)))
-                    end
                     return true
                 end
             end
@@ -121,10 +113,8 @@ class PokeBattle_Battle
         eachOtherSideBattler(idxBattler) do |b|
             b.eachActiveItem do |item|
                 if BattleHandlers.triggerTrappingTargetItem(item, battler, b, self)
-                    if partyScene
-                        partyScene.pbDisplay(_INTL("{1}'s {2} prevents switching!",
+                    partyScene&.pbDisplay(_INTL("{1}'s {2} prevents switching!",
                            b.pbThis, getItemName(item)))
-                    end
                     return true
                 end
             end
@@ -238,8 +228,8 @@ class PokeBattle_Battle
                             next if switched.include?(playerBattler.index)
                             next unless pbCanChooseNonActive?(playerBattler.index)
                             next if playerBattler.effectActive?(:Rampaging)
-                            if playerBattler.hasActiveAbility?(:EMPATHFINDER)
-                                next unless pbCanSwitch?(playerBattler.index)
+                            if playerBattler.hasActiveAbility?(:EMPATHFINDER) && !pbCanSwitch?(playerBattler.index)
+                                next
                             end
 
                             idxPartyForName = idxPartyNew
@@ -254,7 +244,7 @@ class PokeBattle_Battle
                                 idxPlayerPartyNew = pbSwitchInBetween(playerBattler.index, canCancel: true)
                                 if idxPlayerPartyNew >= 0
                                     pbMessageOnRecall(playerBattler)
-                                    pbRecallAndReplace(playerBattler.index,idxPlayerPartyNew)
+                                    pbRecallAndReplace(playerBattler.index, idxPlayerPartyNew)
                                     switched.push(playerBattler.index)
                                 end
                             end
@@ -282,7 +272,7 @@ class PokeBattle_Battle
                     end
                 end
             end
-            break if switched.length == 0
+            break if switched.empty?
             pbPriority(true).each do |b|
                 b.pbEffectsOnSwitchIn(true) if switched.include?(b.index)
             end
@@ -296,7 +286,7 @@ class PokeBattle_Battle
             eachInTeamFromBattlerIndex(idxBattler) do |_pkmn, i|
                 choices.push(i) if pbCanSwitchLax?(idxBattler, i)
             end
-            return -1 if choices.length == 0
+            return -1 if choices.empty?
             return choices[pbRandom(choices.length)]
         else
             return -1 unless pbCanChooseNonActive?(idxBattler)
@@ -326,13 +316,11 @@ class PokeBattle_Battle
             else
                 pbDisplayBrief(_INTL("{1}, switch out! Come back!", battler.name))
             end
+        elsif battler.wildParty?
+            pbDisplayBrief(_INTL("The {1} withdrew!", battler.name))
         else
-            if battler.wildParty?
-                pbDisplayBrief(_INTL("The {1} withdrew!", battler.name))
-            else
-                owner = pbGetOwnerName(battler.index)
-                pbDisplayBrief(_INTL("{1} withdrew {2}!", owner, battler.name))
-            end
+            owner = pbGetOwnerName(battler.index)
+            pbDisplayBrief(_INTL("{1} withdrew {2}!", owner, battler.name))
         end
     end
 
@@ -440,7 +428,7 @@ class PokeBattle_Battle
         end
         pbCalculatePriority
         # Check forms are correct
-        eachBattler { |b| b.pbCheckForm }
+        eachBattler(&:pbCheckForm)
     end
 
     # Called at the start of battle only; Primeval Imposter activates before Neutralizing Gas.
@@ -494,7 +482,7 @@ class PokeBattle_Battle
         battler.resetStatusCount(:POISON)
 
         # Update battlers' participants (who will gain Exp/EVs when a battler faints)
-        eachBattler { |b| b.pbUpdateParticipants }
+        eachBattler(&:pbUpdateParticipants)
 
         # Note its switching in this turn
         battler.applyEffect(:SwitchedIn) unless @preBattle
@@ -539,7 +527,7 @@ class PokeBattle_Battle
         eachSameSideBattler(battler.index) do |ally|
             next if ally.index == battler.index
             ally.eachActiveAbility do |ability|
-                BattleHandlers.triggerAbilityOnAllySwitchIn(ability, battler, ally, self, false) unless @preBattle #Don't count send-outs from battle start as switches
+                BattleHandlers.triggerAbilityOnAllySwitchIn(ability, battler, ally, self, false) unless @preBattle # Don't count send-outs from battle start as switches
             end
         end
 
@@ -562,14 +550,14 @@ class PokeBattle_Battle
 
         unless battler.immuneToHazards?(aiCheck)
             # Stealth Rock
-            if battler.pbOwnSide.effectActive?(:StealthRock) && battler.takesIndirectDamage?(false,aiCheck)
+            if battler.pbOwnSide.effectActive?(:StealthRock) && battler.takesIndirectDamage?(false, aiCheck)
                 stealthRocksRation = 1.0 / 10.0
                 getTypedHazardHPRatio = getTypedHazardHPRatio(:ROCK, battler, ratio: stealthRocksRation)
                 if getTypedHazardHPRatio > 0
                     # Rock Climber
-                    if battler.shouldAbilityApply?(:ROCKCLIMBER,aiCheck)
+                    if battler.shouldAbilityApply?(:ROCKCLIMBER, aiCheck)
                         if aiCheck
-                            rockClimberScore = getMultiStatUpEffectScore([:SPEED,1],battler,battler)
+                            rockClimberScore = getMultiStatUpEffectScore([:SPEED, 1], battler, battler)
                             rockClimberScore = (rockClimberScore / PokeBattle_AI::EFFECT_SCORE_TO_SWITCH_SCORE_CONVERSION_RATIO).ceil
                             otherHazardScore += rockClimberScore
                             echoln("\t[HAZARD SCORING] #{battler.pbThis} will activate Rock Climber (#{rockClimberScore.to_change})")
@@ -578,8 +566,8 @@ class PokeBattle_Battle
                             battler.tryRaiseStat(:SPEED, battler, ability: :ROCKCLIMBER)
                         end
                     # Rugged
-                    elsif battler.shouldAbilityApply?(:RUGGED,aiCheck)
-                            pbDisplay(_INTL("{1} resists the pointed stones!", battler.pbThis)) unless aiCheck
+                    elsif battler.shouldAbilityApply?(:RUGGED, aiCheck)
+                        pbDisplay(_INTL("{1} resists the pointed stones!", battler.pbThis)) unless aiCheck
                     else # Takes damage
                         if aiCheck
                             stealthRocksDamage = battler.applyFractionalDamage(getTypedHazardHPRatio, aiCheck: true)
@@ -596,7 +584,7 @@ class PokeBattle_Battle
             end
 
             # Feather Ward
-            if battler.pbOwnSide.effectActive?(:FeatherWard) && battler.takesIndirectDamage?(false,aiCheck)
+            if battler.pbOwnSide.effectActive?(:FeatherWard) && battler.takesIndirectDamage?(false, aiCheck)
                 getTypedHazardHPRatio = getTypedHazardHPRatio(:STEEL, battler)
                 if getTypedHazardHPRatio > 0
                     if aiCheck
@@ -616,11 +604,11 @@ class PokeBattle_Battle
             if !battler.fainted? && !battler.airborne?(aiCheck)
                 # Spikes
                 if  battler.pbOwnSide.effectActive?(:Spikes) &&
-                    battler.takesIndirectDamage?(false,aiCheck) &&
+                    battler.takesIndirectDamage?(false, aiCheck) &&
                     !battler.hasActiveAbility?(:AFTERIMAGE)
 
                     spikesIndex = battler.pbOwnSide.countEffect(:Spikes) - 1
-                    spikesDiv = [8,6,4][spikesIndex]
+                    spikesDiv = [8, 6, 4][spikesIndex]
                     spikesHPRatio = 1.0 / spikesDiv.to_f
                     layerLabel = [_INTL("layer"), _INTL("2 layers"), _INTL("3 layers")][spikesIndex]
                     if aiCheck
@@ -638,7 +626,7 @@ class PokeBattle_Battle
                 # Sticky Web
                 if battler.pbOwnSide.effectActive?(:StickyWeb)
                     if aiCheck
-                        stickyWebScore = getMultiStatDownEffectScore([:SPEED,2],battler,battler)
+                        stickyWebScore = getMultiStatDownEffectScore([:SPEED, 2], battler, battler)
                         stickyWebScore = (stickyWebScore / PokeBattle_AI::EFFECT_SCORE_TO_SWITCH_SCORE_CONVERSION_RATIO).ceil
                         otherHazardScore += stickyWebScore
                         echoln("\t[HAZARD SCORING] #{battler.pbThis} will be afflicted by Sticky Web (#{stickyWebScore.to_change})")
@@ -649,8 +637,8 @@ class PokeBattle_Battle
                 end
 
                 # Live Wire
-                if battler.pbOwnSide.effectActive?(:LiveWire) && battler.takesIndirectDamage?(false,aiCheck)
-                    liveWireRation = 1.0/12.0
+                if battler.pbOwnSide.effectActive?(:LiveWire) && battler.takesIndirectDamage?(false, aiCheck)
+                    liveWireRation = 1.0 / 12.0
                     liveWireRation *= 2 if rainy?
                     getTypedHazardHPRatio = getTypedHazardHPRatio(:ELECTRIC, battler, ratio: liveWireRation)
                     if getTypedHazardHPRatio > 0
@@ -688,7 +676,7 @@ class PokeBattle_Battle
                     end
                 elsif   battler.pbCanInflictStatus?(status, nil, false) &&
                         !battler.immuneToHazards?(aiCheck) &&
-                        !battler.shouldAbilityApply?(:AFTERIMAGE,aiCheck)
+                        !battler.shouldAbilityApply?(:AFTERIMAGE, aiCheck)
                     # Apply status
                     if battler.pbOwnSide.countEffect(effect) >= 2
                         if aiCheck
@@ -699,7 +687,7 @@ class PokeBattle_Battle
                         else
                             battler.pbInflictStatus(status)
                         end
-                    elsif battler.takesIndirectDamage?(false,aiCheck) # Damage
+                    elsif battler.takesIndirectDamage?(false, aiCheck) # Damage
                         thinStatusSpikesDamageFraction = 1.0 / 16.0
                         if aiCheck
                             statusSpikesDamage = battler.applyFractionalDamage(thinStatusSpikesDamageFraction, aiCheck: true)
@@ -716,6 +704,6 @@ class PokeBattle_Battle
             end
         end
 
-        return hazardDamagePredicted,otherHazardScore
+        return hazardDamagePredicted, otherHazardScore
     end
 end

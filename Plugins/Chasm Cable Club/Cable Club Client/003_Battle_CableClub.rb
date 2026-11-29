@@ -157,14 +157,8 @@ class PokeBattle_CableClub < PokeBattle_Battle
         echoln("RNG calls this battle: #{rngCalls}")
     end
 
-    # PokeBattle_BattleRandomSync hook: block until at least `count` more values are
-    # buffered ahead of the cursor, requesting/receiving more from the server as needed.
-    #
-    # A single `count` can exceed RANDOM_BATCH_SIZE (e.g. Metronome's pbRandomSample
-    # needs buffered_ahead >= @metronomeMoves.length - 1, which is most of the move
-    # dex - hundreds of values, not 64) - so this must keep re-requesting bigger
-    # batches for as long as it's still short, not fire a single fixed-size request
-    # and then just wait for a reply that can never satisfy `count` on its own.
+    # PokeBattle_BattleRandomSync hook: blocks until `count` values are buffered
+    # ahead of the cursor, requesting batches from the server until there are.
     def pbEnsureRandomAvailable(count)
         return if @random_source.buffered_ahead >= count
         pbWaitForMessage(until_condition: lambda {

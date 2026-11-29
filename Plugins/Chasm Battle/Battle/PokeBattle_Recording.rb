@@ -307,26 +307,25 @@ def playRecordedBattle(record_name)
 
     setLevelCap(battle.level_cap, false)
 
-    decision = 0
     case battle.type
     when 0 # Wild battle
         pbBattleAnimation(pbGetWildBattleBGM(battle.party2), (battle.party2.length == 1) ? 0 : 2, battle.party2) do
             pbSceneStandby do
-                decision = battle.pbStartBattle
+                battle.pbStartBattle
             end
         end
         Input.update
     when 1 # Trainer battle
         pbBattleAnimation(pbGetTrainerBattleBGM(battle.opponent), battle.singleBattle? ? 1 : 3, battle.opponent) do
             pbSceneStandby do
-                decision = battle.pbStartBattle
+                battle.pbStartBattle
             end
         end
         Input.update
     when 2 # Avatar battle
         pbBattleAnimation(pbGetAvatarBattleBGM(battle.party2), (battle.party2.length == 1) ? 0 : 2, battle.party2) do
             pbSceneStandby do
-                decision = battle.pbStartBattle
+                battle.pbStartBattle
             end
         end
         Input.update

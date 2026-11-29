@@ -135,17 +135,17 @@ class Trainer
     end
 
     def last_party
-        return (@party.empty?) ? nil : @party[-1]
+        return @party.empty? ? nil : @party[-1]
     end
 
     def last_pokemon
         p = pokemon_party
-        return (p.empty?) ? nil : p[-1]
+        return p.empty? ? nil : p[-1]
     end
 
     def last_able_pokemon
         p = able_party
-        return (p.empty?) ? nil : p[-1]
+        return p.empty? ? nil : p[-1]
     end
 
     def remove_pokemon_at_index(index)
@@ -232,46 +232,46 @@ class Trainer
 
     # @return [Hash] the state battles read from this trainer, as plain data (see Trainer.from_record)
     def to_record
-      return {
-        :player             => false,
-        :trainer_type       => @trainer_type,
-        :trainer_type_label => @trainer_type_label,
-        :name               => @name.clone,
-        :id                 => @id,
-        :language           => @language,
-        :party              => @party.map { |pkmn| pkmn&.to_record },
-        :standby_party      => @standby_party&.map { |pkmn| pkmn&.to_record },
-        :policies           => @policies.clone,
-      }
+        return {
+          :player             => false,
+          :trainer_type       => @trainer_type,
+          :trainer_type_label => @trainer_type_label,
+          :name               => @name.clone,
+          :id                 => @id,
+          :language           => @language,
+          :party              => @party.map { |pkmn| pkmn&.to_record },
+          :standby_party      => @standby_party&.map { |pkmn| pkmn&.to_record },
+          :policies           => @policies.clone,
+        }
     end
 
     # @param record [Hash] a record made by #to_record
     # @return [Player, NPCTrainer] the loaded trainer
     def self.from_record(record)
-      if record[:player]
-        trainer = Player.new(record[:name].clone, record[:trainer_type])
-      else
-        trainer = NPCTrainer.new(record[:name].clone, record[:trainer_type], record[:name_for_hashing]&.clone)
-      end
-      trainer.load_record(record)
-      trainer.tribalBonus = TribalBonus.new(trainer)
-      return trainer
+        if record[:player]
+            trainer = Player.new(record[:name].clone, record[:trainer_type])
+        else
+            trainer = NPCTrainer.new(record[:name].clone, record[:trainer_type], record[:name_for_hashing]&.clone)
+        end
+        trainer.load_record(record)
+        trainer.tribalBonus = TribalBonus.new(trainer)
+        return trainer
     end
 
     def load_record(record)
-      @trainer_type_label = record[:trainer_type_label]
-      @id                 = record[:id]
-      @language           = record[:language]
-      @party              = record[:party].map { |pkmn| pkmn && Pokemon.from_record(pkmn) }
-      @standby_party      = record[:standby_party]&.map { |pkmn| pkmn && Pokemon.from_record(pkmn) }
-      @policies           = record[:policies].clone
+        @trainer_type_label = record[:trainer_type_label]
+        @id                 = record[:id]
+        @language           = record[:language]
+        @party              = record[:party].map { |pkmn| pkmn && Pokemon.from_record(pkmn) }
+        @standby_party      = record[:standby_party]&.map { |pkmn| pkmn && Pokemon.from_record(pkmn) }
+        @policies           = record[:policies].clone
     end
-  end
-  
-  #===============================================================================
-  # Trainer class for NPC trainers
-  #===============================================================================
-  class NPCTrainer < Trainer
+end
+
+#===============================================================================
+# Trainer class for NPC trainers
+#===============================================================================
+class NPCTrainer < Trainer
     attr_accessor :items
     attr_accessor :lose_text
     attr_accessor :policyStates
@@ -306,29 +306,29 @@ class Trainer
     end
 
     def to_record
-      return super.merge({
-        :items            => @items.clone,
-        :lose_text        => @lose_text&.clone,
-        :win_text         => @win_text&.clone,
-        :policyStates     => @policyStates.clone,
-        :flags            => @flags.clone,
-        :name_for_hashing => @name_for_hashing&.clone,
-      })
+        return super.merge({
+          :items            => @items.clone,
+          :lose_text        => @lose_text&.clone,
+          :win_text         => @win_text&.clone,
+          :policyStates     => @policyStates.clone,
+          :flags            => @flags.clone,
+          :name_for_hashing => @name_for_hashing&.clone,
+        })
     end
 
     def load_record(record)
-      super
-      @items        = record[:items].clone
-      @lose_text    = record[:lose_text]&.clone
-      @win_text     = record[:win_text]&.clone
-      @policyStates = record[:policyStates].clone
-      @flags        = record[:flags].clone
+        super
+        @items        = record[:items].clone
+        @lose_text    = record[:lose_text]&.clone
+        @win_text     = record[:win_text]&.clone
+        @policyStates = record[:policyStates].clone
+        @flags        = record[:flags].clone
     end
 
-    def self.cloneFromPlayer(playerObject,deepClone)
-      trainerClone = NPCTrainer.new("Clone of " + playerObject.name, playerObject.trainer_type)
-      trainerClone.id = playerObject.id
-      trainerClone.flags.push("HideClass")
+    def self.cloneFromPlayer(playerObject, _deepClone)
+        trainerClone = NPCTrainer.new("Clone of #{playerObject.name}", playerObject.trainer_type)
+        trainerClone.id = playerObject.id
+        trainerClone.flags.push("HideClass")
 
         playerObject.party.each do |partyMember|
             trainerClone.party.push(partyMember.deep_clone)

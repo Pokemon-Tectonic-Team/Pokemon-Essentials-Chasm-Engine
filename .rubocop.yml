@@ -204,3 +204,7 @@ Lint/AmbiguousRegexpLiteral:
 
 Lint/NonLocalExitFromIterator:
     Enabled: false
+
+# Marshal is the engine's format for saves and compiled data, and the engine's Ruby has no safe equivalent
+Security/MarshalLoad:
+    Enabled: false
