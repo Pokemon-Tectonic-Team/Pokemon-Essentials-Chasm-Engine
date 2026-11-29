@@ -916,7 +916,7 @@ end
 
 # The block is named because the proc below uses it, and Ruby 3.3 refuses an
 # anonymous block inside a block.
-# rubocop:disable Style/ArgumentsForwarding
+# rubocop:disable-next Style/ArgumentsForwarding
 def pbMessageChooseNumber(message, params, &block)
     msgwindow = pbCreateMessageWindow(nil, params.messageSkin)
     ret = pbMessageDisplay(msgwindow, message, true,
@@ -926,7 +926,6 @@ def pbMessageChooseNumber(message, params, &block)
     pbDisposeMessageWindow(msgwindow)
     return ret
 end
-# rubocop:enable Style/ArgumentsForwarding
 
 def pbShowCommands(msgwindow, commands = nil, cmdIfCancel = 0, defaultCmd = 0)
     return 0 unless commands
@@ -1058,7 +1057,7 @@ def pbFreeText(msgwindow, currenttext, passwordbox, maxlength, width = 240)
 end
 
 # Named block: see pbMessageChooseNumber.
-# rubocop:disable Style/ArgumentsForwarding
+# rubocop:disable-next Style/ArgumentsForwarding
 def pbMessageFreeText(message, currenttext, passwordbox, maxlength, width = 240, &block)
     msgwindow = pbCreateMessageWindow
     retval = pbMessageDisplay(msgwindow, message, true,
@@ -1068,7 +1067,6 @@ def pbMessageFreeText(message, currenttext, passwordbox, maxlength, width = 240,
     pbDisposeMessageWindow(msgwindow)
     return retval
 end
-# rubocop:enable Style/ArgumentsForwarding
 
 # Displays text options in the message box, allowing the player to scroll through them
 # with left/right arrows and select with A. Returns the selected index or -1 if cancelled.

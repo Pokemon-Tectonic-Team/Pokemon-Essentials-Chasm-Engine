@@ -61,7 +61,7 @@ class PokeBattle_Battle
     attr_accessor :autoTestingIndex
     attr_accessor :honorAura
     attr_accessor :expStored
-    attr_reader	  :curses
+    attr_reader   :curses
     attr_accessor :expCapped
     attr_accessor :turnsToSurvive
     attr_accessor :playerAmbushing
@@ -157,14 +157,14 @@ class PokeBattle_Battle
         @ballsUsed = 0
         @lastUsedPokeball = nil
         @messagesBlocked = false
-        @bossBattle		   = false
-        @autoTesting	   = false
+        @bossBattle        = false
+        @autoTesting       = false
         @autoTestingIndex = 1
         @commandPhasesThisRound = 0
         @honorAura = false
         @curses = []
-        @expStored		   = 0
-        @expCapped		   = false
+        @expStored         = 0
+        @expCapped         = false
         @turnsToSurvive = -1
         @playerAmbushing = false
         @foeAmbushing = false
@@ -235,7 +235,7 @@ class PokeBattle_Battle
         knownMovesArray = []
         @knownMoves[pokemon.personalID] = knownMovesArray
         pokemon.moves.each do |move|
-            next unless pokemon.boss? || (!is_online? && aiAutoKnowsMove?(move,pokemon))
+            next unless pokemon.boss? || (!is_online? && aiAutoKnowsMove?(move, pokemon))
             knownMovesArray.push(move.id)
             unless is_online? # Prevent debug cheating online
                 echoln("Pokemon #{pokemon.name}'s move #{move.name} is known by the AI")

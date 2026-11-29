@@ -1,10 +1,6 @@
-# Tells PokemonPartyShowcase_Scene how much of a single Pokémon to draw: everything (the
-# original full-info X-Ray, and every offline use of the showcase), or only what's actually
-# been revealed so far in an online Cable Club match (the Poké X-Ray's note-taking mode). 
-# Keeping this as its own small object - rather than threading battle/knowledge
-# lookups directly into PartyShowcase.rb's drawing code - lets renderShowcaseInfo stay a single
-# code path for both modes, just asking "is this known?" instead of branching on "are we
-# online?" everywhere.
+# How much of one Pokémon PokemonPartyShowcase_Scene may draw: everything (offline), or only
+# what's been revealed so far in an online Cable Club match. Lets renderShowcaseInfo ask "is
+# this known?" instead of branching on online/offline.
 class PokeXRayRevealState
     attr_reader :pokemon
 
@@ -18,29 +14,23 @@ class PokeXRayRevealState
         @known_item_ids = known_item_ids
     end
 
-    # Whether anything at all is known about this Pokémon (it's been previewed and/or sent
-    # out) - if not, its row is skipped entirely, the same way PartyShowcase.rb already skips
-    # an empty party slot.
+    # Previewed or sent out. If not, its row is skipped like an empty party slot.
     def known?; @known; end
 
-    # Whether this Pokémon has actually been sent out at least once. Style Points are shown
-    # once this is true (they're arithmetically derivable from the in-battle stat screen once
-    # a Pokémon's level and stats have actually been seen), but not before.
+    # Sent out at least once. Style Points show only then, since they can be worked out
+    # from its seen level and stats.
     def seen?; @seen; end
 
-    # True once it's certain this previewed Pokémon was never picked for the battle - i.e.
-    # every slot of the trainer's actual battle roster has already been confirmed by being
-    # sent out at least once, and this one wasn't among them.
+    # Every slot of the battle roster has been sent out, and this previewed Pokémon wasn't one.
     def not_brought?; @not_brought; end
 
     def move_known?(move_id); @known_move_ids.include?(move_id); end
     def ability_known?(ability_id); @known_ability_ids.include?(ability_id); end
     def item_known?(item_id); @known_item_ids.include?(item_id); end
 
-    # Everything about pokemon is visible - used for offline trainer battles and the overworld
-    # Poké X-Ray, where the showcase has always shown full info.
+    # Everything visible: offline battles and the overworld Poké X-Ray.
     def self.full(pokemon)
-        moveIDs = pokemon.moves.map { |move| move.id }
+        moveIDs = pokemon.moves.map(&:id)
         moveIDs += pokemon.extraMoves if pokemon.hasExtraMoves?
         abilityIDs = pokemon.ability_id ? [pokemon.ability_id] : []
         abilityIDs += pokemon.extraAbilities if pokemon.hasExtraAbilities?
@@ -48,15 +38,9 @@ class PokeXRayRevealState
             known_move_ids: moveIDs, known_ability_ids: abilityIDs, known_item_ids: pokemon.items)
     end
 
-    # One state per Pokémon there's any knowledge of for the given opponent trainer in an
-    # online battle - every previewed Pokémon if team preview revealed the trainer's full
-    # roster, otherwise just the trainer's actual battle roster (filtered down to whichever of
-    # those have been sent out, since with no preview there's nothing else to show).
-    #
-    # The opponent's Pokémon always live on side 1 (PokeBattle_CableClub.new always assigns
-    # the opponent's party to party2/side 1, regardless of which client is "us") - this is only
-    # ever used for the X-Ray's online mode, which only ever scouts @battle.opponent, so that's
-    # hardcoded rather than threaded through as a parameter.
+    # One state per known Pokémon of an online opponent: every previewed Pokémon if there was
+    # team preview, otherwise those sent out so far. The opponent is always side 1
+    # (PokeBattle_CableClub.new puts their party in party2).
     def self.compute_all(trainer, battle)
         sideIndex = 1
         battleRoster = trainer.party
