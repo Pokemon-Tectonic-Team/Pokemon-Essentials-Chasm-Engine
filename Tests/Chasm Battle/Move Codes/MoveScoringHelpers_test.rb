@@ -16,16 +16,31 @@ class MoveScoringHelpersTest < Minitest::Test
         end
     end
 
-    # A TestBattler answering the queries the stat-up and weather scorers read: its statuses as
-    # given, no policies, attacking types, foes, move codes or level nerf, one physical attack, and
-    # no stat steps. Not on its first turn, so the first-turn bonus stays out of the scores.
+    # A TestBattler answering the queries the stat-up, weather and Dustbowl scorers read: its
+    # statuses, foes and whether it has a healing move as given, no policies, attacking types, move
+    # codes, damaging attacks, side effects or level nerf, one physical attack, and no stat steps.
+    # Not on its first turn, so the first-turn bonus stays out of the scores.
     class ScoringBattler < TestBattler
-        def initialize(statuses: [], speed_tier: 0, **keywords)
+        Side = Struct.new(:none) do
+            def effectActive?(_effect) = false
+        end
+
+        def initialize(statuses: [], speed_tier: 0, foes: [], healing_move: false, **keywords)
             super(effects: { PerishSong: 0 }, **keywords)
             @statuses = statuses
             @speed_tier = speed_tier
+            @foes = foes
+            @healing_move = healing_move
             @steps = Hash.new(0)
         end
+
+        def eachOpposing(_nearOnly = false, &)
+            @foes.each(&)
+        end
+
+        def pbOpposingSide = Side.new
+        def hasDamagingAttack? = false
+        def hasHealingMove? = @healing_move
 
         def hasActiveAbilityAI?(checkAbility, _ignore_fainted = false)
             Array(checkAbility).any? { |ability| @abilities.include?(ability) }
@@ -46,7 +61,6 @@ class MoveScoringHelpersTest < Minitest::Test
         def firstTurn? = false
         def substituted? = false
         def opposes?(_i = 0) = false
-        def eachOpposing(_nearOnly = false); end
         def levelNerfMisc(_intensity = 1.0) = 1
         def ownersPolicies = []
         def pbHasAttackingType?(_type) = false
@@ -96,6 +110,28 @@ class MoveScoringHelpersTest < Minitest::Test
 
         assert_equal 27, sun_score([])
         assert_in_delta 40.5, sun_score([:SUNLOVER])
+    end
+
+    # getDustbowlEffectScore against the foes given, each predicted to heal at the end of the round
+    # the HP eot_healing gives by name.
+    def dustbowl_score(foes, eot_healing)
+        user = ScoringBattler.new(foes: foes)
+        stub(:predictedEOTHealing, ->(_battle, b) { eot_healing.fetch(b.pbThis, 0) }) do
+            getDustbowlEffectScore(user, nil)
+        end
+    end
+
+    def test_dustbowl_scores_a_foes_end_of_round_healing_by_percent_and_turns
+        foe = ScoringBattler.new(name: "Foe", totalhp: 160)
+
+        assert_equal 50, dustbowl_score([foe], {})
+        assert_in_delta 112.5, dustbowl_score([foe], { "Foe" => 10.0 }) # 50 + 6.25% * 2 * 5 turns
+    end
+
+    def test_dustbowl_adds_end_of_round_healing_to_a_healing_move
+        foe = ScoringBattler.new(name: "Foe", totalhp: 160, healing_move: true)
+
+        assert_in_delta 172.5, dustbowl_score([foe], { "Foe" => 10.0 }) # 50 + 60 + 62.5
     end
 
     # getGreyMistSettingEffectScore, with each battler's stat steps scored as steps_scores gives by name.

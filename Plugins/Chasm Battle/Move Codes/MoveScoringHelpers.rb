@@ -807,6 +807,8 @@ def getDustbowlEffectScore(user, _target)
         if battler.hasHealingMove?
             score += 60
         end
+        # End of round healing it blocks: 2 per percent per turn, as passingTurnBattlerEffectScore, over its 5 turns
+        score += predictedEOTHealing(user.battle, battler) * 100 / battler.totalhp * 10
     end
     return score
 end
