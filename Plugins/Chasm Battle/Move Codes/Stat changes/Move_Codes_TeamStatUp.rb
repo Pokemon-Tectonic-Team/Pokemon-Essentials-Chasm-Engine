@@ -90,7 +90,9 @@ class PokeBattle_Move_RaiseUserAndAlliesSpdAcc1 < PokeBattle_Move
         super
         @statUp = [:SPEED, 1, :ACCURACY, 1]
     end
-    
+
+    def buffsAllies?; return true; end
+
     def pbMoveFailed?(user, _targets, show_message)
         return false if damagingMove?
         failed = true
@@ -110,7 +112,7 @@ class PokeBattle_Move_RaiseUserAndAlliesSpdAcc1 < PokeBattle_Move
         buffUserAndAllies(user)
     end
 
-    def pbEffectAfterAllHits(user, target)
+    def pbEffectAfterAllHits(user, _target)
         return unless damagingMove?
         buffUserAndAllies(user)
     end
@@ -120,7 +122,7 @@ class PokeBattle_Move_RaiseUserAndAlliesSpdAcc1 < PokeBattle_Move
         @battle.eachSameSideBattler(user) do |b|
             next if b.index == user.index
             b.pbRaiseMultipleStatSteps(@statUp, user, move: self, showFailMsg: true)
-        end  
+        end
     end
 
     def getEffectScore(user, _target)
@@ -135,7 +137,6 @@ end
 #===============================================================================
 # Raises the Speed by 1 step and Accuracy by 4 steps of the user and allies. (Fandango)
 #===============================================================================
-
 class PokeBattle_Move_RaiseUserAndAlliesSpe1Acc4 < PokeBattle_Move_RaiseUserAndAlliesSpdAcc1
     def initialize(battle, move)
         super

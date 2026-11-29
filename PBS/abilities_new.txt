@@ -616,6 +616,11 @@ Description = Can't be numbed, waterlogged, or have its Speed reduced.
 Name = Envy
 Description = This Pokémon's moves have priority against single targets with increased stats.
 #-------------------------------
+[EONASSIST]
+Name = Eon Assist
+Description = When this Pokémon is using a status move that targets allies, the ally receives the Eon Dew, replacing their existing item.
+Flags = ForceSignature
+#-------------------------------
 [EPHEMERATE]
 Name = Ephemerate
 Description = Eclipse counts down twice as quickly.
