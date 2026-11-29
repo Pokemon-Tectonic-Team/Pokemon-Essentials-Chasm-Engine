@@ -7816,6 +7816,20 @@ Flags = CanProtect,Sound,Uninvocable
 Description = The user lets out a thunderous noise while sleeping. This move can only be used while asleep.
 Animation = SNARL
 #-------------------------------
+[TACHYONBEAM]
+Name = Tachyon Beam
+Type = DRAGON
+Category = Special
+Power = 80
+Accuracy = 100
+TotalPP = 5
+Target = NearOther
+Priority = 2
+FunctionCode = Basic
+Flags = CanProtect,Sound
+Description = The user shoots a ray of mythical, faster-than-light particles. This attack always goes before any other move.
+Animation = ETERNABEAM
+#-------------------------------
 [TRANSCENDENTENERGY]
 Name = Transcendent Energy
 Type = DRAGON
@@ -7853,20 +7867,6 @@ FunctionCode = RampageKOsRaiseSpeed1
 Flags = CanProtect
 Description = The user throws a royal fit to rampage for two turns. Raises Speed if a target is knocked out by this move.
 Animation = OUTRAGE
-#-------------------------------
-[UNRELENTINGFORCE]
-Name = Unrelenting Force
-Type = DRAGON
-Category = Special
-Power = 80
-Accuracy = 100
-TotalPP = 5
-Target = NearOther
-Priority = 2
-FunctionCode = Basic
-Flags = CanProtect,Sound
-Description = The user shouts with ancient draconic power. This attack always goes before any other move.
-Animation = HYPERVOICE
 #-------------------------------
 [WINGSPANECLIPSE]
 Name = Wingspan Eclipse
