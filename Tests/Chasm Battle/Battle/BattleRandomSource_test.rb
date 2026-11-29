@@ -57,4 +57,48 @@ class BattleRandomSourceTest < Minitest::Test
         assert_equal :only, source.sample_from([:only])
         refute_predicate source, :exhausted?
     end
+
+    def test_sample_from_no_elements_is_nil
+        assert_nil network_source([1]).sample_from([])
+    end
+
+    # :live_logging (VS Recorder recording) logs each roll, so :replay returns the same rolls.
+    def test_a_logged_live_battle_replays_its_rolls
+        live = BattleRandomSource.new(mode: :live_logging)
+        rolls = [6, 6, 100, 2].map { |x| live.next(x) }
+        replay = BattleRandomSource.new(mode: :replay, log: live.log)
+
+        assert_equal(rolls, [6, 6, 100, 2].map { |x| replay.next(x) })
+    end
+
+    def test_a_live_roll_is_below_x
+        rolls = [BattleRandomSource.new(mode: :live_logging), BattleRandomSource.new(mode: :live_unlogged)].map do |source|
+            Array.new(50) { source.next(3) }.uniq.sort
+        end
+
+        assert_equal [[0, 1, 2], [0, 1, 2]], rolls
+    end
+
+    def test_an_unlogged_live_battle_logs_nothing
+        source = BattleRandomSource.new(mode: :live_unlogged)
+        source.next(10)
+
+        assert_equal [], source.log
+    end
+
+    # A live source never runs out, whatever its cursor.
+    def test_a_live_source_is_never_exhausted
+        source = BattleRandomSource.new(mode: :live_unlogged)
+        source.next(10)
+
+        refute_predicate source, :exhausted?
+    end
+
+    def test_a_replay_source_is_exhausted_once_it_returns_past_the_end
+        source = BattleRandomSource.new(mode: :replay, log: [1])
+        source.next(5)
+        before = source.exhausted?
+
+        assert_equal [false, nil, true], [before, source.next(5), source.exhausted?]
+    end
 end
