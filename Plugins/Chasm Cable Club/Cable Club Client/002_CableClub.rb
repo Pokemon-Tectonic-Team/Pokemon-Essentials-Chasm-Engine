@@ -230,7 +230,6 @@ module CableClub
             :obtain_text      => pkmn.obtain_text,
             :obtain_level     => pkmn.obtain_level,
             :hatched_map      => pkmn.hatched_map,
-            :ribbons          => pkmn.ribbons,
             :fused            => pkmn.fused && online_pkmn_record(pkmn.fused),
         }
         CONTEST_STATS.each { |stat| record[stat] = pkmn.public_send(stat) }
@@ -272,8 +271,6 @@ module CableClub
         writer.int(record[:obtain_level])
         writer.int(record[:hatched_map])
         CONTEST_STATS.each { |stat| writer.int(record[stat]) }
-        writer.int(record[:ribbons].length)
-        record[:ribbons].each { |ribbon| writer.sym(ribbon) }
         writer.bool(!record[:fused].nil?)
         write_pkmn_record(writer, record[:fused]) if record[:fused]
     end
@@ -327,7 +324,6 @@ module CableClub
         pkmn_record[:obtain_level] = record.int
         pkmn_record[:hatched_map] = record.int
         CONTEST_STATS.each { |stat| pkmn_record[stat] = record.int }
-        pkmn_record[:ribbons] = Array.new(record.int) { record.sym }
         pkmn_record[:fused] = record.bool ? parse_pkmn_record(record) : nil
         return pkmn_record
     end

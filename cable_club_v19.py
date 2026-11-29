@@ -598,38 +598,6 @@ def make_party_validator(pbs_dir):
                     smart = record.int()
                     tough = record.int()
                     sheen = record.int()
-                    # ribbons
-                    for _ in range(record.int()):
-                        ribbon = record.str()
-                        m_item = record.str()
-                        m_msg = record.str()
-                        m_sender = record.str()
-                        m_species1 = record.int_or_none()
-                        if m_species1:
-                            # [species,gender,shininess,form,shadowness,is egg]
-                            m_gender1 = record.int()
-                            m_shiny1 = record.bool()
-                            m_form1 = record.int()
-                            m_shadow1 = record.bool()
-                            m_egg1 = record.bool()
-
-                        m_species2 = record.int_or_none()
-                        if m_species2:
-                            # [species,gender,shininess,form,shadowness,is egg]
-                            m_gender2 = record.int()
-                            m_shiny2 = record.bool()
-                            m_form2 = record.int()
-                            m_shadow2 = record.bool()
-                            m_egg2 = record.bool()
-
-                        m_species3 = record.int_or_none()
-                        if m_species3:
-                            # [species,gender,shininess,form,shadowness,is egg]
-                            m_gender3 = record.int()
-                            m_shiny3 = record.bool()
-                            m_form3 = record.int()
-                            m_shadow3 = record.bool()
-                            m_egg3 = record.bool()
                     # fused
                     if record.bool():
                         logging.debug("Fused Mon")

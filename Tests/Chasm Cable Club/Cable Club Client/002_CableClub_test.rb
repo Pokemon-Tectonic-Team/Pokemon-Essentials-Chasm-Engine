@@ -306,7 +306,6 @@ class CableClubPokemonTest < Minitest::Test
             "0", "Vee", "POKEBALL", "0",      # happiness, name, ball, steps to hatch
             "0", "0", "", "25", "0",          # obtain method, map, text, level, hatched map
             "3", "0", "0", "0", "0", "0",     # contest stats
-            "0",                              # ribbons: count
             "false",                          # fused
         ]
 
