@@ -528,10 +528,6 @@ def make_party_validator(pbs_dir):
                             elif move not in species_.moves and not can_use_sketch:
                                 logging.debug("invalid move id: %s", move)
                                 errors.append(f"{species} | Invalid move: {move}")
-                        ppup = record.int()
-                        if not (0 <= ppup <= 3):
-                            logging.debug("invalid ppup for move id %s: %d", move, ppup)
-                            errors.append(f"{species} | Invalid ppup for move {move}: {ppup}")
                     for _ in range(record.int()):
                         move = record.str()
                         # Skip checking initial moves, since as long as the current moveset is legal

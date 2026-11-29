@@ -207,7 +207,6 @@ module CableClub
         writer.int(pkmn.numMoves)
         pkmn.moves.each do |move|
             writer.sym(move.id)
-            writer.int(move.ppup)
         end
         writer.int(pkmn.first_moves.length)
         pkmn.first_moves.each do |move|
@@ -280,7 +279,6 @@ module CableClub
         pkmn.forget_all_moves
         record.int.times do |i|
             pkmn.moves[i] = Pokemon::Move.new(record.sym)
-            pkmn.moves[i].ppup = record.int
         end
         pkmn.moves.compact!
         pkmn.clear_first_moves

@@ -7,18 +7,15 @@ class Pokemon
         attr_reader :id
         # The amount of PP remaining for this move.
         attr_reader :pp
-        # The number of PP Ups used on this move (each one adds 20% to the total PP).
-        attr_reader :ppup
-        # Other PP multipliers
+        # PP multiplier
         attr_reader :pp_mult
 
         # Creates a new Move object.
         # @param move_id [Symbol, String, Integer] move ID
         def initialize(move_id)
-            @id   = GameData::Move.get(move_id).id
-            @ppup = 0
-            @pp   = total_pp
+            @id = GameData::Move.get(move_id).id
             @pp_mult = 1.0
+            @pp = total_pp
         end
 
         # Sets this move's ID, and caps the PP amount if it is now greater than this
@@ -35,25 +32,17 @@ class Pokemon
             @pp = value.clamp(0, total_pp)
         end
 
-        # Sets this move's PP Up count, and caps the PP if necessary.
-        # @param value [Integer] the new PP Up value
-        def ppup=(value)
-            @ppup = value
-            @pp = @pp.clamp(0, total_pp)
-        end
-
         # Sets this move's PP mult, and caps the PP if necessary.
-        # @param value [Integer] the new PP Up value
+        # @param value [Float] the new PP multiplier
         def pp_mult=(value)
             @pp_mult = value
             @pp = @pp.clamp(0, total_pp)
         end
 
-        # Returns the total PP of this move, taking PP Ups into account.
+        # Returns the total PP of this move, taking its PP multiplier into account.
         # @return [Integer] total PP
         def total_pp
             max_pp = GameData::Move.get(@id).total_pp
-            max_pp += (max_pp * @ppup / 5)
             max_pp = (max_pp * pp_mult).floor if pp_mult
             return max_pp
         end
@@ -64,12 +53,11 @@ class Pokemon
         end
 
         def to_record
-            return { :id => @id, :pp => @pp, :ppup => @ppup, :pp_mult => @pp_mult }
+            return { :id => @id, :pp => @pp, :pp_mult => @pp_mult }
         end
 
         def self.from_record(record)
             move = new(record[:id])
-            move.ppup = record[:ppup]
             move.pp_mult = record[:pp_mult]
             move.pp = record[:pp]
             return move
@@ -95,11 +83,10 @@ end
 #===============================================================================
 # @deprecated Use {Pokemon#Move} instead. PBMove is slated to be removed in v20.
 class PBMove
-    attr_reader :id, :pp, :ppup
+    attr_reader :id, :pp
 
     def self.convert(move)
         ret = Pokemon::Move.new(move.id)
-        ret.ppup = move.ppup
         ret.pp = move.pp
         return ret
     end
