@@ -234,10 +234,6 @@ module CableClub
             :fused            => pkmn.fused && online_pkmn_record(pkmn.fused),
         }
         CONTEST_STATS.each { |stat| record[stat] = pkmn.public_send(stat) }
-        if defined?(EliteBattle) # EBDX compat
-            record[:superHue] = pkmn.superHue
-            record[:superVariant] = pkmn.superVariant
-        end
         return record
     end
 
@@ -280,11 +276,6 @@ module CableClub
         record[:ribbons].each { |ribbon| writer.sym(ribbon) }
         writer.bool(!record[:fused].nil?)
         write_pkmn_record(writer, record[:fused]) if record[:fused]
-        if defined?(EliteBattle) # EBDX compat
-            # superHue can be nil, false or an Integer, so it is sent as a string.
-            writer.str(record[:superHue].to_s)
-            writer.nil_or(:bool, record[:superVariant])
-        end
     end
 
     def self.parse_party(record)
@@ -338,11 +329,6 @@ module CableClub
         CONTEST_STATS.each { |stat| pkmn_record[stat] = record.int }
         pkmn_record[:ribbons] = Array.new(record.int) { record.sym }
         pkmn_record[:fused] = record.bool ? parse_pkmn_record(record) : nil
-        if defined?(EliteBattle) # EBDX compat
-            superhue = record.str
-            pkmn_record[:superHue] = { "" => nil, "false" => false }.fetch(superhue) { superhue.to_i }
-            pkmn_record[:superVariant] = record.nil_or(:bool)
-        end
         return pkmn_record
     end
 
@@ -354,10 +340,6 @@ module CableClub
     # here, and HP is full since Pokemon.from_record starts from a new Pokémon.
     def self.finish_parsed_pkmn(pkmn, pkmn_record)
         pkmn.calc_stats
-        if defined?(EliteBattle) # EBDX compat
-            pkmn.superHue = pkmn_record[:superHue]
-            pkmn.superVariant = pkmn_record[:superVariant]
-        end
         finish_parsed_pkmn(pkmn.fused, pkmn_record[:fused]) if pkmn.fused
     end
 

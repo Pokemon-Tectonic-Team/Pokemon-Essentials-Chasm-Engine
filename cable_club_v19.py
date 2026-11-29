@@ -32,8 +32,6 @@ EV_STAT_LIMIT = 20
 # Moves that permanently copy other moves
 SKETCH_MOVE_IDS = ["SKETCH"]
 
-EBDX_INSTALLED = False
-
 # TCP keepalive to prevent NAT/firewall idle-connection drops during long turns.
 # Probes start after KEEPALIVE_IDLE seconds of silence and repeat every
 # KEEPALIVE_INTERVAL seconds for up to KEEPALIVE_COUNT probes before the OS
@@ -637,12 +635,6 @@ def make_party_validator(pbs_dir):
                         logging.debug("Fused Mon")
                         errors.append(f"{species} | Fused Mon")
                         validate_pokemon()
-                    if EBDX_INSTALLED:
-                        superhue = record.str()
-                        if shiny and (superhue == ""):
-                            logging.debug("uninitialized supershiny")
-                            errors.append(f"{species} | uninitialized supershiny")
-                        supervarient = record.bool_or_none()
                     logging.debug("-------")
 
                 validate_pokemon()
