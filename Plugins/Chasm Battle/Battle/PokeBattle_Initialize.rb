@@ -44,13 +44,13 @@ class PokeBattle_Battle
     attr_accessor :lastMoveUser     # Last move user
     attr_accessor :allMovesUsedSide0     # The list of all moves used by side 0, in order
     attr_accessor :allMovesUsedSide1     # The list of all moves used by side 1, in order
-    attr_reader   :switching        # True if during the switching phase of the round
-    attr_accessor :foretoldMove      # True if a foretold move (e.g. Future Sight) is hitting
+    attr_reader   :switching # True if during the switching phase of the round
+    attr_accessor :foretoldMove # True if a foretold move (e.g. Future Sight) is hitting
     attr_accessor :specialUsage     # True if a special usage is happening
     attr_reader   :endOfRound       # True during the end of round
     attr_accessor :moldBreaker      # True if Mold Breaker applies
     attr_accessor :jugglingItemTaken # True if a Juggling catch has claimed an item this activation
-    attr_reader   :struggle         # The Struggle move
+    attr_reader   :struggle # The Struggle move
     attr_accessor :ballsUsed # Number of balls thrown without capture
     attr_accessor :lastUsedPokeball
     attr_accessor :messagesBlocked
@@ -61,7 +61,7 @@ class PokeBattle_Battle
     attr_accessor :autoTestingIndex
     attr_accessor :honorAura
     attr_accessor :expStored
-    attr_reader	  :curses
+    attr_reader   :curses
     attr_accessor :expCapped
     attr_accessor :turnsToSurvive
     attr_accessor :playerAmbushing
@@ -81,9 +81,9 @@ class PokeBattle_Battle
     # Creating the battle class
     #=============================================================================
     def initialize(scene, p1, p2, player, opponent)
-        if p1.length == 0
+        if p1.empty?
             raise ArgumentError, _INTL("Party 1 has no Pokémon.")
-        elsif p2.length == 0
+        elsif p2.empty?
             raise ArgumentError, _INTL("Party 2 has no Pokémon.")
         end
         @scene             = scene
@@ -134,13 +134,13 @@ class PokeBattle_Battle
             [-1] * (@opponent ? @opponent.length : 1),
         ]
         @initialItems = [
-            Array.new(@party1.length) { |i| (@party1[i]) ? @party1[i].items.clone : nil },
-            Array.new(@party2.length) { |i| (@party2[i]) ? @party2[i].items.clone : nil },
+            Array.new(@party1.length) { |i| @party1[i] ? @party1[i].items.clone : nil },
+            Array.new(@party2.length) { |i| @party2[i] ? @party2[i].items.clone : nil },
         ]
         @recycleItems      = [Array.new(@party1.length, nil),   Array.new(@party2.length, nil)]
         @belch             = [Array.new(@party1.length, false), Array.new(@party2.length, false)]
         @luster            = [Array.new(@party1.length, false), Array.new(@party2.length, false)]
-        @moveUsageCount    = [Array.new(@party1.length, {}),   Array.new(@party2.length, {})]
+        @moveUsageCount    = [Array.new(@party1.length, {}), Array.new(@party2.length, {})]
         @usedInBattle      = [Array.new(@party1.length, false), Array.new(@party2.length, false)]
         @successStates     = []
         @lastMoveUsed      = nil
@@ -148,7 +148,7 @@ class PokeBattle_Battle
         @allMovesUsedSide0 = []
         @allMovesUsedSide1 = []
         @switching         = false
-        @foretoldMove       = false
+        @foretoldMove = false
         @specialUsage      = false
         @endOfRound        = false
         @moldBreaker       = false
@@ -158,14 +158,14 @@ class PokeBattle_Battle
         @ballsUsed = 0
         @lastUsedPokeball = nil
         @messagesBlocked = false
-        @bossBattle		   = false
-        @autoTesting	   = false
+        @bossBattle        = false
+        @autoTesting       = false
         @autoTestingIndex = 1
         @commandPhasesThisRound = 0
         @honorAura = false
         @curses = []
-        @expStored		   = 0
-        @expCapped		   = false
+        @expStored         = 0
+        @expCapped         = false
         @turnsToSurvive = -1
         @playerAmbushing = false
         @foeAmbushing = false
@@ -177,7 +177,7 @@ class PokeBattle_Battle
         @replayed_choice = nil
         @decision_sync = BattleDecisionSync::LiveBackend.new
         @is_recorded = false
-	    @is_replayed = false
+        @is_replayed = false
         if GameData::Move.exists?(:STRUGGLE)
             @struggle = PokeBattle_Move.from_pokemon_move(self, Pokemon::Move.new(:STRUGGLE))
         else
@@ -185,7 +185,7 @@ class PokeBattle_Battle
         end
 
         BattleHandlers.loadDataDependentHandlers
-        
+
         # System for learning the player's abilities
         @knownAbilities = {}
         echoln("===PARTY 1 KNOWN ABILITIES===")
@@ -237,11 +237,7 @@ class PokeBattle_Battle
         knownMovesArray = []
         @knownMoves[pokemon.personalID] = knownMovesArray
         pokemon.moves.each do |move|
-            # aiAutoKnowsMove? is a pure AI-strength heuristic (guessing STAB-typed moves are
-            # "probably known"), not a real reveal - skip it online, where the same knowledge
-            # hash now also drives the Poké X-Ray's note-taking display (see aiLearnsAbility),
-            # which must only ever show what's actually been revealed in the match.
-            next unless pokemon.boss? || (!is_online? && aiAutoKnowsMove?(move,pokemon))
+            next unless pokemon.boss? || (!is_online? && aiAutoKnowsMove?(move, pokemon))
             knownMovesArray.push(move.id)
             unless is_online? # Prevent debug cheating online
                 echoln("Pokemon #{pokemon.name}'s move #{move.name} is known by the AI")
@@ -252,44 +248,43 @@ class PokeBattle_Battle
     def initializeKnownItems(pokemon)
         knownItemsArray = []
         @knownItems[pokemon.personalID] = knownItemsArray
-        pokemon.items.each do |item|
-            next # TO DO
-            knownItemsArray.push(item)
-            unless is_online? # Prevent debug cheating online
-                echoln("Pokemon #{pokemon.name}'s item #{getItemName(item)} is known by the AI")
-            end
-        end
+        # pokemon.items.each do |item|
+        #     next # TO DO
+        #     knownItemsArray.push(item)
+        #     unless is_online? # Prevent debug cheating online
+        #         echoln("Pokemon #{pokemon.name}'s item #{getItemName(item)} is known by the AI")
+        #     end
+        # end
     end
 
-    def aiAutoKnowsMove?(move,pokemon)
-        autoKnow = getBattleMoveInstanceFromID(move.id).aiAutoKnows?(pokemon)
+    def aiAutoKnowsMove?(move, pokemon)
+        battleMove = getBattleMoveInstanceFromID(move.id)
+        autoKnow = battleMove.aiAutoKnows?(pokemon)
         autoKnowTypes = [:FLEX]
-        return true if autoKnowTypes.include?(move.type)
+        return true if battleMove.types.intersect?(autoKnowTypes)
         return true if !autoKnow.nil? && autoKnow
         return false if !autoKnow.nil? && !autoKnow
-        return false unless pokemon.likelyHasSTAB?(move.type) # Don't know off-type moves
+        return false unless battleMove.types.any? { |type| pokemon.likelyHasSTAB?(type) } # Don't know off-type moves
         return false if move.category == 2 # Don't know status moves
         return true
     end
 
     def setMaxPPs(includeMults)
         @player&.each do |trainer|
-            setMaxPPsForTrainer(trainer,includeMults)
+            setMaxPPsForTrainer(trainer, includeMults)
         end
 
         @opponent&.each do |trainer|
-            setMaxPPsForTrainer(trainer,includeMults)
+            setMaxPPsForTrainer(trainer, includeMults)
         end
     end
 
-    def setMaxPPsForTrainer(trainer,includeMults)
+    def setMaxPPsForTrainer(trainer, includeMults)
         trainer.party.each do |pokemon|
             pokemon.moves.each do |move|
                 pp_mult = 1
-                if includeMults
-                    if trainer.tribalBonus.hasTribeBonus?(:TACTICIAN) && move.priority > 0
-                        pp_mult *= 2.0
-                    end
+                if includeMults && trainer.tribalBonus.hasTribeBonus?(:TACTICIAN) && move.priority > 0
+                    pp_mult *= 2.0
                 end
 
                 move.pp_mult = pp_mult

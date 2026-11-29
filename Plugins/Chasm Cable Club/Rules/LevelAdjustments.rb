@@ -16,109 +16,104 @@
 # self.builder_args for the in-game ruleset builder
 # (009_CableClub_RulesetBuilder.rb) - see PokemonRules.rb's header comment
 # for what these mean. Extending LevelAdjustmentMetadata registers the class
-# into LEVEL_ADJUSTMENT_CLASSES automatically, so that list never needs to
-# be maintained by hand.
+# into LevelAdjustmentMetadata.classes automatically, so that list never needs
+# to be maintained by hand.
 class LevelAdjustment
-  def self.getNullAdjustment(thisTeam, _otherTeam)
-    ret = []
-    thisTeam.each_with_index { |pkmn, i| ret[i] = pkmn.level }
-    return ret
-  end
-
-  def getAdjustment(thisTeam, otherTeam)
-    return self.getNullAdjustment(thisTeam, otherTeam)
-  end
-
-  def getOldExp(team1, _team2)
-    ret = []
-    team1.each_with_index { |pkmn, i| ret[i] = pkmn.exp }
-    return ret
-  end
-
-  def unadjustLevels(team1, team2, adjustments)
-    team1.each_with_index do |pkmn, i|
-      next if !adjustments[0][i] || pkmn.exp == adjustments[0][i]
-      pkmn.exp = adjustments[0][i]
-      pkmn.calc_stats
+    # level is the level a subclass adjusts to, clamped to the game's range, or
+    # nil for one that takes none.
+    def initialize(level = nil)
+        @level = level&.clamp(1, GameData::GrowthRate.max_level)
     end
-    team2.each_with_index do |pkmn, i|
-      next if !adjustments[1][i] || pkmn.exp == adjustments[1][i]
-      pkmn.exp = adjustments[1][i]
-      pkmn.calc_stats
-    end
-  end
 
-  def adjustLevels(team1, team2)
-    ret = [getOldExp(team1, team2), getOldExp(team2, team1)]
-    adj1 = getAdjustment(team1, team2)
-    adj2 = getAdjustment(team2, team1)
-    team1.each_with_index do |pkmn, i|
-      next if pkmn.level == adj1[i]
-      pkmn.level = adj1[i]
-      pkmn.calc_stats
+    # Leaves every level as it is.
+    def getAdjustment(thisTeam, _otherTeam)
+        return thisTeam.map(&:level)
     end
-    team2.each_with_index do |pkmn, i|
-      next if pkmn.level == adj2[i]
-      pkmn.level = adj2[i]
-      pkmn.calc_stats
+
+    def getOldExp(team1, _team2)
+        ret = []
+        team1.each_with_index { |pkmn, i| ret[i] = pkmn.exp }
+        return ret
     end
-    return ret
-  end
+
+    def unadjustLevels(team1, team2, adjustments)
+        team1.each_with_index do |pkmn, i|
+            next if !adjustments[0][i] || pkmn.exp == adjustments[0][i]
+            pkmn.exp = adjustments[0][i]
+            pkmn.calc_stats
+        end
+        team2.each_with_index do |pkmn, i|
+            next if !adjustments[1][i] || pkmn.exp == adjustments[1][i]
+            pkmn.exp = adjustments[1][i]
+            pkmn.calc_stats
+        end
+    end
+
+    def adjustLevels(team1, team2)
+        ret = [getOldExp(team1, team2), getOldExp(team2, team1)]
+        adj1 = getAdjustment(team1, team2)
+        adj2 = getAdjustment(team2, team1)
+        team1.each_with_index do |pkmn, i|
+            next if pkmn.level == adj1[i]
+            pkmn.level = adj1[i]
+            pkmn.calc_stats
+        end
+        team2.each_with_index do |pkmn, i|
+            next if pkmn.level == adj2[i]
+            pkmn.level = adj2[i]
+            pkmn.calc_stats
+        end
+        return ret
+    end
 end
 
 # Classes extend this to automatically register themselves into
-# LEVEL_ADJUSTMENT_CLASSES - see the file header comment above.
-module LevelAdjustmentMetadata
-  def self.extended(base)
-    LEVEL_ADJUSTMENT_CLASSES.push(base)
-  end
-end
-
+# LevelAdjustmentMetadata.classes - see the file header comment above.
+#
 # Cable Club's own (always-symmetric) classes only - Battle Frontier's
 # asymmetric, enemy-only ones aren't usable from a Cable Club ruleset at all
 # (see the header comment on LevelAdjustment above), so they never extend
 # LevelAdjustmentMetadata and never end up in this list.
-LEVEL_ADJUSTMENT_CLASSES = []
+module LevelAdjustmentMetadata
+    @classes = []
+
+    # Every class that extended this, in load order.
+    def self.classes
+        return @classes.dup.freeze
+    end
+
+    def self.extended(base)
+        @classes.push(base)
+    end
+end
 
 # LevelAdjustment = FixedLevelAdjustment,70
 # Sets every Pokemon on both teams to exactly the given level.
 class FixedLevelAdjustment < LevelAdjustment
-  extend LevelAdjustmentMetadata
+    extend LevelAdjustmentMetadata
 
-  def self.builder_name; _INTL("Fixed Level"); end
-  def self.builder_desc; _INTL("Sets every Pokémon to exactly this level."); end
-  def self.builder_args; [[:level, _INTL("Level")]]; end
+    def self.builder_name; _INTL("Fixed Level"); end
+    def self.builder_desc; _INTL("Sets every Pokémon to exactly this level."); end
+    def self.builder_args; [[:level, _INTL("Level")]]; end
 
-  def initialize(level)
-    @level = level.clamp(1, GameData::GrowthRate.max_level)
-  end
-
-  def getAdjustment(thisTeam, _otherTeam)
-    ret = []
-    thisTeam.each_with_index { |pkmn, i| ret[i] = @level }
-    return ret
-  end
+    def getAdjustment(thisTeam, _otherTeam)
+        return Array.new(thisTeam.length, @level)
+    end
 end
 
 # LevelAdjustment = CappedLevelAdjustment,50
 # Lowers any Pokemon on either team above the given level down to it; leaves
 # Pokemon already at or below it untouched.
 class CappedLevelAdjustment < LevelAdjustment
-  extend LevelAdjustmentMetadata
+    extend LevelAdjustmentMetadata
 
-  def self.builder_name; _INTL("Level Cap"); end
-  def self.builder_desc; _INTL("Lowers Pokémon above this level down to it."); end
-  def self.builder_args; [[:level, _INTL("Level cap")]]; end
+    def self.builder_name; _INTL("Level Cap"); end
+    def self.builder_desc; _INTL("Lowers Pokémon above this level down to it."); end
+    def self.builder_args; [[:level, _INTL("Level cap")]]; end
 
-  def initialize(level)
-    @level = level.clamp(1, GameData::GrowthRate.max_level)
-  end
-
-  def getAdjustment(thisTeam, _otherTeam)
-    ret = []
-    thisTeam.each_with_index { |pkmn, i| ret[i] = [pkmn.level, @level].min }
-    return ret
-  end
+    def getAdjustment(thisTeam, _otherTeam)
+        return thisTeam.map { |pkmn| [pkmn.level, @level].min }
+    end
 end
 
 # LevelAdjustment = LevelBalanceAdjustment
@@ -130,26 +125,26 @@ end
 # weakest gets the level cap, the strongest gets LEVEL_SPREAD below it, and
 # everything else is linearly interpolated (and clamped) between the two.
 class LevelBalanceAdjustment < LevelAdjustment
-  extend LevelAdjustmentMetadata
+    extend LevelAdjustmentMetadata
 
-  WEAKEST_BST   = 195
-  STRONGEST_BST = 720
-  LEVEL_SPREAD  = 30
+    WEAKEST_BST   = 195
+    STRONGEST_BST = 720
+    LEVEL_SPREAD  = 30
 
-  def self.builder_name; _INTL("Level Balance"); end
-  def self.builder_desc; _INTL("Scales levels inversely with base stat total."); end
-  def self.builder_args; []; end
+    def self.builder_name; _INTL("Level Balance"); end
+    def self.builder_desc; _INTL("Scales levels inversely with base stat total."); end
+    def self.builder_args; []; end
 
-  def getAdjustment(thisTeam, _otherTeam)
-    maxLevel = GameData::GrowthRate.max_level
-    minLevel = maxLevel - LEVEL_SPREAD
-    slope = LEVEL_SPREAD.to_f / (STRONGEST_BST - WEAKEST_BST)
-    ret = []
-    thisTeam.each_with_index do |pkmn, i|
-      bst = 0
-      pkmn.baseStats.each_value { |s| bst += s }
-      ret[i] = (maxLevel - (bst - WEAKEST_BST) * slope).round.clamp(minLevel, maxLevel)
+    def getAdjustment(thisTeam, _otherTeam)
+        maxLevel = GameData::GrowthRate.max_level
+        minLevel = maxLevel - LEVEL_SPREAD
+        slope = LEVEL_SPREAD.to_f / (STRONGEST_BST - WEAKEST_BST)
+        ret = []
+        thisTeam.each_with_index do |pkmn, i|
+            bst = 0
+            pkmn.baseStats.each_value { |s| bst += s }
+            ret[i] = (maxLevel - ((bst - WEAKEST_BST) * slope)).round.clamp(minLevel, maxLevel)
+        end
+        return ret
     end
-    return ret
-  end
 end

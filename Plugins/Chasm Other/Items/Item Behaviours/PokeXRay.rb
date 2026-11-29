@@ -1,4 +1,4 @@
-ItemHandlers::UseFromBag.add(:POKEXRAY,proc { |item|
+ItemHandlers::UseFromBag.add(:POKEXRAY, proc { |_item|
     if getViewableTeams.empty?
         pbMessage(_INTL("There's no one near by to use the Poké X-Ray on!"))
         next 0
@@ -6,7 +6,7 @@ ItemHandlers::UseFromBag.add(:POKEXRAY,proc { |item|
     next 2
 })
 
-ItemHandlers::UseFromBag.copy(:POKEXRAY,:POKEXRAY2)
+ItemHandlers::UseFromBag.copy(:POKEXRAY, :POKEXRAY2)
 
 POKE_XRAY_WIDTH = 8
 POKE_XRAY_HEIGHT = 6
@@ -14,29 +14,29 @@ POKE_XRAY_HEIGHT = 6
 def getViewableTeams
     viewableTeams = []
     eachTrainerWithAutoFollowerInMap do |event, trainer, partyIndex|
-		next if event.name.downcase.include?("noxray")
-		xDif = (event.x - $game_player.x).abs
-		yDif = (event.y - $game_player.y).abs
-		next unless xDif <= POKE_XRAY_WIDTH && yDif <= POKE_XRAY_HEIGHT # Must be nearby
-        next if pbGetSelfSwitch(event.id,'D') # Must not already be fled
+        next if event.name.downcase.include?("noxray")
+        xDif = (event.x - $game_player.x).abs
+        yDif = (event.y - $game_player.y).abs
+        next unless xDif <= POKE_XRAY_WIDTH && yDif <= POKE_XRAY_HEIGHT # Must be nearby
+        next if pbGetSelfSwitch(event.id, "D") # Must not already be fled
         next if event.character_name == ""
 
         # Remove any existing trainers with the same ID, and replace them with a new lower party index
         # if appropriate
         lowestPartyIndex = partyIndex
-        viewableTeams.each do |existingEvent,existingtrainer,existingPartyIndex|
+        viewableTeams.each do |_existingEvent, existingtrainer, existingPartyIndex|
             next unless existingtrainer == trainer
             lowestPartyIndex = existingPartyIndex if existingPartyIndex < lowestPartyIndex
         end
-        viewableTeams.reject! do |existingEvent,existingtrainer,existingPartyIndex|
+        viewableTeams.reject! do |_existingEvent, existingtrainer, _existingPartyIndex|
             existingtrainer == trainer
         end
-		viewableTeams.push([event,trainer,lowestPartyIndex])
+        viewableTeams.push([event, trainer, lowestPartyIndex])
     end
     return viewableTeams
 end
 
-ItemHandlers::UseInField.add(:POKEXRAY,proc { |item|
+ItemHandlers::UseInField.add(:POKEXRAY, proc { |_item|
     viewableTeams = getViewableTeams
     if viewableTeams.empty?
         pbMessage(_INTL("There's no one near by to use the Poké X-Ray on!"))
@@ -45,12 +45,11 @@ ItemHandlers::UseInField.add(:POKEXRAY,proc { |item|
     if viewableTeams.length == 1
         chosenTeamInfo = viewableTeams[0]
     else
-        commands = []
-        viewableTeams.each do |event,trainer,partyIndex|
-            commands.push(trainer.full_name)
+        commands = viewableTeams.map do |_event, trainer, _partyIndex|
+            trainer.full_name
         end
         commands.push(_INTL("Cancel"))
-        choice = pbMessage(_INTL("Point the Poké X-Ray at which trainer?"),commands,commands.length)
+        choice = pbMessage(_INTL("Point the Poké X-Ray at which trainer?"), commands, commands.length)
         next 0 if choice == commands.length - 1
         chosenTeamInfo = viewableTeams[choice]
     end
@@ -59,16 +58,16 @@ ItemHandlers::UseInField.add(:POKEXRAY,proc { |item|
     chosenTrainer = chosenTeamInfo[1]
     chosenPartyIndex = chosenTeamInfo[2]
 
-    pbMessage(_INTL("You point the Poké X-Ray at {1}...",chosenTrainer.full_name))
+    pbMessage(_INTL("You point the Poké X-Ray at {1}...", chosenTrainer.full_name))
 
     showPokeXRayForTrainer(chosenTrainer, chosenPartyIndex)
-    
+
     dialogueOnUsingPokeXRay(chosenEvent, chosenTrainer)
-    
+
     next 1
 })
 
-ItemHandlers::UseInField.copy(:POKEXRAY,:POKEXRAY2)
+ItemHandlers::UseInField.copy(:POKEXRAY, :POKEXRAY2)
 
 def showPokeXRayForTrainer(chosenTrainer, chosenPartyIndex = 0, revealStates: nil)
     # Illusion-fooling swaps the real Pokémon objects in the showcase scene, which would leak
@@ -82,7 +81,7 @@ def showPokeXRayForTrainer(chosenTrainer, chosenPartyIndex = 0, revealStates: ni
     trainerShowcase(chosenTrainer, npcTrainer: true, illusionsFool: revealStates.nil?, startWithIndex: chosenPartyIndex, revealStates: revealStates, flags: flags)
 end
 
-def dialogueOnUsingPokeXRay(event, trainer)
+def dialogueOnUsingPokeXRay(_event, trainer)
     if trainer.trainer_type == :LEADER_Victoire
         pbMessage(_INTL("Victoire notices you glancing at the Poké X-Ray."))
         pbMessage(_INTL("She smiles slightly and gives you an inscrutable look."))

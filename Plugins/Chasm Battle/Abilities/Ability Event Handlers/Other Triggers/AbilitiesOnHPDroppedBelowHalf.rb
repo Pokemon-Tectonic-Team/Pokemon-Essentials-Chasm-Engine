@@ -8,20 +8,6 @@ BattleHandlers::AbilityOnHPDroppedBelowHalf.add(:EMERGENCYEXIT,
 
 BattleHandlers::AbilityOnHPDroppedBelowHalf.copy(:EMERGENCYEXIT, :WIMPOUT)
 
-BattleHandlers::AbilityOnHPDroppedBelowHalf.add(:BERSERK,
-  proc { |ability, battler, _battle|
-      battler.pbRaiseMultipleStatSteps(ATTACKING_STATS_2, battler, ability: ability)
-      next false
-  }
-)
-
-BattleHandlers::AbilityOnHPDroppedBelowHalf.add(:ADRENALINERUSH,
-  proc { |ability, battler, _battle|
-      battler.tryRaiseStat(:SPEED, battler, increment: 4, ability: ability)
-      next false
-  }
-)
-
 BattleHandlers::AbilityOnHPDroppedBelowHalf.add(:BOULDERNEST,
   proc { |ability, battler, battle|
       battle.pbShowAbilitySplash(battler, ability)
@@ -33,13 +19,6 @@ BattleHandlers::AbilityOnHPDroppedBelowHalf.add(:BOULDERNEST,
           battler.pbOpposingSide.applyEffect(:StealthRock)
       end
       battle.pbHideAbilitySplash(battler)
-      next false
-  }
-)
-
-BattleHandlers::AbilityOnHPDroppedBelowHalf.add(:REAWAKENEDPOWER,
-  proc { |ability, battler, _battle|
-      battler.pbMaximizeStatStep(:SPECIAL_ATTACK, battler, self, ability: ability)
       next false
   }
 )
@@ -110,9 +89,3 @@ BattleHandlers::AbilityOnHPDroppedBelowHalf.add(:VOIDWARRANTY,
 # Ability Code for cut or unused abilities
 ############################################
 
-BattleHandlers::AbilityOnHPDroppedBelowHalf.add(:BATTLEHARDENED,
-  proc { |ability, battler, _battle|
-      battler.pbRaiseMultipleStatSteps([:DEFENSE, 3, :SPECIAL_DEFENSE, 3], battler, ability: ability)
-      next false
-  }
-)

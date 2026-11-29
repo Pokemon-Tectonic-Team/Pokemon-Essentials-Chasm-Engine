@@ -27,6 +27,12 @@ Data/PBSExtensions.rxdata
 Data/GraphicsExtensions.rxdata
 server.log
 .idea/
+Build files/Releases/
+.env
+.rubocop-https*
+/coverage/
 LocalPresets/
+__pycache__/
+/.venv/
 
 __pycache__/

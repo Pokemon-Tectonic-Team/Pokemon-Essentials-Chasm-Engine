@@ -44,11 +44,21 @@ function Send-Files {
     # Upload main server file, patching in the port for this environment
     # so it never has to be hand-edited and kept in sync with -Live
     Write-Host "  Uploading cable_club_v19.py (port $SERVER_PORT)..." -ForegroundColor Yellow
-    $serverFileContent = Get-Content ".\cable_club_v19.py" -Raw
-    $patchedServerFileContent = $serverFileContent -replace '(?m)^PORT = \d+', "PORT = $SERVER_PORT"
+    # Read and write as UTF-8 without a BOM explicitly: Windows PowerShell 5.1's
+    # Get-Content/Set-Content default to the ANSI code page and would mangle
+    # any non-ASCII text in the server file
+    # (.NET resolves relative paths against its own working directory, not $PWD)
+    $serverFilePath = (Resolve-Path ".\cable_club_v19.py").Path
+    $serverFileContent = [System.IO.File]::ReadAllText($serverFilePath)
+    $portPattern = '(?m)^PORT\s*=\s*\d+'
+    if (-not [regex]::IsMatch($serverFileContent, $portPattern)) {
+        Write-Host "Could not find the PORT line in cable_club_v19.py to patch!" -ForegroundColor Red
+        exit 1
+    }
+    $patchedServerFileContent = [regex]::Replace($serverFileContent, $portPattern, "PORT = $SERVER_PORT")
     $tempServerFile = [System.IO.Path]::GetTempFileName()
     try {
-        Set-Content -Path $tempServerFile -Value $patchedServerFileContent -NoNewline
+        [System.IO.File]::WriteAllText($tempServerFile, $patchedServerFileContent, (New-Object System.Text.UTF8Encoding $false))
         & scp $sshOpts -i $SSH_KEY $tempServerFile "${SERVER_USER}@${SERVER_IP}:${REMOTE_HOME}/cable_club_v19.py"
         if ($LASTEXITCODE -ne 0) {
             Write-Host "Failed to upload main server file!" -ForegroundColor Red
