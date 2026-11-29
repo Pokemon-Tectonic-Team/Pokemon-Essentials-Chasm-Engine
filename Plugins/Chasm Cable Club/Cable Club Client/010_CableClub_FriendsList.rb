@@ -10,7 +10,7 @@
 # connection active when managed from the PC.
 
 # Engine-independent wrapper around the saved {id => name} pairs, so it can
-# be unit-tested directly (see Tests/CableClubFriendsList) the same way
+# be unit-tested directly (see Tests/Chasm Cable Club) the same way
 # PokeXRayRevealState is. Marshal-safe (plain Hash of Strings) since an
 # instance of this lives on $PokemonGlobal and is saved with the game.
 class CableClubFriendsList
