@@ -53,6 +53,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
         @decision_sync = BattleDecisionSync::NetworkPeerBackend.new(self)
         @random_batch_pending = false
         @rngCalls = 0
+        connection.begin_battle
         request_random_batch(RANDOM_BATCH_SIZE)
         # Diagnostic RNG logging for desync debugging. Always buffered in memory, and only
         # written to disk if a desync is detected, or on battle end in Debug mode - so
@@ -169,23 +170,27 @@ class PokeBattle_CableClub < PokeBattle_Battle
         })
     end
 
-    # Sends a request for `count` more raw random values, no-op if one is already
+    # Asks for `count` more raw random values, no-op if a request is already
     # outstanding (a reply refills the buffer for whatever the actual need turns
     # out to be, so there's no reason to have more than one request in flight).
+    # The request names the battle and the total wanted in it, so the server can
+    # tell when the peer's request has already covered it.
     def request_random_batch(count)
         return if @random_batch_pending
         @random_batch_pending = true
         @connection.send do |writer|
             writer.sym(:request_random)
-            writer.int(count)
+            writer.int(@connection.battle_number)
+            writer.int(@random_source.log.length + count)
         end
     end
 
-    # Reads a :random_batch message's payload (a count followed by that many raw
-    # integers) and appends the values to the random source's log.
-    def receive_random_batch(record)
-        count = record.int
-        count.times { @random_source.log.push(record.int) }
+    # Appends the raw values the connection has received for this battle to the
+    # random source's log.
+    def receive_random_values
+        values = @connection.take_random_values
+        return if values.empty?
+        @random_source.log.concat(values)
         @random_batch_pending = false
     end
 
@@ -217,11 +222,11 @@ class PokeBattle_CableClub < PokeBattle_Battle
 
     # Spins Graphics/Input/the connection until either `until_condition` (a proc,
     # checked once per pump iteration) returns true, or - when a block is given -
-    # the block returns truthy for some received message. Handles the two message
-    # types every Cable Club wait point needs to react to regardless of what it's
-    # actually waiting for: :forfeit, and an incoming :random_batch (which may
-    # arrive at any wait point, since random-buffer prefetch requests are fired
-    # independently of whatever else is happening). Anything else not recognized
+    # the block returns truthy for some received message. Handles :forfeit, which
+    # every Cable Club wait point needs to react to regardless of what it's
+    # actually waiting for, and takes in any random values the connection has
+    # received for this battle (it holds :random_batch itself, since a batch can
+    # arrive at any wait point, or before the battle). Anything else not recognized
     # by the block (or when no block is given at all) raises CableClub::DesyncError,
     # matching every wait loop's existing behavior.
     #
@@ -255,13 +260,12 @@ class PokeBattle_CableClub < PokeBattle_Battle
                         pbDisplay(_INTL("{1} forfeited the match!", @opponent[0].full_name))
                         @decision = 1
                         pbAbort
-                    when :random_batch
-                        receive_random_batch(record)
                     else
                         raise CableClub::DesyncError, "Unknown message: #{type}" unless block_given?
                         done = yield(type, record)
                     end
                 end
+                receive_random_values
                 done ||= until_condition.call if until_condition
                 break if done
             end

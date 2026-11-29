@@ -44,7 +44,42 @@ TCP_KEEPALIVE_COUNT = 6
 # used in-battle.
 RANDOM_VALUE_BITS = 62
 
+# Most values one :random_batch carries. A client short of more asks again.
+MAX_RANDOM_BATCH = 1024
+
 log = logging.getLogger(__name__)
+
+
+class RandomStream:
+    """One pairing's server-authoritative random values, shared by both peers.
+
+    Both clients run the same battle, so they ask for the same values, each at
+    its own pace. A request names the battle and the total the client needs in
+    it; only the values past what this battle has already issued are generated,
+    so each value goes out once, to both peers.
+    """
+
+    def __init__(self, rng):
+        self.rng = rng
+        self.battle = 0
+        self.issued = 0
+
+    def values_for(self, battle, wanted):
+        """The new values a request needs, or none if they were already issued.
+
+        Peers begin a battle only once both have finished the last, so a request
+        is for this battle or the next; one for any other gets none.
+        """
+        if battle not in (self.battle, self.battle + 1):
+            return []
+        if battle > self.battle:
+            self.battle = battle
+            self.issued = 0
+        count = min(wanted - self.issued, MAX_RANDOM_BATCH)
+        if count <= 0:
+            return []
+        self.issued += count
+        return [self.rng.getrandbits(RANDOM_VALUE_BITS) for _ in range(count)]
 
 
 def enable_keepalive(s):
@@ -164,13 +199,12 @@ class Server:
             self.write_server_rules(writer)
             writer.send(st)
 
-        # One PRNG per pairing, shared by reference between both directions' Connected
-        # state - server-authoritative RNG for any battle this pairing goes on to play
-        # (see handle_connected's :request_random handling).
-        rng = random.Random()
+        # One random stream per pairing, shared by both peers' Connected state, for
+        # every battle the pairing plays (see handle_request_random).
+        stream = RandomStream(random.Random())
         for _, own, peer in connections:
             st = self.clients[own]
-            st.state = Connected(peer, rng)
+            st.state = Connected(peer, stream)
 
         for _, own, peer in connections:
             st = self.clients[own]
@@ -256,27 +290,27 @@ class Server:
         else:
             log.info("%s: message dropped (no peer)", st)
 
-    # Generates `count` fresh raw random values from this pairing's shared PRNG and
-    # broadcasts them to both peers as one :random_batch message, so neither client
-    # is ever the source of truth for a roll and both consume the same value stream
-    # in the same order regardless of which one happened to ask for more.
+    # Sends the values a :request_random needs to both peers as one :random_batch,
+    # so neither client is the source of truth for a roll and both read the same
+    # values in the same order. A request the peer's has already covered sends
+    # nothing: its values are on their way.
     def handle_request_random(self, s, st, message):
         record = RecordParser(message.decode("utf8"))
         assert record.str() == "request_random"
-        count = record.int()
-        values = [str(st.state.rng.getrandbits(RANDOM_VALUE_BITS)) for _ in range(count)]
+        battle = record.int()
+        wanted = record.int()
+        values = st.state.random.values_for(battle, wanted)
+        if not values:
+            return
         writer = RecordWriter()
         writer.str("random_batch")
-        writer.int(count)
-        writer.raw(values)
+        writer.int(battle)
+        writer.int(len(values))
+        writer.raw([str(v) for v in values])
         writer.send(st)
         st_ = self.clients.get(st.state.peer)
         if st_:
-            writer_ = RecordWriter()
-            writer_.str("random_batch")
-            writer_.int(count)
-            writer_.raw(values)
-            writer_.send(st_)
+            writer.send(st_)
         else:
             log.info("%s: message dropped (no peer)", st)
 
@@ -299,7 +333,7 @@ class State:
 
 Connecting = collections.namedtuple("Connecting", "")
 Finding = collections.namedtuple("Finding", "peer_id name id trainertype party win_text lose_text")
-Connected = collections.namedtuple("Connected", "peer rng")
+Connected = collections.namedtuple("Connected", "peer random")
 
 
 class RecordParser:

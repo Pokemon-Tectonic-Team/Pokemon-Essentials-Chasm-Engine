@@ -15,11 +15,32 @@ class Connection
         yield connection
     end
 
+    # How many battles this connection has started. The server keeps one random
+    # stream per battle, named by this number, which both peers count alike.
+    attr_reader :battle_number
+
     def initialize(socket)
         @socket = socket
         @recv_parser = Parser.new
         @recv_records = []
         @discard_records = 0
+        @battle_number = 0
+        @random_values = {}
+    end
+
+    # The peers start each battle at their own pace, so the server's random values
+    # for a battle can arrive before this client begins it. They are held by
+    # battle until that battle takes them; values for a battle already over, such
+    # as a batch the peer asked for before a forfeit, are dropped when the next
+    # battle begins.
+    def begin_battle
+        @battle_number += 1
+        @random_values.delete_if { |battle, _| battle < @battle_number }
+    end
+
+    # The current battle's random values received since the last call.
+    def take_random_values
+        return @random_values.delete(@battle_number) || []
     end
 
     def update
@@ -51,6 +72,7 @@ class Connection
                 e.remote = true
                 raise e
             end
+            return hold_random_batch(record) if record.random_batch?
             if @discard_records == 0
                 yield record
                 raise ProtocolError, "Unconsumed input: #{record}" if !record.empty?
@@ -81,6 +103,17 @@ class Connection
     def dispose
         @socket.close
         @parser = nil
+    end
+
+    private
+
+    # A :random_batch holds its battle's number, a count, then that many raw values.
+    def hold_random_batch(record)
+        record.sym
+        battle = record.int
+        values = Array.new(record.int) { record.int }
+        raise ProtocolError, "Unconsumed input: #{record}" if !record.empty?
+        (@random_values[battle] ||= []).concat(values)
     end
 end
 
@@ -140,6 +173,11 @@ class RecordParser
         else
             return false
         end
+    end
+
+    # Unlike disconnect? and desync?, leaves the field in place.
+    def random_batch?
+        return @fields.last == "random_batch"
     end
 
     def nil_or(t)
