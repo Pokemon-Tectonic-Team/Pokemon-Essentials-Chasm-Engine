@@ -24,6 +24,47 @@ module PokeBattle_BattleRecorder
     attr_accessor :save_battle
     attr_accessor :battle_rules
 
+    # A recording holds only these, so loading it doesn't depend on any game
+    # class's layout.
+    RECORD_DATA_CLASSES = [Hash, Array, Integer, Float, String, Symbol, TrueClass, FalseClass, NilClass].freeze
+
+    # @param data [Hash] plain data (see RECORD_DATA_CLASSES)
+    # @return [String] the bytes of a recording file
+    def self.encode_record(data)
+        return Zlib::Deflate.deflate(Marshal.dump(data))
+    end
+
+    # @param bytes [String] the bytes of a recording file
+    # @return [Hash] the data given to encode_record
+    # @raise [LoadError] if the file isn't a recording in this format
+    def self.decode_record(bytes)
+        plain_only = lambda { |object|
+            raise LoadError, _INTL("Record holds a {1}.", object.class) unless RECORD_DATA_CLASSES.include?(object.class)
+            object
+        }
+        return Marshal.load(Zlib::Inflate.inflate(bytes), plain_only)
+    rescue Zlib::Error, TypeError, ArgumentError
+        raise LoadError, _INTL("Record is not in this version's format.")
+    end
+
+    # @param party [Array<Pokemon, nil>]
+    def self.party_record(party)
+        return party.map { |pkmn| pkmn&.to_record }
+    end
+
+    def self.load_party(record)
+        return record.map { |pkmn| pkmn && Pokemon.from_record(pkmn) }
+    end
+
+    # @param trainers [Array<Trainer>, nil] a battle side's trainers; nil for a wild side
+    def self.trainers_record(trainers)
+        return trainers&.map(&:to_record)
+    end
+
+    def self.load_trainers(record)
+        return record&.map { |trainer| Trainer.from_record(trainer) }
+    end
+
     def initialize(scene, playerParty, foeParty, playerTrainers, foeTrainers, type)
         super(scene, playerParty, foeParty, playerTrainers, foeTrainers)
         @recorded_choices = []
@@ -72,16 +113,17 @@ module PokeBattle_BattleRecorder
         @recorded_choices.push([])
     end
 
+    # Records the starting state, before the battle changes it.
     def pbStartBattle
-        @player_info                  = Marshal.dump(@player)
-        @opponent_info                = Marshal.dump(@opponent)
-        @player_party                 = Marshal.dump(@party1)
-        @opponent_party               = Marshal.dump(@party2)
-        @player_party_starts          = Marshal.dump(@party1starts)
-        @opponent_party_starts        = Marshal.dump(@party2starts)
+        @player_info                  = PokeBattle_BattleRecorder.trainers_record(@player)
+        @opponent_info                = PokeBattle_BattleRecorder.trainers_record(@opponent)
+        @player_party                 = PokeBattle_BattleRecorder.party_record(@party1)
+        @opponent_party               = PokeBattle_BattleRecorder.party_record(@party2)
+        @player_party_starts          = @party1starts.clone
+        @opponent_party_starts        = @party2starts.clone
         @starting_weather             = @field.weather
         @starting_weather_duration    = @field.weatherDuration
-        @held_items                   = Marshal.dump(@items)
+        @held_items                   = @items&.map { |items| items&.clone }
         super
     end
 
@@ -112,7 +154,7 @@ module PokeBattle_BattleRecorder
     end
 
     def getBattleData
-        return Marshal.dump({
+        return PokeBattle_BattleRecorder.encode_record({
             :type => @type,
             :recorded_choices => @recorded_choices,
             :recorded_switches => @recorded_switches,
@@ -126,7 +168,7 @@ module PokeBattle_BattleRecorder
             :starting_weather => @starting_weather,
             :starting_weather_duration => @starting_weather_duration,
             :held_items => @held_items,
-            :rules => Marshal.dump(@battle_rules),
+            :rules => @battle_rules,
             :endSpeeches => @endSpeeches ? @endSpeeches.clone : "",
             :endSpeechesWin => @endSpeechesWin ? @endSpeechesWin.clone : "",
             :canRun => @canRun,
@@ -162,18 +204,18 @@ module PokeBattle_BattleReplayer
         raise _INTL("Record cannot be opened, as no save has been made.") if $current_save_file_name.nil?
         save_file_name = $current_save_file_name.split("/")[1].delete_suffix(".rxdata")
         raise _INTL("Record {1} does not exist", file_name) unless File.exist?("./VSRecorder/#{save_file_name}/#{file_name}.dat")
-        battle = File.open("./VSRecorder/#{save_file_name}/#{file_name}.dat", "rb") { |f| Marshal.load(f) }
+        battle = PokeBattle_BattleRecorder.decode_record(File.binread("./VSRecorder/#{save_file_name}/#{file_name}.dat"))
         raise LoadError _INTL("Record is from a different version ({1}), and cannot be opened.", battle[:version]) if battle[:version] != Settings::GAME_VERSION
 
-        @player_info               = Marshal.load(battle[:player_info])
-        @opponent_info             = Marshal.load(battle[:opponent_info])
-        @player_party              = Marshal.load(battle[:player_party])
-        @opponent_party            = Marshal.load(battle[:opponent_party])
+        @player_info               = PokeBattle_BattleRecorder.load_trainers(battle[:player_info])
+        @opponent_info             = PokeBattle_BattleRecorder.load_trainers(battle[:opponent_info])
+        @player_party              = PokeBattle_BattleRecorder.load_party(battle[:player_party])
+        @opponent_party            = PokeBattle_BattleRecorder.load_party(battle[:opponent_party])
 
         echo_rules_debug = false
         arg_rules = ["terrain", "weather", "environment", "environ", "backdrop", "battleback", "base", "outcome", "outcomevar", "turnstosurvive"]
         echoln("=====REPLAY RULES BEGIN=====") if echo_rules_debug
-        Marshal.load(battle[:rules]).each_pair { |rule, val|
+        battle[:rules].each_pair { |rule, val|
             echoln("RULE : #{rule} - #{val}") if echo_rules_debug
             if arg_rules.include?(rule)
                 setBattleRule(rule, val)
@@ -187,9 +229,9 @@ module PokeBattle_BattleReplayer
 
         super(scene, @player_party, @opponent_party, @player_info, @opponent_info, battle[:type])
 
-        @player_party_starts       = Marshal.load(battle[:player_party_starts])
-        @opponent_party_starts     = Marshal.load(battle[:opponent_party_starts])
-        @held_items                = Marshal.load(battle[:held_items])
+        @player_party_starts       = battle[:player_party_starts]
+        @opponent_party_starts     = battle[:opponent_party_starts]
+        @held_items                = battle[:held_items]
         @starting_weather          = battle[:starting_weather]
         @starting_weather_duration = battle[:starting_weather_duration]
         @endSpeeches               = battle[:endSpeeches]

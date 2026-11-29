@@ -80,6 +80,7 @@ module PluginFiles
         "Chasm Battle/Battle/BattleDecisionSync.rb",
         "Chasm Battle/Battle/BattleRandomSource.rb",
         "Chasm Battle/Battle/PokeBattle_BattleRandomSync.rb",
+        "Chasm Battle/Battle/PokeBattle_Recording.rb",
         "Chasm Battle/Battle/Battle_StartAndEnd.rb",
         "Chasm Battle/Battle/PokeBattle_Catching.rb",
         "Chasm Battle/Battle/PokeBattle_Weather.rb",
