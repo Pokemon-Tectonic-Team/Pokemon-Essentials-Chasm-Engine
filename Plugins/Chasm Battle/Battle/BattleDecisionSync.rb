@@ -40,20 +40,24 @@ module BattleDecisionSync
         end
 
         def record_resolution_choice(battler_index, turn, phase, choice)
-            return if @recorded_choices[turn][battler_index].length < phase
-            @recorded_choices[turn][battler_index][phase - 1] ||= []
-            @recorded_choices[turn][battler_index][phase - 1][RESOLUTION_CHOICE_INDEX] = choice
+            tuple_list = @recorded_choices[turn][battler_index]
+            return if tuple_list.nil? || tuple_list.length < phase
+            tuple_list[phase - 1] ||= []
+            tuple_list[phase - 1][RESOLUTION_CHOICE_INDEX] = choice
         end
 
         def record_switch_choice(battler_index, choice)
             (@recorded_switches[battler_index] ||= []).push(choice)
         end
 
-        # Index 2 holds the move object, which isn't Marshal-safe; replay
-        # restores it from the move index.
+        # For :UseMove, index 2 holds the move object, which isn't Marshal-safe;
+        # replay restores it from the move index. Other choices keep index 2,
+        # which for :UseItem is the item's target. A battler summoned mid-round
+        # has no array for the turn until its first choice is recorded.
         def record_command_choice(battler_index, turn, phase, choice)
-            clone = choice.nil? ? nil : choice.clone.tap { |c| c[2] = nil }
-            @recorded_choices[turn][battler_index][phase - 1] = clone
+            clone = choice&.clone
+            clone[2] = nil if clone && clone[0] == :UseMove
+            (@recorded_choices[turn][battler_index] ||= [])[phase - 1] = clone
         end
     end
 

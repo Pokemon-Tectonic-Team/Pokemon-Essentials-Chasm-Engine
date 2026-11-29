@@ -120,6 +120,12 @@ class BattleDecisionSyncTest < Minitest::Test
         assert_equal [:UseMove, 0, nil, 1], @choices[0][2][1]
     end
 
+    def test_a_resolution_choice_for_a_battler_with_no_record_this_turn_is_dropped
+        @sink.record_resolution_choice(2, 0, 1, 2)
+
+        assert_equal [[[], []]], @choices
+    end
+
     # Index 2 of a :UseItem choice is its target, not a move object, so it is kept.
     def test_an_item_choice_keeps_its_target
         @sink.record_command_choice(0, 0, 1, [:UseItem, :POTION, 1, nil])

@@ -50,6 +50,26 @@ class BattleRecordingFormatTest < Minitest::Test
         assert_equal "Record is not in this version's format.", error.message
     end
 
+    class Replayer
+        include PokeBattle_BattleReplayer
+    end
+
+    def test_a_record_from_another_game_version_is_refused
+        bytes = PokeBattle_BattleRecorder.encode_record({ :version => "#{Settings::GAME_VERSION}-other" })
+        error = Dir.mktmpdir do |dir|
+            Dir.chdir(dir) do
+                FileUtils.mkdir_p("VSRecorder/File1")
+                File.binwrite("VSRecorder/File1/Battle.dat", bytes)
+                $current_save_file_name = "Saves/File1.rxdata"
+                assert_raises(LoadError) { Replayer.new(nil, "Battle") }
+            end
+        ensure
+            $current_save_file_name = nil
+        end
+
+        assert_equal "Record is from a different version (#{Settings::GAME_VERSION}-other), and cannot be opened.", error.message
+    end
+
     def test_a_party_loads_from_a_saved_record
         party = [make_pokemon(:EEVEE, level: 20), make_pokemon(:PIDGEY, level: 18)]
         loaded = PokeBattle_BattleRecorder.load_party(round_trip(PokeBattle_BattleRecorder.party_record(party)))
