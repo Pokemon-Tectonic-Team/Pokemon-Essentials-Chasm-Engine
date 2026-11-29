@@ -53,7 +53,7 @@ class PartySizeTest(unittest.TestCase):
                     cc.compile_rule(data)
 
 
-VALID_RULE_FILE ="[Light Cup]\nDescription = Max level 50\nPartySize = 3,3\n"
+VALID_RULE_FILE = "[Light Cup]\nDescription = Max level 50\nPartySize = 3,3\n"
 
 
 class RulesLoadingTest(unittest.TestCase):
@@ -133,9 +133,8 @@ class ClauseEncodingTest(unittest.TestCase):
 
     def test_unterminated_quote_is_rejected(self):
         for clause in ['Foo,"a,b', 'Foo,"a\\"']:
-            with self.subTest(clause=clause):
-                with self.assertRaises(ValueError):
-                    cc.split_rule_fields(clause)
+            with self.subTest(clause=clause), self.assertRaises(ValueError):
+                cc.split_rule_fields(clause)
 
 
 class EscapeTest(unittest.TestCase):
@@ -145,9 +144,8 @@ class EscapeTest(unittest.TestCase):
 
     def test_unknown_or_dangling_escapes_are_rejected(self):
         for text in ["a\\n", "a\\", "\\x"]:
-            with self.subTest(text=text):
-                with self.assertRaises(ValueError):
-                    cc.unescape_rule_text(text)
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                cc.unescape_rule_text(text)
 
     def test_name_and_description_escapes_are_read(self):
         data = cc.parse_rule_file(os.path.join(REPO_ROOT, "OnlinePresets", "singles.rules"))
