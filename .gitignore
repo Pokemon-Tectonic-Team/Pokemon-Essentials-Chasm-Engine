@@ -33,3 +33,4 @@ Build files/Releases/
 /coverage/
 LocalPresets/
 __pycache__/
+/.venv/
