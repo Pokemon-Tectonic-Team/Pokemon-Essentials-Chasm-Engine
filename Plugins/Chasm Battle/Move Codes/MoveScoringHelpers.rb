@@ -179,14 +179,16 @@ def getLeechEffectScore(user, target, ignoreCheck: false)
             score += NON_ATTACKER_BONUS * 2 unless user&.hasDamagingAttack?
             score += 20 if target.hp >= target.totalhp * 0.95
             score += 40 if target.hp >= target.totalhp / 2 || target.hp <= target.totalhp / 10
-            score += 20 if target.totalhp > (user&.totalhp&.* 1.5)
-            score += 20 if target.totalhp > (user&.totalhp&.* 2)
-            score -= 30 if target.totalhp < (user&.totalhp&./ 2)
+            if user
+                score += 20 if target.totalhp > user.totalhp * 1.5
+                score += 20 if target.totalhp > user.totalhp * 2
+                score -= 30 if target.totalhp < user.totalhp / 2
+            end
             score += 50 if target.hasHealingMove?
             score *= target.getFractionalDamageModifier(aiCheck: true)
             score *= 1.5 if user&.hasActiveAbilityAI?(:ROOTED)
             score *= 1.3 if user&.hasActiveItemAI?(:BIGROOT)
-            score *= 2 if user&.ownersPolicies&.include?(:PRIORITIZEDOTS) && user&.opposes?(target)
+            score *= 2 if user&.ownersPolicies&.include?(:PRIORITIZEDOTS) && user.opposes?(target)
         end
 
         score += STATUS_PUNISHMENT_BONUS if user&.hasStatusPunishMove?
