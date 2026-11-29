@@ -16,7 +16,7 @@ class BattleRandomSource
 	def next(x)
 		case @mode
 		when :live_logging
-			ret = rand(x)
+			ret = rand(x) # rubocop:disable Chasm/RawRandom -- the live roll this source logs
 			@log.push(ret)
 			return ret
 		when :replay
@@ -24,7 +24,7 @@ class BattleRandomSource
 			@cursor += 1
 			return ret
 		when :live_unlogged
-			return rand(x)
+			return rand(x) # rubocop:disable Chasm/RawRandom -- the live roll for an unlogged battle
 		when :network_replay
 			# Advance the cursor before modding, so a run-past-the-end (nil % x, raising
 			# below) still registers as exhausted rather than silently not counting.

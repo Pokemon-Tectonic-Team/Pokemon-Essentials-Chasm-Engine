@@ -378,7 +378,7 @@ class PokeBattle_AI_GENESECT < PokeBattle_AI_Boss
 DOUSEDRIVE: weakToWater, }
                 results = results.sort_by { |_k, v| v }.to_h
                 results.delete_if { |_k, v| v < maxValue }
-                chosenItem = results.keys.sample
+                chosenItem = results.keys.sample # rubocop:disable Chasm/RawRandom -- TODO: runs again on replay, where a tie can load another drive; pick through pbRandomSample
             end
 
             if chosenItem

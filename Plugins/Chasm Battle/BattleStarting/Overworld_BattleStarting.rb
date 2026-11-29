@@ -160,8 +160,8 @@ end
 def battleAutoTest(trainerID, trainerName)
   loop do
     setBattleRule("autotesting")
-    side1Size = rand(3) + 1
-    side2Size = rand(3) + 1
+    side1Size = rand(3) + 1 # rubocop:disable Chasm/RawRandom -- autoTesting only
+    side2Size = rand(3) + 1 # rubocop:disable Chasm/RawRandom -- autoTesting only
     sideSizeRuleDescriptor = "#{side1Size}v#{side2Size}"
     setBattleRule(sideSizeRuleDescriptor)
     $game_variables[LEVEL_CAP_VAR] = 70

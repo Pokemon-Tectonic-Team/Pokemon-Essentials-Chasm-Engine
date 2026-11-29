@@ -71,6 +71,7 @@ module PluginFiles
         "Chasm Battle/Abilities/Ability Event Handlers/Move End/UserAbilitiesEndOfMove.rb",
         "Chasm Battle/Battle/PokeBattle_Battle.rb",
         "Chasm Battle/Battle/BattleDecisionSync.rb",
+        "Chasm Battle/Battle/BattleRandomSource.rb",
         "Chasm Battle/Battle/Battle_StartAndEnd.rb",
         "Chasm Battle/Battle/PokeBattle_Catching.rb",
         "Chasm Battle/Battle/PokeBattle_Weather.rb",

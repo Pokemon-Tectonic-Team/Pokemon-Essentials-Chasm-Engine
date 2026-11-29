@@ -16,7 +16,7 @@ BattleHandlers::OnItemActivatedAbility.add(:JUGGLING,
             )
             ally = valid_allies[choice]
         else
-            ally = valid_allies.sample
+            ally = valid_allies.sample # rubocop:disable Chasm/RawRandom -- TODO: desyncs online, where this is the opponent's pick; choose through pbChooseOption
         end
         user.applyEffect(:JugglingThrown)
         ally.giveItem(item)

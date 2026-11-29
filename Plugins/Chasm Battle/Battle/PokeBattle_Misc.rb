@@ -1,10 +1,10 @@
 class PokeBattle_Battle
-    def pbRandom(x); return rand(x); end
+    def pbRandom(x); return rand(x); end # rubocop:disable Chasm/RawRandom -- the unsynced default, which synced battles override
 
     # Picks one element of array the same way pbRandom rolls dice - live/plain battles just
     # sample normally, but recorded/replayed battles route this through their random source
     # so the pick can be replayed exactly instead of drifting from Array#sample's own RNG.
-    def pbRandomSample(array); return array.sample; end
+    def pbRandomSample(array); return array.sample; end # rubocop:disable Chasm/RawRandom -- the unsynced default, which synced battles override
 
     #=============================================================================
     # Information about the type and size of the battle
