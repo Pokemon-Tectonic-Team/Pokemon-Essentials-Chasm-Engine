@@ -532,6 +532,14 @@ def pbChooseLanguage
     return pbShowCommands(nil, commands)
 end
 
+# Creates the folder unless it exists. Rescuing the error, rather than checking
+# first, can't race another writer. The engine's Ruby has no FileUtils.
+def makeFolder(path)
+    Dir.mkdir(path)
+rescue Errno::EEXIST
+    # Already there.
+end
+
 DIR_SCREENSHOTS = "Screenshots"
 
 def pbScreenCapture(label = nil, show_message = false)

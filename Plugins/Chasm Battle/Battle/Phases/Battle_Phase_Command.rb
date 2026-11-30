@@ -198,9 +198,8 @@ class PokeBattle_Battle
         end
     end
 
-    def pbCommandPhase
-        @scene.pbBeginCommandPhase
-
+    # Clears last phase's choices, other than those of battlers locked into an action.
+    def resetPhaseChoices
         # Reset choices if commands can be shown
         @battlers.each_with_index do |b, i|
             next unless b
@@ -213,6 +212,12 @@ class PokeBattle_Battle
                 @megaEvolution[side][i] = -1 if megaEvo >= 0
             end
         end
+    end
+
+    def pbCommandPhase
+        @scene.pbBeginCommandPhase
+
+        resetPhaseChoices
 
         preSelectionAlerts
 
@@ -232,33 +237,7 @@ class PokeBattle_Battle
 
         return if @decision != 0 # Battle ended, stop choosing actions
 
-        if pbCheckGlobalAbility(:INVESTIGATOR)
-            # Each of the player's pokemon (or NPC allies)
-            eachSameSideBattler do |b|
-                next unless b.hasActiveAbility?(:INVESTIGATOR)
-                possibleInvestigation = []
-                b.eachOpposing do |bOpp|
-                    next if bOpp.fainted?
-                    possibleInvestigation.push(bOpp)
-                end
-                next if possibleInvestigation.empty?
-                investigating = possibleInvestigation.sample
-                pbShowAbilitySplash(b, :INVESTIGATOR)
-                choice = @choices[investigating.index]
-                case choice[0]
-                when :UseMove
-                    moveUsing = choice[2]
-                    if moveUsing.statusMove?
-                        pbDisplay(_INTL("{1} predicts that {2} will use a status move!", b.pbThis, investigating.pbThis(true)))
-                    else
-                        pbDisplay(_INTL("{1} predicts that {2} will use an attack!", b.pbThis, investigating.pbThis(true)))
-                    end
-                when :SwitchOut
-                    pbDisplay(_INTL("{1} predicts that {2} will switch out!", b.pbThis, investigating.pbThis(true)))
-                end
-                pbHideAbilitySplash(b)
-            end
-        end
+        investigatorAlerts
 
         # Turn skipped due to ambush
         if @turnCount == 0 && @foeAmbushing
@@ -288,6 +267,36 @@ class PokeBattle_Battle
         end
     end
 
+    # Each INVESTIGATOR on the player's side reads the choice of a random foe
+    def investigatorAlerts
+        return unless pbCheckGlobalAbility(:INVESTIGATOR)
+        # Each of the player's pokemon (or NPC allies)
+        eachSameSideBattler do |b|
+            next unless b.hasActiveAbility?(:INVESTIGATOR)
+            possibleInvestigation = []
+            b.eachOpposing do |bOpp|
+                next if bOpp.fainted?
+                possibleInvestigation.push(bOpp)
+            end
+            next if possibleInvestigation.empty?
+            investigating = pbRandomSample(possibleInvestigation)
+            pbShowAbilitySplash(b, :INVESTIGATOR)
+            choice = @choices[investigating.index]
+            case choice[0]
+            when :UseMove
+                moveUsing = choice[2]
+                if moveUsing.statusMove?
+                    pbDisplay(_INTL("{1} predicts that {2} will use a status move!", b.pbThis, investigating.pbThis(true)))
+                else
+                    pbDisplay(_INTL("{1} predicts that {2} will use an attack!", b.pbThis, investigating.pbThis(true)))
+                end
+            when :SwitchOut
+                pbDisplay(_INTL("{1} predicts that {2} will switch out!", b.pbThis, investigating.pbThis(true)))
+            end
+            pbHideAbilitySplash(b)
+        end
+    end
+
     def triggerAllChoicesDialogue
         idxBattler = -1
         loop do
@@ -301,17 +310,7 @@ class PokeBattle_Battle
 
     def pbExtraCommandPhase
         @scene.pbBeginCommandPhase
-        # Reset choices if commands can be shown
-        @battlers.each_with_index do |b, i|
-            next unless b
-            pbClearChoice(i) if pbCanShowCommands?(i)
-        end
-        # Reset choices to perform Mega Evolution if it wasn't done somehow
-        (0...2).each do |side|
-            @megaEvolution[side].each_with_index do |megaEvo, i|
-                @megaEvolution[side][i] = -1 if megaEvo >= 0
-            end
-        end
+        resetPhaseChoices
         # Choose actions for the round (AI first, then player)
         pbCommandPhaseLoop(false) # AI chooses their actions
         return if @decision != 0 # Battle ended, stop choosing actions
@@ -321,6 +320,7 @@ class PokeBattle_Battle
     def chooseAutoTesting(idxBattler)
         if @battlers[idxBattler].boss?
             @battleAI.pbChooseMovesBoss(idxBattler)
+            @battleAI.pbEnemyCommandChosen(idxBattler)
         else
             chooseAutoTestingTrainer(idxBattler)
         end
@@ -329,7 +329,7 @@ class PokeBattle_Battle
     def chooseAutoTestingTrainer(idxBattler)
         moveData = nil
         while moveData.nil? || moveData.cut || moveData.zmove
-            moveData = GameData::Move::DATA.values.sample
+            moveData = GameData::Move::DATA.values.sample # rubocop:disable Chasm/RawRandom -- autoTesting only
         end
         moveId = moveData.id
 
@@ -360,7 +360,7 @@ class PokeBattle_Battle
     def getRandomHeldItem
         heldItemData = nil
         while heldItemData.nil? || heldItemData.pocket != 5 || heldItemData.is_mega_stone?
-            heldItemData = GameData::Item::DATA.values.sample
+            heldItemData = GameData::Item::DATA.values.sample # rubocop:disable Chasm/RawRandom -- autoTesting only
         end
         return heldItemData.id
     end
@@ -372,7 +372,7 @@ class PokeBattle_Battle
                 party.each_with_index do |pokemon, i|
                     next unless pokemon&.able?(false, GameData::Ability.getByFlag("UnableByDefault"))
                     next if pbFindBattler(i, partyIndex) # Skip Pokémon in battle
-                    pokemon.species = GameData::Species::DATA.keys.sample
+                    pokemon.species = GameData::Species::DATA.keys.sample # rubocop:disable Chasm/RawRandom -- autoTesting only
                     pokemon.name = nil
                     pokemon.level = 1 + pbRandom(69).ceil
                     pokemon.calc_stats
@@ -384,7 +384,7 @@ class PokeBattle_Battle
         # Change all battlers
         @battlers.each do |b|
             next if b.nil? || b.pokemon.nil? || b.boss?
-            b.pokemon.species = GameData::Species::DATA.keys.sample
+            b.pokemon.species = GameData::Species::DATA.keys.sample # rubocop:disable Chasm/RawRandom -- autoTesting only
             autoTestingBattlerSpeciesChange(b)
         end
 
@@ -466,7 +466,13 @@ class PokeBattle_Battle
                 # Have the AI choose an action
                 # For Cable Club reasons, this happens even on an extra turn if the AI can't move
                 # But it will make sure communication still happens and shouldn't have ill effects
-                @battleAI.pbDefaultChooseEnemyCommand(idxBattler)
+                recorded_choice = @decision_sync.command_choice(idxBattler, @turnCount, @commandPhasesThisRound + 1)
+                if recorded_choice
+                    @choices[idxBattler] = recorded_choice
+                    @battleAI.pbEnemyCommandChosen(idxBattler)
+                else
+                    @battleAI.pbDefaultChooseEnemyCommand(idxBattler)
+                end
 
                 # Go to the next battler
                 next

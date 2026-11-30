@@ -163,7 +163,7 @@ class Pokemon
         @ability = nil
         MultipleForms.call("onSetForm", self, value, oldForm)
         calc_stats
-        $Trainer.pokedex.register(self) if $Trainer
+        $Trainer&.pokedex&.register(self)
     end
 
     # The same as def form=, but yields to a given block in the middle so that a
@@ -271,7 +271,7 @@ class Pokemon
 
     def getStatusImageIndex(miniIcons = false)
         if afraid?
-            statusIndex = GameData::Status::DATA.keys.length / 2 + 1
+            statusIndex = (GameData::Status::DATA.keys.length / 2) + 1
         elsif fainted?
             statusIndex = GameData::Status::DATA.keys.length / 2
         elsif status != :NONE
@@ -294,7 +294,7 @@ class Pokemon
 
     # @return [Boolean] whether the Pokémon is fainted
     def fainted?
-        return !egg? && @hp <= 0 || @afraid
+        return (!egg? && @hp <= 0) || @afraid
     end
 
     # Heals all HP of this Pokémon.
@@ -565,11 +565,11 @@ class Pokemon
         return if value && !GameData::Ability.exists?(value)
         if value.nil?
             recalculateAbilityFromIndex
-            removeInvalidItems
         else
             @ability = GameData::Ability.get(value).id
             removeInvalidItems
         end
+        removeInvalidItems
     end
 
     # Returns whether this Pokémon has a particular ability. If no value
@@ -583,7 +583,7 @@ class Pokemon
             return ability_id == check_ability
         elsif check_ability.is_a?(Array)
             check_ability.each do |abilityToCheck|
-                  return true if ability_id == abilityToCheck
+                return true if ability_id == abilityToCheck
             end
             return false
         else
@@ -611,7 +611,7 @@ class Pokemon
     end
 
     def hasExtraAbilities?
-        return extraAbilities.length > 0
+        return !extraAbilities.empty?
     end
 
     def extraAbilities
@@ -624,7 +624,7 @@ class Pokemon
     end
 
     def hasExtraMoves?
-        return extraMoves.length > 0
+        return !extraMoves.empty?
     end
 
     def extraMoves
@@ -819,7 +819,7 @@ class Pokemon
         items.each do |itemID|
             return itemID if GameData::Item.get(itemID).is_type_setting?
         end
-        return nil
+        return false
     end
 
     def canHaveMultipleItems?
@@ -940,7 +940,7 @@ class Pokemon
             end
         end
         # Remove duplicates (retaining the latest copy of each move)
-        knowable_moves = knowable_moves.concat(signature_moves)
+        knowable_moves.concat(signature_moves)
         knowable_moves = knowable_moves.reverse
         knowable_moves |= []
         knowable_moves = knowable_moves.reverse
@@ -948,7 +948,7 @@ class Pokemon
         @moves.clear
         first_move_index = knowable_moves.length - MAX_MOVES
         first_move_index = 0 if first_move_index < 0
-        for i in first_move_index...knowable_moves.length
+        (first_move_index...knowable_moves.length).each do |i|
             @moves.push(Pokemon::Move.new(knowable_moves[i]))
         end
     end
@@ -1071,10 +1071,10 @@ class Pokemon
     # given ribbons are owned, give the first one.
     # @return [Symbol, nil] ID of the ribbon that was gained
     def upgradeRibbon(*arg)
-        for i in 0...arg.length - 1
+        (0...(arg.length - 1)).each do |i|
             this_ribbon_data = GameData::Ribbon.try_get(i)
             next unless this_ribbon_data
-            for j in 0...@ribbons.length
+            (0...@ribbons.length).each do |j|
                 next if @ribbons[j] != this_ribbon_data.id
                 next_ribbon_data = GameData::Ribbon.try_get(arg[i + 1])
                 next unless next_ribbon_data
@@ -1083,7 +1083,7 @@ class Pokemon
             end
         end
         first_ribbon_data = GameData::Ribbon.try_get(arg[0])
-        last_ribbon_data = GameData::Ribbon.try_get(arg[arg.length - 1])
+        last_ribbon_data = GameData::Ribbon.try_get(arg[-1])
         if first_ribbon_data && last_ribbon_data && !hasRibbon?(last_ribbon_data.id)
             giveRibbon(first_ribbon_data.id)
             return first_ribbon_data.id
@@ -1096,7 +1096,7 @@ class Pokemon
     def takeRibbon(ribbon)
         ribbon_data = GameData::Ribbon.try_get(ribbon)
         return unless ribbon_data
-        for i in 0...@ribbons.length
+        (0...@ribbons.length).each do |i|
             next if @ribbons[i] != ribbon_data.id
             @ribbons[i] = nil
             @ribbons.compact!
@@ -1159,10 +1159,10 @@ class Pokemon
 
     # avoid problematic characters for online communication
     def safe_name
-      if !stringIsUnsafe(name)
-        return name
-      end
-      return speciesName
+        if !stringIsUnsafe(name)
+            return name
+        end
+        return speciesName
     end
 
     # @param value [String] the nickname of this Pokémon
@@ -1170,7 +1170,7 @@ class Pokemon
         if !value || value.empty? || value == speciesName
             value = nil
         else
-            value.gsub!("\%","")
+            value = value.delete("%")
         end
         @name = value
     end
@@ -1315,9 +1315,6 @@ class Pokemon
 
         prevHappiness = @happiness
         @happiness = (@happiness + gain).clamp(0, MAX_HAPPINESS)
-        actualGain = @happiness - prevHappiness
-
-        # echoln("Changing #{name}'s happiness by #{actualGain}") if actualGain != 0
 
         return if $Options.show_trait_unlocks == 1
 
@@ -1372,7 +1369,7 @@ class Pokemon
     # Checks whether this Pokemon can evolve because of using an item on it.
     # @param item_used [Symbol, GameData::Item, nil] the item being used
     # @return [Symbol, nil] the ID of the species to evolve into
-    def check_evolution_on_use_item(item_used,finalCheck = true)
+    def check_evolution_on_use_item(item_used, finalCheck = true)
         return check_evolution_internal do |pkmn, new_species, method, parameter|
             success = GameData::Evolution.get(method).call_use_item(pkmn, parameter, item_used, finalCheck)
             next success ? new_species : nil
@@ -1430,12 +1427,12 @@ class Pokemon
     # @return [Integer] the maximum HP of this Pokémon
     def calcHP(base, level, iv, ev)
         return 1 if base == 1 # For Shedinja
-        return ((base * 2 + iv + (ev / 4)) * level / 100).floor + level + 10
+        return (((base * 2) + iv + (ev / 4)) * level / 100).floor + level + 10
     end
 
     # @return [Integer] the specified stat of this Pokémon (not used for total HP)
     def calcStat(base, level, iv, ev, nat)
-        return ((((base * 2 + iv + (ev / 4)) * level / 100).floor + 5) * nat / 100).floor
+        return (((((base * 2) + iv + (ev / 4)) * level / 100).floor + 5) * nat / 100).floor
     end
 
     # Recalculates this Pokémon's stats.
@@ -1626,7 +1623,7 @@ class Pokemon
     end
 
     def regeneratePersonalID
-        @personalID = rand(2**16) | rand(2**16) << 16
+        @personalID = rand(2**16) | (rand(2**16) << 16) # rubocop:disable Chasm/RawRandom -- on creation, not a battle roll
     end
 
     def poke_ball
@@ -1638,36 +1635,153 @@ class Pokemon
     end
 
     def switchBall
-        currentBallData = GameData::Item.get(@poke_ball)  
+        currentBallData = GameData::Item.get(@poke_ball)
         if currentBallData.no_ball_swap?
-            pbMessage(_INTL("If you switch {1}'s ball, its current {2} will be thrown away.",name,currentBallData.name))
-            return unless pbConfirmMessageSerious(_INTL("Are you okay with throwing away the {1}?",currentBallData.name))
+            pbMessage(_INTL("If you switch {1}'s ball, its current {2} will be thrown away.", name, currentBallData.name))
+            return unless pbConfirmMessageSerious(_INTL("Are you okay with throwing away the {1}?", currentBallData.name))
         end
-        pbMessage(_INTL("Choose the Poké Ball to put {1} into.",name))
+        pbMessage(_INTL("Choose the Poké Ball to put {1} into.", name))
         pbChoosePokeball(1)
         itemID = pbGet(1)
         currentBallName = getItemName(poke_ball)
-        unless itemID == :NONE
-            newBallData = GameData::Item.get(itemID)  
+        if itemID == :NONE
+            pbMessage(_INTL("You decide to keep {1} in its {2}.", name, currentBallName))
+        else
+            newBallData = GameData::Item.get(itemID)
             newBallName = newBallData.name
             if itemID == @poke_ball
-                pbMessage(_INTL("{1} is already inside of a {2}!",name,newBallName))
+                pbMessage(_INTL("{1} is already inside of a {2}!", name, newBallName))
                 return
             elsif newBallData.no_ball_swap?
-                pbMessage(_INTL("A {1} is too special to swap {2} into.",newBallName,name))
+                pbMessage(_INTL("A {1} is too special to swap {2} into.", newBallName, name))
             else
-                pbMessage(_INTL("You remove {1} from the {2}, and throw it away.",name,currentBallName))
+                pbMessage(_INTL("You remove {1} from the {2}, and throw it away.", name, currentBallName))
                 if itemID == :BALLLAUNCHER
-                    pbMessage(_INTL("You bring out the {1}, and launch a ball at {2}!",newBallName,name))
+                    pbMessage(_INTL("You bring out the {1}, and launch a ball at {2}!", newBallName, name))
                 else
-                    pbMessage(_INTL("You bring out a {1}, and put {2} into it!",newBallName,name))
+                    pbMessage(_INTL("You bring out a {1}, and put {2} into it!", newBallName, name))
                     pbDeleteItem(itemID)
                 end
                 pbSEPlay("Battle catch click")
                 @poke_ball = itemID
             end
+        end
+    end
+
+    #=============================================================================
+    # Plain-data records
+    #=============================================================================
+
+    # Recorded raw, nils included: several fields are lazily derived when nil
+    # (gender, shiny, ability), and must derive identically after a load.
+    #
+    # Loaded as recorded: these have no setter, or one that only assigns.
+    PLAIN_RECORD_FIELDS = %i[
+        forced_form time_form_set steps_to_hatch
+        shiny shiny_variant shinyRolls manual_hue_shift manual_shade_shift aestheticsRandomness
+        extraAbilities extraMoves extraTypes itemTypeChosen cool beauty cute smart tough sheen
+        happiness poke_ball markings ev
+        obtain_method obtain_map obtain_text obtain_level hatched_map timeReceived timeEggHatched
+        personalID assignedPosition battlingStreak
+        boss hpMult dmgMult dmgResist bossVersion bossType extraMovesPerTurn
+    ].freeze
+    # Loaded through their setters, which check the value (see #load_record).
+    SETTER_RECORD_FIELDS = %i[form exp gender ability_index ability nature nature_for_stats name first_moves ribbons].freeze
+    # Loaded last and as recorded, over what the setters recalculated. Status
+    # skips its setter, which refuses a Pokémon that can't battle.
+    STATE_RECORD_FIELDS = %i[totalhp attack defense spatk spdef speed hp status statusCount afraid].freeze
+    RECORD_FIELDS = (PLAIN_RECORD_FIELDS + SETTER_RECORD_FIELDS + STATE_RECORD_FIELDS).freeze
+
+    # Personality fields hold GameData objects, so they are recorded by ID.
+    def self.personality_record_fields
+        return {
+            :Trait1  => GameData::Trait,
+            :Trait2  => GameData::Trait,
+            :Trait3  => GameData::Trait,
+            :Like    => GameData::Like,
+            :Dislike => GameData::Dislike,
+        }
+    end
+
+    def self.copy_record_value(value)
+        return value.clone if value.is_a?(Array) || value.is_a?(Hash) || value.is_a?(String)
+        return value
+    end
+
+    # @return [Hash] this Pokémon's full state as plain data (see Pokemon.from_record)
+    def to_record
+        # Pokemon.from_record builds from these; the level follows from the exp.
+        record = { :species => @species, :level => level }
+        RECORD_FIELDS.each do |field|
+            record[field] = Pokemon.copy_record_value(instance_variable_get("@#{field}"))
+        end
+        Pokemon.personality_record_fields.each_key do |field|
+            record[field] = instance_variable_get("@#{field}")&.id
+        end
+        record[:items] = items.clone
+        record[:moves] = @moves.map(&:to_record)
+        record[:owner] = @owner.to_record
+        record[:fused] = @fused&.to_record
+        return record
+    end
+
+    # Builds a Pokémon from a record made by #to_record, or read from Cable Club.
+    # Keys missing from the record keep the defaults of a freshly created
+    # Pokémon, and values the setters refuse (an unknown nature or ribbon, say) are dropped.
+    # @param record [Hash] the record to load
+    # @return [Pokemon] the loaded Pokémon
+    def self.from_record(record)
+        pkmn = Pokemon.new(record[:species], record[:level] || 1, nil, false, false)
+        pkmn.load_record(record)
+        return pkmn
+    end
+
+    def load_record(record)
+        load_record_fields(record, PLAIN_RECORD_FIELDS)
+        Pokemon.personality_record_fields.each do |field, data_class|
+            next unless record.key?(field)
+            instance_variable_set("@#{field}", record[field] && data_class.get(record[field]))
+        end
+        self.form_simple = record[:form] if record.key?(:form)
+        self.exp = record[:exp] if record.key?(:exp)
+        self.gender = record[:gender] if record.key?(:gender)
+        load_ability_record(record)
+        self.nature = record[:nature] if record.key?(:nature)
+        self.nature_for_stats = record[:nature_for_stats] if record.key?(:nature_for_stats)
+        self.name = record[:name] if record.key?(:name)
+        if record.key?(:first_moves)
+            clear_first_moves
+            record[:first_moves].each { |move| add_first_move(move) }
+        end
+        if record.key?(:ribbons)
+            @ribbons = []
+            record[:ribbons].each { |ribbon| giveRibbon(ribbon) }
+        end
+        # After the ability, so its setters' item check (which takes away items
+        # with a message) sees no items: the items load as recorded.
+        setItems(record[:items]) if record.key?(:items)
+        @moves = record[:moves].map { |move| Pokemon::Move.from_record(move) } if record.key?(:moves)
+        self.owner = Pokemon::Owner.from_record(record[:owner]) if record.key?(:owner)
+        @fused = record[:fused] && Pokemon.from_record(record[:fused]) if record.key?(:fused)
+        load_record_fields(record, STATE_RECORD_FIELDS)
+    end
+
+    def load_record_fields(record, fields)
+        fields.each do |field|
+            next unless record.key?(field)
+            instance_variable_set("@#{field}", Pokemon.copy_record_value(record[field]))
+        end
+    end
+
+    # The ability follows from the index unless the record names one, as an
+    # avatar's or a trainer's can.
+    def load_ability_record(record)
+        self.ability_index = record[:ability_index] unless record[:ability_index].nil?
+        return unless record.key?(:ability)
+        if record[:ability].nil?
+            @ability = nil
         else
-            pbMessage(_INTL("You decide to keep {1} in its {2}.",name,currentBallName))
+            self.ability = record[:ability]
         end
     end
 end

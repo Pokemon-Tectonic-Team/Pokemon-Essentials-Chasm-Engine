@@ -12,6 +12,60 @@ import cable_club_v19 as cc
 REPO_ROOT = os.path.join(os.path.dirname(__file__), "..")
 
 
+class CountingRng:
+    """Hands out 0, 1, 2, ... so a test can tell which values were issued."""
+
+    def __init__(self):
+        self.next = 0
+
+    def getrandbits(self, _bits):
+        self.next += 1
+        return self.next - 1
+
+
+class RandomStreamTest(unittest.TestCase):
+    def setUp(self):
+        self.stream = cc.RandomStream(CountingRng())
+
+    def test_a_request_gets_the_values_it_wants(self):
+        self.assertEqual(self.stream.values_for(1, 3), [0, 1, 2])
+
+    def test_the_peers_request_for_the_same_values_gets_none(self):
+        self.stream.values_for(1, 3)
+        self.assertEqual(self.stream.values_for(1, 3), [])
+
+    def test_a_request_for_more_gets_only_the_values_past_those_issued(self):
+        self.stream.values_for(1, 3)
+        self.assertEqual(self.stream.values_for(1, 5), [3, 4])
+
+    def test_a_new_battle_starts_its_count_again(self):
+        self.stream.values_for(1, 3)
+        self.assertEqual(self.stream.values_for(2, 2), [3, 4])
+
+    def test_a_request_from_an_earlier_battle_gets_none(self):
+        self.stream.values_for(1, 1)
+        self.stream.values_for(2, 1)
+        self.assertEqual(self.stream.values_for(1, 5), [])
+
+    def test_a_request_past_the_next_battle_gets_none(self):
+        self.assertEqual(self.stream.values_for(2, 5), [])
+        self.assertEqual(self.stream.values_for(1, 1), [0])
+
+    def test_a_batch_holds_at_most_the_cap(self):
+        values = self.stream.values_for(1, cc.MAX_RANDOM_BATCH + 10)
+        self.assertEqual(len(values), cc.MAX_RANDOM_BATCH)
+
+
+class RecordEscapingTest(unittest.TestCase):
+    def test_commas_backslashes_and_newlines_survive_a_round_trip(self):
+        fields = ["a,b", "c\\d", "plain", "", "ends\\", ",", "two\nlines", "\n", "back\\nslash", "\\\n"]
+        line = ",".join(cc.RecordWriter.escape(f) for f in fields)
+        self.assertEqual(cc.RecordParser(line).raw_all(), fields)
+
+    def test_a_line_is_escaped_as_the_client_escapes_it(self):
+        self.assertEqual(cc.RecordWriter.escape("a,b\\c\nd"), "a\\,b\\\\c\\nd")
+
+
 class RuleFileParsingTest(unittest.TestCase):
     def test_singles_rules_has_no_battle_mode(self):
         data = cc.parse_rule_file(os.path.join(REPO_ROOT, "OnlinePresets", "singles.rules"))
@@ -53,7 +107,7 @@ class PartySizeTest(unittest.TestCase):
                     cc.compile_rule(data)
 
 
-VALID_RULE_FILE ="[Light Cup]\nDescription = Max level 50\nPartySize = 3,3\n"
+VALID_RULE_FILE = "[Light Cup]\nDescription = Max level 50\nPartySize = 3,3\n"
 
 
 class RulesLoadingTest(unittest.TestCase):
@@ -133,9 +187,8 @@ class ClauseEncodingTest(unittest.TestCase):
 
     def test_unterminated_quote_is_rejected(self):
         for clause in ['Foo,"a,b', 'Foo,"a\\"']:
-            with self.subTest(clause=clause):
-                with self.assertRaises(ValueError):
-                    cc.split_rule_fields(clause)
+            with self.subTest(clause=clause), self.assertRaises(ValueError):
+                cc.split_rule_fields(clause)
 
 
 class EscapeTest(unittest.TestCase):
@@ -145,9 +198,8 @@ class EscapeTest(unittest.TestCase):
 
     def test_unknown_or_dangling_escapes_are_rejected(self):
         for text in ["a\\n", "a\\", "\\x"]:
-            with self.subTest(text=text):
-                with self.assertRaises(ValueError):
-                    cc.unescape_rule_text(text)
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                cc.unescape_rule_text(text)
 
     def test_name_and_description_escapes_are_read(self):
         data = cc.parse_rule_file(os.path.join(REPO_ROOT, "OnlinePresets", "singles.rules"))

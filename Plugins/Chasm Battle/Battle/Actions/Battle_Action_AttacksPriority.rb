@@ -177,9 +177,7 @@ class PokeBattle_Battle
                     if @choices[b.index][0] == :UseMove
                         move = @choices[b.index][2]
                         target_index = @choices[b.index][3]
-                        if @client_id == 1
-                            target_index = CableClub.pokemon_target_order(@client_id)[target_index]
-                        end
+                        target_index = CableClub.peer_index(target_index) if @client_id == 1
                         targets = b.pbFindTargets(target_index, move, b)
                         # if we're on the info screen, flag aiCheck to disable active effects like Tremorsense
                         pri = getMovePriority(move, b, targets, infoScreen)

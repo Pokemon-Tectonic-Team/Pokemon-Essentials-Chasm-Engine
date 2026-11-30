@@ -18,7 +18,7 @@ BattleHandlers::EORGainItemAbility.add(:GOURMAND,
         end
         next if itemsCanAdd.empty?
         battle.pbShowAbilitySplash(battler, ability)
-        itemToAdd = itemsCanAdd.sample
+        itemToAdd = battle.pbRandomSample(itemsCanAdd)
         battler.giveItem(itemToAdd)
         battle.pbDisplay(_INTL("{1} was delivered one {2}!", battler.pbThis, getItemName(itemToAdd)))
         battle.pbHideAbilitySplash(battler)
@@ -39,7 +39,7 @@ BattleHandlers::EORGainItemAbility.add(:STRATAGEM,
         end
         next if itemsCanAdd.empty?
         battle.pbShowAbilitySplash(battler, ability)
-        itemToAdd = itemsCanAdd.sample
+        itemToAdd = battle.pbRandomSample(itemsCanAdd)
         battler.giveItem(itemToAdd)
         battle.pbDisplay(_INTL("{1} found a {2} in its shell!", battler.pbThis, getItemName(itemToAdd)))
         battle.pbHideAbilitySplash(battler)

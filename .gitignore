@@ -34,3 +34,5 @@ Build files/Releases/
 LocalPresets/
 __pycache__/
 /.venv/
+
+__pycache__/

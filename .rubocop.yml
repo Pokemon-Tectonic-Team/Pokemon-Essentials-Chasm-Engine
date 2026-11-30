@@ -4,6 +4,7 @@ plugins:
 require:
     - ./.rubocop/cops/inline_tab.rb
     - ./.rubocop/cops/mutable_constant.rb
+    - ./.rubocop/cops/raw_random.rb
 
 AllCops:
     TargetRubyVersion: 3.1
@@ -30,6 +31,43 @@ Chasm/MutableConstant:
     SupportedStyles:
         - literals
         - strict
+
+# Battle randomness must come from the battle's random source, which VS Recorder and Cable Club sync,
+# and the AI's must not
+Chasm/RawRandom:
+    Description: Use the battle's random source in battle code, and Ruby's generator in AI code.
+    Enabled: true
+    Include:
+        - "Plugins/Chasm Battle/**/*.rb"
+        - "Plugins/Chasm Cable Club/**/*.rb"
+    # Stands in for the player's input in debug battles; the player's choices are recorded
+    Exclude:
+        - "Plugins/Chasm Battle/Battle types/PokeBattle_DebugScene.rb"
+    # Matched against the file's full path
+    AIInclude:
+        - "**/Plugins/Chasm Battle/AI/**/*.rb"
+    # AI hooks every move inherits, from PokeBattle_Move (Move_AI.rb, Move_Usage.rb) or a parent
+    # move code (ParentMoveCodes.rb); only the AI calls them
+    AIMethods:
+        - getEffectScore
+        - getTargetAffectingEffectScore
+        - getFaintEffectScore
+        - getDamageBasedEffectScore
+        - getOnHitEffectScore
+        - pbBaseDamageAI
+        - pbNumHitsAI
+        - pbMoveFailedAI?
+        - pbFailsAgainstTargetAI?
+    # Parameters shared battle code takes when the AI calls it
+    AIFlags:
+        - aiCheck
+        - checkingForAI
+    # Boss AI procs that run as battle effects (PokeBattle_AI_Boss#initialize)
+    BattleEffectHooks:
+        - "@beginTurn"
+        - "@beginBattle"
+        - "@beforePhaseChange"
+        - "@onDestroyed"
 
 Layout/IndentationWidth:
     Width: 4
@@ -165,4 +203,8 @@ Lint/AmbiguousRegexpLiteral:
     Enabled: false
 
 Lint/NonLocalExitFromIterator:
+    Enabled: false
+
+# Marshal is the engine's format for saves and compiled data, and the engine's Ruby has no safe equivalent
+Security/MarshalLoad:
     Enabled: false

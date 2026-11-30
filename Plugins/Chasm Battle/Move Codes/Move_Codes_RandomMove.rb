@@ -30,7 +30,7 @@ class PokeBattle_Move_UseRandomUserMoveIfAsleep < PokeBattle_Move
     end
 
     def pbEffectGeneral(user)
-        choice = getSleepTalkMoves(user).sample
+        choice = @battle.pbRandomSample(getSleepTalkMoves(user))
         user.pbUseMoveSimple(user.getMoves[choice].id, user.pbDirectOpposing.index)
     end
 
@@ -75,7 +75,7 @@ class PokeBattle_Move_UseRandomMoveFromUserParty < PokeBattle_Move
     end
 
     def pbEffectGeneral(user)
-        move = getAssistMoves(user).sample
+        move = @battle.pbRandomSample(getAssistMoves(user))
         user.pbUseMoveSimple(move)
     end
 
@@ -119,7 +119,7 @@ class PokeBattle_Move_UseRandomNonSignatureMove < PokeBattle_Move
     end
 
     def pbEffectGeneral(user)
-        choice = @metronomeMoves.sample
+        choice = @battle.pbRandomSample(@metronomeMoves)
         user.pbUseMoveSimple(choice)
     end
 
@@ -162,7 +162,7 @@ class PokeBattle_Move_UseChoiceOf3RandomNonSignatureStatusMoves < PokeBattle_Mov
         validMoves = []
         validMoveNames = []
         until validMoves.length == 3
-            movePossibility = @discoverableMoves.sample
+            movePossibility = @battle.pbRandomSample(@discoverableMoves)
             unless validMoves.include?(movePossibility)
                 validMoves.push(movePossibility)
                 validMoveNames.push(getMoveName(movePossibility))
@@ -218,8 +218,8 @@ class PokeBattle_Move_UseTwoRandomDragonThemedMoves < PokeBattle_Move
     end
 
     def pbEffectGeneral(user)
-        user.pbUseMoveSimple(@invocationMovesSpecial.sample)
-        user.pbUseMoveSimple(@invocationMovesPhysical.sample)
+        user.pbUseMoveSimple(@battle.pbRandomSample(@invocationMovesSpecial))
+        user.pbUseMoveSimple(@battle.pbRandomSample(@invocationMovesPhysical))
     end
 
     def getEffectScore(user, _target)
@@ -280,7 +280,7 @@ class PokeBattle_Move_UseChoiceOf3RandomNonSignatureNonPsychicDamagingMoves < Po
         validMoves = []
         validMoveNames = []
         until validMoves.length == 3
-            movePossibility = @selectableMoves.sample
+            movePossibility = @battle.pbRandomSample(@selectableMoves)
             unless validMoves.include?(movePossibility)
                 validMoves.push(movePossibility)
                 validMoveNames.push(getMoveName(movePossibility))

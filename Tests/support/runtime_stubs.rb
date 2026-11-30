@@ -333,4 +333,9 @@ module System
     def self.platform
         return "Linux"
     end
+
+    # The game's pbGetLanguage reads it, so every new trainer's language is English.
+    def self.user_language
+        return "en_US"
+    end
 end

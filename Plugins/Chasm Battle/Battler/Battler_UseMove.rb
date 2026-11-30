@@ -231,7 +231,12 @@ class PokeBattle_Battler
         return unless move # if move was not chosen somehow
 
         # Make extra move choices
-        @recorded_choice = move.resolutionChoice(self, @replayed_choice)
+        # NOTE: @battle.recorded_choice/@battle.replayed_choice, not bare
+        # @recorded_choice/@replayed_choice - those attrs live on PokeBattle_Battle
+        # (see PokeBattle_Initialize.rb), not on this Battler; reading/writing the
+        # bare ivar here silently no-ops against a battler-local ivar nobody else
+        # reads, which is why resolution-choice moves always re-prompted on replay.
+        @battle.recorded_choice = move.resolutionChoice(self, @battle.replayed_choice)
 
         # Subtract PP
         if !specialUsage && !pbReducePP(move)

@@ -534,10 +534,9 @@ class CableClubScreen
                     case (type = record.sym)
                     when :battle
                         method_for_accepting = :partner_accept_battle
-                        seed = record.int
                         battle_origin = record.int
                         battle_rule = CableClub.parse_battle_rule(record)
-                        @battle_settings = [seed, battle_rule, battle_origin]
+                        @battle_settings = [battle_rule, battle_origin]
                     when :trade
                         method_for_accepting = :partner_accept_trade
                     when :record_mix
@@ -560,11 +559,9 @@ class CableClubScreen
         if battle_rule
             connection.send do |writer|
                 writer.sym(:battle)
-                seed = rand(2**31)
-                writer.int(seed)
                 writer.int(battle_origin)
                 CableClub.write_battle_rule(writer, battle_rule)
-                @battle_settings = [seed, battle_rule, battle_origin]
+                @battle_settings = [battle_rule, battle_origin]
             end
             await_accept_activity(connection, :battle, :battle_check_team_preview)
         else
@@ -574,12 +571,12 @@ class CableClubScreen
 
     def partner_accept_battle(connection)
         accepted = false
-        origin_string = [_INTL("Quick Ruleset"), _INTL("Local Ruleset"), _INTL("Server Ruleset")][@battle_settings[2]]
+        origin_string = [_INTL("Quick Ruleset"), _INTL("Local Ruleset"), _INTL("Server Ruleset")][@battle_settings[1]]
         loop do
-            cmd = pbShowCommands(_INTL("{1} wants to battle!\n{2}: {3}", @partner_name, origin_string, @battle_settings[1][0]), [_INTL("See Details"), _INTL("Yes"), _INTL("No")], 3)
+            cmd = pbShowCommands(_INTL("{1} wants to battle!\n{2}: {3}", @partner_name, origin_string, @battle_settings[0][0]), [_INTL("See Details"), _INTL("Yes"), _INTL("No")], 3)
             case cmd
             when 0
-                pbDisplay(@battle_settings[1][1])
+                pbDisplay(@battle_settings[0][1])
             when 1
                 accepted = true
                 connection.send do |writer|
@@ -604,7 +601,7 @@ class CableClubScreen
         partner_order = nil
         cancel_battle = false
         cancel_partner = false
-        battle_rules = @battle_settings[1][2]
+        battle_rules = @battle_settings[0][2]
         if battle_rules.team_preview?
             partner = NPCTrainer.new(@partner_name, @partner_trainertype)
             @scene.pbTeamPreview(partner, @partner_party, battle_rules.team_preview)
@@ -668,14 +665,14 @@ class CableClubScreen
         partner = NPCTrainer.new(@partner_name, @partner_trainertype)
         partner.win_text =  _INTL(CableClub::ONLINE_WIN_SPEECHES_LIST[@partner_win_text])
         partner.lose_text = _INTL(CableClub::ONLINE_LOSE_SPEECHES_LIST[@partner_lose_text])
-        seed, battle_rules = @battle_settings
+        battle_rules = @battle_settings[0]
         party_player = team_order ? $Trainer.party.values_at(*team_order) : $Trainer.party
         party_partner = partner_order ? @partner_party.values_at(*partner_order) : @partner_party
         # Team preview (if shown) reveals the partner's whole brought roster, not just the subset
         # they end up using - carry that through so the Poké X-Ray's notes can still list the rest
         # as "Not Brought" once the pick cap is reached, instead of forgetting they were ever seen.
         previewed_opponent_party = battle_rules[2].team_preview? ? @partner_party.clone : nil
-        CableClub.do_battle(connection, @client_id, seed, battle_rules[2], party_player, partner, party_partner, previewed_opponent_party: previewed_opponent_party,
+        CableClub.do_battle(connection, @client_id, battle_rules[2], party_player, partner, party_partner, previewed_opponent_party: previewed_opponent_party,
   opponent_standby_party: @partner_party)
         pbOfferSaveFriend
         @battle_settings = nil

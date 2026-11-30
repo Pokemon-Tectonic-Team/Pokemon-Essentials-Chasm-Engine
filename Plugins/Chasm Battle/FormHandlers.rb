@@ -142,7 +142,7 @@ end
 
 MultipleForms.register(:UNOWN,{
   "getFormOnCreation" => proc { |pkmn|
-    next rand(28)
+    next rand(28) # rubocop:disable Chasm/RawRandom -- on creation, not a battle roll
   }
 })
 
@@ -235,7 +235,7 @@ MultipleForms.register(:ARCEUS,{
 
 MultipleForms.register(:BASCULIN,{
   "getFormOnCreation" => proc { |pkmn|
-    next rand(2)
+    next rand(2) # rubocop:disable Chasm/RawRandom -- on creation, not a battle roll
   }
 })
 
@@ -325,7 +325,7 @@ MultipleForms.register(:ZYGARDE,{
 
 MultipleForms.register(:ORICORIO,{
   "getFormOnCreation" => proc { |pkmn|
-    next rand(4)   # 0=red, 1=yellow, 2=pink, 3=purple
+    next rand(4) # rubocop:disable Chasm/RawRandom -- on creation, not a battle roll; 0=red, 1=yellow, 2=pink, 3=purple
   },
 })
 
@@ -346,7 +346,7 @@ MultipleForms.register(:SILVALLY,{
 
 MultipleForms.register(:MINIOR,{
   "getFormOnCreation" => proc { |pkmn|
-    next rand(7)   # Meteor forms are 0-6, Core forms are 7-13
+    next rand(7) # rubocop:disable Chasm/RawRandom -- on creation, not a battle roll; Meteor forms are 0-6, Core forms are 7-13
   },
   "getFormOnLeavingBattle" => proc { |pkmn,battle,usedInBattle,endBattle|
     next pkmn.form-7 if pkmn.form>=7 && endBattle

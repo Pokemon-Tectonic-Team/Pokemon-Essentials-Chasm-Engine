@@ -1,0 +1,224 @@
+require_relative "../../support/test_helper"
+
+# VS Recorder's file format: plain data, Marshal-dumped and deflated, holding parties and trainers
+# as records.
+class BattleRecordingFormatTest < Minitest::Test
+    include RulesHelpers
+
+    # A new Pokédex reads the regional Dexes through $PokemonTemp, which the game loads from a file.
+    PokemonTemp = Struct.new(:regionalDexes)
+
+    def setup
+        create_type(id: :NORMAL)
+        create_ability(id: :RUNAWAY)
+        create_species(id: :EEVEE, abilities: [:RUNAWAY], happiness: 0)
+        create_species(id: :PIDGEY, abilities: [:RUNAWAY], happiness: 0)
+        $PokemonTemp = PokemonTemp.new([])
+    end
+
+    def teardown
+        $PokemonTemp = nil
+    end
+
+    def round_trip(data)
+        PokeBattle_BattleRecorder.decode_record(PokeBattle_BattleRecorder.encode_record(data))
+    end
+
+    # A replay mutates the choice tuples in place, so nils and ragged lengths must survive.
+    def test_plain_data_round_trips
+        data = {
+            :recorded_choices => [[[[:UseMove, 0, nil, 1, nil, :FIRE]], []], []],
+            :recorded_switches => { 1 => [2, 0] },
+            :rules => { "canLose" => true, "size" => "double", "turnstosurvive" => nil },
+            :pp_mult => 1.5,
+        }
+
+        assert_equal data, round_trip(data)
+    end
+
+    def test_a_record_holding_an_object_is_refused
+        bytes = PokeBattle_BattleRecorder.encode_record({ :player_info => Object.new })
+
+        error = assert_raises(LoadError) { PokeBattle_BattleRecorder.decode_record(bytes) }
+        assert_equal "Record holds a Object.", error.message
+    end
+
+    def test_a_file_in_the_old_format_is_refused
+        bytes = Marshal.dump({ :version => "1.0" })
+
+        error = assert_raises(LoadError) { PokeBattle_BattleRecorder.decode_record(bytes) }
+        assert_equal "Record is not in this version's format.", error.message
+    end
+
+    class Replayer
+        include PokeBattle_BattleReplayer
+    end
+
+    def test_a_record_from_another_game_version_is_refused
+        bytes = PokeBattle_BattleRecorder.encode_record({ :version => "#{Settings::GAME_VERSION}-other" })
+        error = Dir.mktmpdir do |dir|
+            Dir.chdir(dir) do
+                FileUtils.mkdir_p("VSRecorder/File1")
+                File.binwrite("VSRecorder/File1/Battle.dat", bytes)
+                $current_save_file_name = "Saves/File1.rxdata"
+                assert_raises(LoadError) { Replayer.new(nil, "Battle") }
+            end
+        ensure
+            $current_save_file_name = nil
+        end
+
+        assert_equal "Record is from a different version (#{Settings::GAME_VERSION}-other), and cannot be opened.", error.message
+    end
+
+    def test_a_party_loads_from_a_saved_record
+        party = [make_pokemon(:EEVEE, level: 20), make_pokemon(:PIDGEY, level: 18)]
+        loaded = PokeBattle_BattleRecorder.load_party(round_trip(PokeBattle_BattleRecorder.party_record(party)))
+
+        assert_equal(party.map(&:to_record), loaded.map(&:to_record))
+    end
+
+    def test_trainers_load_from_a_saved_record
+        trainer = NPCTrainer.new("Blue", :RIVAL)
+        trainer.party = [make_pokemon(:EEVEE, level: 20)]
+        record = round_trip(PokeBattle_BattleRecorder.trainers_record([trainer]))
+
+        assert_equal [trainer.to_record], PokeBattle_BattleRecorder.load_trainers(record).map(&:to_record)
+    end
+
+    def test_the_player_loads_from_a_saved_record
+        player = make_player
+        player.badges[0] = true
+        player.pokedex.set_owned(:PIDGEY)
+        record = round_trip(PokeBattle_BattleRecorder.trainers_record([player]))
+
+        assert_equal [player.to_record], PokeBattle_BattleRecorder.load_trainers(record).map(&:to_record)
+    end
+
+    # A wild battle's foe side has no trainers.
+    def test_a_side_with_no_trainers_records_and_loads_as_nil
+        assert_nil PokeBattle_BattleRecorder.load_trainers(round_trip(PokeBattle_BattleRecorder.trainers_record(nil)))
+    end
+
+    # Stands in for PokeBattle_Battle, whose pbStartBattle would run the battle.
+    class UnstartedBattle
+        def pbStartBattle; end
+    end
+
+    # The recorder's own pbStartBattle, over a battle's starting data, without building a battle.
+    class StartRecorder < UnstartedBattle
+        include PokeBattle_BattleRecorder
+
+        Field = Struct.new(:weather, :weatherDuration)
+
+        # Skips the recorder's initialize, which would build a whole battle.
+        def initialize(player:, opponent:, party1:, party2:, party1starts: [0], party2starts: [0], items: nil) # rubocop:disable Lint/MissingSuper
+            @player = player
+            @opponent = opponent
+            @party1 = party1
+            @party2 = party2
+            @party1starts = party1starts
+            @party2starts = party2starts
+            @items = items
+            @field = Field.new(:None, 0)
+        end
+
+        # What getBattleData stores of the starting data.
+        def saved_start
+            return PokeBattle_BattleRecorder.decode_record(PokeBattle_BattleRecorder.encode_record({
+                :player_info => @player_info,
+                :player_party => @player_party,
+                :player_party_starts => @player_party_starts,
+                :opponent_info => @opponent_info,
+                :opponent_party => @opponent_party,
+                :opponent_party_starts => @opponent_party_starts,
+                :held_items => @held_items,
+            }))
+        end
+    end
+
+    def make_player
+        player = Player.new("Luna", :PLAYER)
+        player.party = [make_pokemon(:EEVEE, level: 15)]
+        player
+    end
+
+    def make_npc(name, party)
+        trainer = NPCTrainer.new(name, :RIVAL)
+        trainer.party = party
+        trainer
+    end
+
+    # The battle's starting data, with trainers and Pokémon as their records.
+    def start_of(player:, opponent:, party1:, party2:, party1starts: [0], party2starts: [0], items: nil)
+        {
+            :player => player.map(&:to_record), :opponent => opponent&.map(&:to_record),
+            :party1 => party1.map(&:to_record), :party2 => party2.map(&:to_record),
+            :party1starts => party1starts, :party2starts => party2starts, :items => items
+        }
+    end
+
+    # Records the battle's start, then saves and reads it back.
+    def saved_start(**battle)
+        recorder = StartRecorder.new(**battle)
+        recorder.pbStartBattle
+        recorder.saved_start
+    end
+
+    # The saved start, loaded as the replayer loads it.
+    def replayed_start(**battle)
+        saved = saved_start(**battle)
+        loader = PokeBattle_BattleRecorder
+        start_of(player: loader.load_trainers(saved[:player_info]), opponent: loader.load_trainers(saved[:opponent_info]),
+                 party1: loader.load_party(saved[:player_party]), party2: loader.load_party(saved[:opponent_party]),
+                 party1starts: saved[:player_party_starts], party2starts: saved[:opponent_party_starts], items: saved[:held_items])
+    end
+
+    def test_a_wild_battle_start_loads_from_a_saved_record
+        player = make_player
+        battle = { player: [player], opponent: nil, party1: player.party, party2: [make_pokemon(:PIDGEY, level: 12)] }
+
+        assert_equal start_of(**battle), replayed_start(**battle)
+    end
+
+    # A partner on the player's side, two foe trainers with their own items, and the party starts
+    # that split each side's party between its trainers.
+    def test_a_trainer_battle_start_loads_from_a_saved_record
+        create_item(id: :POTION)
+        create_item(id: :FULLHEAL)
+        player = make_player
+        partner = make_npc("Partner", [make_pokemon(:PIDGEY, level: 14)])
+        foes = [make_npc("Blue", [make_pokemon(:EEVEE, level: 20), make_pokemon(:PIDGEY, level: 19)]),
+                make_npc("Red", [make_pokemon(:PIDGEY, level: 21, item: :POTION)])]
+        battle = {
+            player: [player, partner], opponent: foes,
+            party1: player.party + partner.party, party2: foes.flat_map(&:party),
+            party1starts: [0, 1], party2starts: [0, 2], items: [%i[POTION POTION], [:FULLHEAL]]
+        }
+
+        assert_equal start_of(**battle), replayed_start(**battle)
+    end
+
+    # Comparing records alone would pass if the record left the boss fields out, so the loaded
+    # avatar's own boss state is checked too.
+    def test_an_avatar_battle_start_keeps_the_boss_fields
+        create_ability(id: :INTIMIDATE)
+        create_move(id: :TACKLE, total_pp: 35)
+        player = make_player
+        avatar = make_pokemon(:EEVEE, level: 30, moves: [:TACKLE])
+        avatar.boss = true
+        avatar.bossVersion = 1
+        avatar.bossType = :NORMAL
+        avatar.hpMult = 4
+        avatar.dmgMult = 0.75
+        avatar.dmgResist = 0.5
+        avatar.extraMovesPerTurn = 1
+        avatar.addExtraAbility(:INTIMIDATE)
+        avatar.addExtraMove(:TACKLE)
+        avatar.calc_stats
+        saved = saved_start(player: [player], opponent: nil, party1: player.party, party2: [avatar])
+        loaded = PokeBattle_BattleRecorder.load_party(saved[:opponent_party]).first
+
+        assert_equal [avatar.to_record, true, avatar.totalhp, [:INTIMIDATE], [:TACKLE]],
+                     [loaded.to_record, loaded.boss?, loaded.totalhp, loaded.extraAbilities, loaded.extraMoves]
+    end
+end

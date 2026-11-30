@@ -1,0 +1,5 @@
+line-length = 120
+
+[lint]
+preview = true
+extend-select = ["PLC2701"]

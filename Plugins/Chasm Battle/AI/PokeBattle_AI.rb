@@ -38,7 +38,14 @@ class PokeBattle_AI
     #=============================================================================
     # Choose an action
     #=============================================================================
+    # The choice is recorded and replay skips making it, so it must not use up the battle's rolls.
+    # What follows from the choice runs on replay too, so its rolls must come from them.
     def pbDefaultChooseEnemyCommand(idxBattler)
+        @battle.pbWithoutSyncedRandom { chooseEnemyCommand(idxBattler) }
+        pbEnemyCommandChosen(idxBattler)
+    end
+
+    def chooseEnemyCommand(idxBattler)
         return if @battle.pbAutoFightMenu(idxBattler) # Battle palace shenanigans
         battler = @battle.battlers[idxBattler]
 
@@ -52,6 +59,13 @@ class PokeBattle_AI
             bestMoveChoices, = pbGetBestTrainerMoveChoices(battler, killInfoArray: killInfoArray)
             pbChooseMovesTrainer(idxBattler, bestMoveChoices)
         end
+    end
+
+    # Applies the side effects of a choice, whether made here, replayed or received
+    def pbEnemyCommandChosen(idxBattler)
+        battler = @battle.battlers[idxBattler]
+        return unless battler.boss? && @battle.choices[idxBattler][0] == :UseMove
+        bossMovesChosen(battler, @battle.choices[idxBattler], battler.bossAI)
     end
 
     def logMoveChoices(user, choices)
@@ -72,7 +86,12 @@ class PokeBattle_AI
         @typeModCache.clear
     end
 
+    # Online, each client predicts its own player's side, so this must not use up the shared rolls.
     def pbPredictChoiceByPlayer(idxBattler)
+        return @battle.pbWithoutSyncedRandom { predictChoiceByPlayer(idxBattler) }
+    end
+
+    def predictChoiceByPlayer(idxBattler)
         user = @battle.battlers[idxBattler]
         bestMoveChoices, = pbGetBestTrainerMoveChoices(user)
         return [:None, 0, nil, -1] if bestMoveChoices.empty?

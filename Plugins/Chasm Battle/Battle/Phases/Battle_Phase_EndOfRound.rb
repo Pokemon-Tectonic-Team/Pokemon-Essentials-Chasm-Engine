@@ -14,7 +14,7 @@ class PokeBattle_Battle
         priority = pbPriority(true)   # in order of fastest -> slowest speeds only
 
         checkBattleStateAchievements(self)
-        
+
         pbEORWeather(priority)
 
         pbEORHealing(priority)
@@ -30,7 +30,7 @@ class PokeBattle_Battle
                     possibleAbilitySwitches.push(abil)
                 end
                 next unless possibleAbilitySwitches.length >= 1
-                newAbility = possibleAbilitySwitches.sample
+                newAbility = pbRandomSample(possibleAbilitySwitches)
                 pbDisplay(_INTL("{1} was overwhelmed with emotion!", b.pbThis))
                 b.replaceAbility(newAbility)
             }
@@ -57,9 +57,7 @@ class PokeBattle_Battle
         end
 
         # Tick down or reset battle effects
-        allEffectHolders do |effectHolder|
-            effectHolder.processEffectsEOR
-        end
+        allEffectHolders(&:processEffectsEOR)
 
         processTriggersEOR(priority)
 
@@ -80,13 +78,11 @@ class PokeBattle_Battle
         pbEORShiftDistantBattlers
 
         # Try to make Trace work, check for end of primordial weather
-        priority.each { |b| b.pbContinualAbilityChecks }
+        priority.each(&:pbContinualAbilityChecks)
 
-        eachBattler do |b|
-            b.modifyTrackersEOR
-        end
+        eachBattler(&:modifyTrackersEOR)
 
-        #Slumbering Shield, Slumbering Sword
+        # Slumbering Shield, Slumbering Sword
         pbCheckSlumbering
 
         # Neutralizing Gas
@@ -114,7 +110,7 @@ class PokeBattle_Battle
 
     def damageFromDOTStatus(battler, status, aiCheck = false)
         if battler.takesIndirectDamage? && !battler.hasActiveAbility?(:PLACIDITY)
-            if status == :LEECHED || status == :POISON || status == :BURN || status == :FROSTBITE
+            if [:LEECHED, :POISON, :BURN, :FROSTBITE].include?(status)
                 fraction = 1.0 / 12.0
             else
                 fraction = 1.0 / 8.0
@@ -150,12 +146,12 @@ class PokeBattle_Battle
             battlersInOrder = []
             pbParty(0).each_with_index do |partyMember, partyIndex|
                 next unless partyMember
-                battlerToStatus = getBattlerFromFieldOrParty(0,partyIndex)
+                battlerToStatus = getBattlerFromFieldOrParty(0, partyIndex)
                 battlersInOrder.push(battlerToStatus)
             end
             pbParty(1).each_with_index do |partyMember, partyIndex|
                 next unless partyMember
-                battlerToStatus = getBattlerFromFieldOrParty(1,partyIndex)
+                battlerToStatus = getBattlerFromFieldOrParty(1, partyIndex)
                 battlersInOrder.push(battlerToStatus)
             end
         else
@@ -178,16 +174,15 @@ class PokeBattle_Battle
             end
 
             # Toxin Tax
-            if damageDealt > 0
-                priority.each do |tax_user|
-                    next unless tax_user.hasActiveAbility?(:TOXINTAX)
-                    next unless tax_user.canHeal?
-                    next if tax_user == b
-                    pbShowAbilitySplash(tax_user, :TOXINTAX)
-                    healingMessage = _INTL("{1} absorbs the damage from the poison.", tax_user.pbThis)
-                    tax_user.pbRecoverHP(damageDealt, true, true, true, healingMessage)
-                    pbHideAbilitySplash(tax_user)
-                end
+            next unless damageDealt > 0
+            priority.each do |tax_user|
+                next unless tax_user.hasActiveAbility?(:TOXINTAX)
+                next unless tax_user.canHeal?
+                next if tax_user == b
+                pbShowAbilitySplash(tax_user, :TOXINTAX)
+                healingMessage = _INTL("{1} absorbs the damage from the poison.", tax_user.pbThis)
+                tax_user.pbRecoverHP(damageDealt, true, true, true, healingMessage)
+                pbHideAbilitySplash(tax_user)
             end
         end
         # Damage from burn
@@ -207,7 +202,7 @@ class PokeBattle_Battle
             next if b.fainted?
             next unless b.leeched?
             enemyCount = 0
-            b.eachOpposing do |opposingBattler|
+            b.eachOpposing do
                 enemyCount += 1
             end
             leechedHP = damageFromDOTStatus(b, :LEECHED)
@@ -224,7 +219,6 @@ class PokeBattle_Battle
 
     def countDownPerishSong(priority)
         # Perish Song
-        fainters = []
         priority.each do |b|
             next if b.fainted?
             next unless b.effectActive?(:PerishSong)
@@ -239,7 +233,7 @@ class PokeBattle_Battle
             next unless b.numbed? && b.getStatusCount(:NUMB) > 0
             b.tryLowerStat(b.highestStat, nil, increment: 1)
         end
-        
+
         # End of Round Effect Abilities
         priority.each do |b|
             next if b.fainted?
@@ -273,15 +267,6 @@ class PokeBattle_Battle
                 raise _INTL("Effect \"#{effectData.name}\" is not a defined effect.") if effectData.nil?
                 next if effectData.valid_value?(value)
                 raise _INTL("Effect \"#{effectData.name}\" is in invalid state: #{value}")
-
-                mainEffectActive = effectData.active_value?(value)
-
-                effectData.each_sub_effect do |sub_effect|
-                    sub_active = effectActive?(sub_effect)
-                    if sub_active != mainEffectActive
-                        raise _INTL("Sub-Effect #{getData(sub_effect).name} of effect #{effectData.name} has mismatched activity status")
-                    end
-                end
             end
         end
     end
@@ -295,7 +280,7 @@ class PokeBattle_Battle
         #       is not generalised to larger side sizes.
         unless singleBattle?
             swaps = [] # Each element is an array of two battler indices to swap
-            for side in 0...2
+            (0...2).each do |side|
                 next if pbSideSize(side) == 1 # Only battlers on sides of size 2+ need to move
                 # Check if any battler on this side is near any battler on the other side
                 anyNear = false

@@ -167,7 +167,7 @@ class PokeBattle_FakeBattler
     attr_accessor :rules
     attr_accessor :ballCount
   
-    def pbRandom(x); return rand(x); end
+    def pbRandom(x); return rand(x); end # rubocop:disable Chasm/RawRandom -- the Safari battle's own generator
   
     #=============================================================================
     # Initialize the battle class
