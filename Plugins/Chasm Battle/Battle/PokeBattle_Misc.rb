@@ -337,9 +337,9 @@ class PokeBattle_Battle
     # Normally only the player's reveals matter, since the AI uses this to react fairly to the
     # human's hidden info and already has full knowledge of its own (NPC) side. Online,
     # both sides are real players, so the opponent's reveals matter too, for the Poké X-Ray's
-    # note-taking display (PartyShowcaseRevealState.rb) - and it's safe to track them, since no
-    # AI decision-making ever runs for the opponent's side online (PokeBattle_CableClub_AI
-    # relays the network connection's actual choices instead of scoring anything).
+    # note-taking display (PartyShowcaseRevealState.rb). Tracking them is safe, since no AI
+    # chooses for the opponent's side online: BattleDecisionSync::NetworkPeerBackend receives
+    # its choices.
     def aiLearnsAbility(battler, ability)
         return unless battler.pbOwnedByPlayer? || is_online?
         return if @knownAbilities[battler.pokemon.personalID].include?(ability)

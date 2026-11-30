@@ -26,8 +26,8 @@ module BattleDecisionSync
         def command_choice(battler_index, turn, phase); end
         def record_command_choice(battler_index, turn, phase, choice); end
 
-        # An option prompt, during a move's use or outside one. Only a network peer needs to intercept
-        # it; other backends run the caller's default.
+        # An option prompt, during a move's use or outside one. Only a network peer
+        # needs to intercept it; other backends run the caller's default.
         def choose_option(_user, _options, _optionNames, _prompt, _replayed_choice, _ai_default_index)
             yield
         end
@@ -36,7 +36,7 @@ module BattleDecisionSync
     # No-op backend for ordinary (non-recorded, non-replayed) battles.
     class LiveBackend < Backend; end
 
-    # VS Recorder record pass - appends into the arrays that get Marshal-dumped to disk.
+    # VS Recorder recording: appends to the arrays saved with the battle.
     class LogSinkBackend < Backend
         def initialize(recorded_choices:, recorded_switches:, recorded_options:)
             super()
@@ -60,8 +60,8 @@ module BattleDecisionSync
             (@recorded_options[battler_index] ||= []).push(choice)
         end
 
-        # For :UseMove, index 2 holds the move object, which isn't Marshal-safe;
-        # replay restores it from the move index. Other choices keep index 2,
+        # For :UseMove, index 2 holds the move object, and recordings are plain
+        # data; replay restores it from the move index. Other choices keep index 2,
         # which for :UseItem is the item's target. A battler summoned mid-round
         # has no array for the turn until its first choice is recorded.
         def record_command_choice(battler_index, turn, phase, choice)
@@ -71,7 +71,7 @@ module BattleDecisionSync
         end
     end
 
-    # VS Recorder replay pass - reads back from the loaded arrays.
+    # VS Recorder replay: reads back from the loaded arrays.
     class LogSourceBackend < Backend
         def initialize(battle:, recorded_choices:, recorded_switches:, recorded_options:)
             super()
@@ -109,20 +109,18 @@ module BattleDecisionSync
         end
     end
 
-    # Cable Club - keeps two live networked peers in lockstep. Both clients run
-    # the same battle simulation, so a decision point is reached identically on
-    # both sides; the only question is which side's is the "real" human choice
-    # (send it) versus which side is waiting on the other's (receive it).
+    # Cable Club: keeps two networked peers in lockstep. Both clients run the same
+    # battle, so both reach each decision; the battler's owner makes it and sends
+    # it, and the other client waits to receive it.
     class NetworkPeerBackend < Backend
         def initialize(battle)
             super()
             @battle = battle
         end
 
-        # Mid-round replacement Pokémon. Player-owned: compute locally (the
-        # generic nil return here falls through to pbSwitchInBetween's own live
-        # computation), then send. Not player-owned: block until the opponent's
-        # client reports its choice, short-circuiting the local computation.
+        # A replacement Pokémon. For our own battler, nil lets pbSwitchInBetween
+        # prompt for the choice, which record_switch_choice then sends. For the
+        # opponent's, waits for their client's choice.
         def switch_choice(battler_index)
             return nil if @battle.pbOwnedByPlayer?(battler_index)
             result = nil
@@ -188,8 +186,8 @@ module BattleDecisionSync
                     writer.int(@battle.choices[our_index][1])
                     move = !@battle.choices[our_index][2].nil?
                     writer.nil_or(:bool, move)
-                    # -1 invokes the RNG, out of order (somehow?!) which causes desync.
-                    # But this is a single battle, so the only possible choice is the foe.
+                    # -1 means no target was picked, for which pbFindTargets takes a
+                    # random foe. In a single battle, name the only foe instead.
                     if @battle.singleBattle? && @battle.choices[our_index][3] == -1
                         @battle.choices[our_index][3] = their_indices[0]
                     end

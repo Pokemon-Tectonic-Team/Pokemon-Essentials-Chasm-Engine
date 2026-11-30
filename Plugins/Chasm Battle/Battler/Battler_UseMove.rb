@@ -231,11 +231,8 @@ class PokeBattle_Battler
         return unless move # if move was not chosen somehow
 
         # Make extra move choices
-        # NOTE: @battle.recorded_choice/@battle.replayed_choice, not bare
-        # @recorded_choice/@replayed_choice - those attrs live on PokeBattle_Battle
-        # (see PokeBattle_Initialize.rb), not on this Battler; reading/writing the
-        # bare ivar here silently no-ops against a battler-local ivar nobody else
-        # reads, which is why resolution-choice moves always re-prompted on replay.
+        # NOTE: Both choices belong to the battle. A bare @recorded_choice or
+        # @replayed_choice here would be the battler's, which nothing else reads.
         @battle.recorded_choice = move.resolutionChoice(self, @battle.replayed_choice)
 
         # Subtract PP
@@ -293,9 +290,8 @@ class PokeBattle_Battler
         end
 
         # Record move as having been used
-        # Enemy trainers now know of this move's existence - online, the opponent's own moves
-        # need recording too, since the same knowledge now drives the Poké X-Ray's notes
-        # (PartyShowcaseRevealState.rb) about them, not just the AI's fairness toward the player.
+        # Enemy trainers now know of this move's existence. Online, the opponent's moves
+        # are recorded too, for the Poké X-Ray's notes (PartyShowcaseRevealState.rb).
         aiSeesMove(move) if (pbOwnedByPlayer? || @battle.is_online?) && !boss?
         aiLearnsAbility(:ILLUSION) if hasActiveAbility?(:ILLUSION) && effectActive?(:Illusion)
         aiLearnsAbility(:INCOGNITO) if hasActiveAbility?(:INCOGNITO) && effectActive?(:Illusion)

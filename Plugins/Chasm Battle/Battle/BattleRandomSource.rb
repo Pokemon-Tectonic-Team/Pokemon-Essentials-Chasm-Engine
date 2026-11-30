@@ -2,7 +2,7 @@
 # - :live_logging   - rolls and logs each roll (VS Recorder recording)
 # - :replay         - returns the logged rolls in order (VS Recorder replay)
 # - :live_unlogged  - rolls without logging
-# - :network_replay - returns raw values from the server, each modded by x here
+# - :network_replay - returns the server's raw values in order, each modulo x
 #                     (Cable Club; the server can't know x in advance)
 class BattleRandomSource
     attr_reader :log

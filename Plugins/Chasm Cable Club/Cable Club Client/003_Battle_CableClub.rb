@@ -15,9 +15,9 @@ class PokeBattle_CableClub < PokeBattle_Battle
 
     attr_reader :connection
     attr_reader :rngCalls
-    # The opponent's full team-preview roster (nil if team preview was off this match), kept
-    # around purely so the Poké X-Ray's note-taking display can still list previewed Pokémon
-    # the opponent never sent out, marking them "Not Brought" once the pick cap is reached.
+    # The opponent's full team-preview roster (nil if team preview was off), so the Poké X-Ray's
+    # notes can list previewed Pokémon the opponent never sent out, marking them "Not Brought"
+    # once the pick cap is reached.
     attr_reader :previewed_opponent_party
 
     def initialize(connection, client_id, scene, player_party, opponent_party, opponent, previewed_opponent_party: nil, opponent_standby_party: nil)
@@ -33,28 +33,23 @@ class PokeBattle_CableClub < PokeBattle_Battle
         # end
         player = $Trainer
         opponent.party = opponent_party
-        # Tribes (TribalBonus.rb) should count against everyone a trainer brought to Cable Club, not
-        # just whoever they picked to fight this particular battle (e.g. Pick 4 formats) - so give both
-        # sides an explicit standby_party (Trainer#standby_party) covering their whole brought roster.
-        # player.party (== $Trainer.party) already is that whole roster, since unlike opponent.party
-        # above it's never reassigned to the battle subset - kept explicit here anyway so both sides
-        # are set up the same way and neither relies on that as an unstated assumption.
+        # Tribes (TribalBonus.rb) count everyone a trainer brought, not just those picked for this
+        # battle (e.g. Pick 4 formats), so each side's standby_party is its whole roster. The player's
+        # party already is, as only opponent.party is set to the picked Pokémon.
         player.standby_party = player.party
         opponent.standby_party = opponent_standby_party || opponent_party
         super(scene, player_party, opponent_party, [player], [opponent])
         @battleAI = PokeBattle_CableClub_AI.new(self)
-        # Server-authoritative RNG: the relay server generates the shared value stream and
-        # broadcasts identical batches to both peers, so neither client can dictate rolls to
-        # the other. See BattleRandomSource's :network_replay mode and pbEnsureRandomAvailable below.
+        # The relay server generates the random values and sends both peers the same ones, so
+        # neither client can dictate rolls to the other.
         @random_source = BattleRandomSource.new(mode: :network_replay, log: [])
         @decision_sync = BattleDecisionSync::NetworkPeerBackend.new(self)
         @random_batch_pending = false
         @rngCalls = 0
         connection.begin_battle
         request_random_batch(RANDOM_BATCH_SIZE)
-        # Diagnostic RNG logging for desync debugging. Always buffered in memory, and only
-        # written to disk if a desync is detected, or on battle end in Debug mode - so
-        # battles that complete normally outside Debug mode don't clutter the Analysis folder.
+        # Diagnostics for desyncs. Buffered in memory, and only written to disk if a desync is
+        # detected, or on battle end in Debug mode.
         @desyncLogLines = []
         @desyncLogLines << "=== Cable Club Desync Log ==="
         @desyncLogLines << "Context: Battle (includes RNG diagnostics)"
@@ -66,7 +61,8 @@ class PokeBattle_CableClub < PokeBattle_Battle
         @desyncLogFilename = nil
     end
 
-    # Override command phase to swap AI and player order
+    # Swaps the base method's order: the player chooses first, then the opponent's choices
+    # are received.
     def pbCommandPhase
         @scene.pbBeginCommandPhase
 
@@ -82,14 +78,12 @@ class PokeBattle_CableClub < PokeBattle_Battle
                 b.eachOpposing { |_bOpp| hasTarget = true }
                 next unless hasTarget
                 pbShowAbilitySplash(b, :INVESTIGATOR)
-                # Cannot predict opponent online - no specific target named (and no RNG spent
-                # picking one), unlike the offline version which samples a target to name.
+                # The opponent can't be predicted online, so this names no target and takes no
+                # roll, unlike the base method, which samples one.
                 pbDisplay(_INTL("{1} cannot get a read on the opposing team!", b.pbThis))
                 pbHideAbilitySplash(b)
             end
         end
-
-        # Choose actions for the round (Player first, then "AI" online oponent)
 
         # Turn skipped due to ambush
         if @turnCount == 0 && @foeAmbushing
@@ -110,7 +104,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
                 b.extraMovesPerTurn = 0
             end
         else
-            # AI chooses their actions
+            # Sends the player's choices and receives the opponent's
             pbCommandPhaseLoop(false)
         end
 
@@ -127,9 +121,8 @@ class PokeBattle_CableClub < PokeBattle_Battle
         pbCommandPhaseLoop(false)
     end
 
-    # PokeBattle_BattleRandomSync hook: record RNG diagnostics for desync debugging,
-    # same content pbRandom used to build inline before @battleRNG was replaced by
-    # the server-fed @random_source.
+    # PokeBattle_BattleRandomSync hook: counts the roll for pbCheckRngCalls and
+    # records diagnostics about it for the desync log.
     def pbLogRandomRoll(result)
         @rngCalls += 1
         # Capture the stack trace, filtering to only battle-relevant frames
@@ -164,9 +157,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
         })
     end
 
-    # Asks for `count` more raw random values, no-op if a request is already
-    # outstanding (a reply refills the buffer for whatever the actual need turns
-    # out to be, so there's no reason to have more than one request in flight).
+    # Asks for `count` more raw random values, unless a request is outstanding.
     # The request names the battle and the total wanted in it, so the server can
     # tell when the peer's request has already covered it.
     def request_random_batch(count)
@@ -188,14 +179,10 @@ class PokeBattle_CableClub < PokeBattle_Battle
         @random_batch_pending = false
     end
 
-    # Every in-battle message that reflects a game decision piggybacks the sender's
-    # current RNG call count right after the message symbol, so the receiver can
-    # detect a silent RNG desync (a missed/extra roll somewhere) the moment the next
-    # message arrives instead of it silently corrupting the rest of the battle -
-    # unlike VS Recorder's per-turn full reseed, the server-fed random stream has no
-    # resync checkpoint (see Phase 3.5 in the plan doc). Not used for :request_random/
-    # :random_batch themselves - those are the RNG stream's own plumbing, not a
-    # peer-to-peer game decision, so there's nothing meaningful to compare there.
+    # Sends a message that both clients reach at the same point of the battle. The
+    # sender's count of random rolls follows its symbol, so the receiver can detect
+    # a missed or extra roll, which would shift every later one: the random stream
+    # never resyncs. Not for :forfeit, which can be sent while the counts differ.
     def pbSendBattleMessage(sym)
         @connection.send do |writer|
             writer.sym(sym)
@@ -204,31 +191,23 @@ class PokeBattle_CableClub < PokeBattle_Battle
         end
     end
 
-    # Reads the piggybacked RNG call count off an incoming message (call right after
-    # matching on its sym, before consuming the rest of the payload) and raises
-    # CableClub::DesyncError immediately on mismatch - already has full graceful-abort
-    # handling via CableClub.do_battle's rescue clause.
+    # Reads the roll count off a message pbSendBattleMessage sent, and raises if it
+    # differs from ours. Call after reading its symbol and before its payload.
     def pbCheckRngCalls(record)
         their_calls = record.int
         return if their_calls == @rngCalls
         raise CableClub::DesyncError, "RNG call count mismatch: local=#{@rngCalls}, remote=#{their_calls}"
     end
 
-    # Spins Graphics/Input/the connection until either `until_condition` (a proc,
-    # checked once per pump iteration) returns true, or - when a block is given -
-    # the block returns truthy for some received message. Handles :forfeit, which
-    # every Cable Club wait point needs to react to regardless of what it's
-    # actually waiting for, and takes in any random values the connection has
-    # received for this battle (it holds :random_batch itself, since a batch can
-    # arrive at any wait point, or before the battle). Anything else not recognized
-    # by the block (or when no block is given at all) raises CableClub::DesyncError,
-    # matching every wait loop's existing behavior.
+    # Runs the game and the connection until `until_condition` returns true (checked
+    # each frame) or the block returns truthy for a received message. Handles
+    # :forfeit, which can arrive at any wait, and takes in the random values the
+    # connection holds for this battle. Other messages go to the block, which raises
+    # CableClub::DesyncError for one it doesn't expect; with no block, any raises.
     #
-    # status_text, when given, shows the animated "status_text..." message window
-    # other wait points already use. Left nil for waits that can be triggered from
-    # arbitrary mid-computation points (the random-buffer wait) - forcing a message
-    # window open there risks stomping on whatever the current animation already
-    # has on screen.
+    # `status_text` shows an animated "status_text..." message window. Leave it nil
+    # for a wait that can come mid-animation, as a roll can, since the window would
+    # replace what is on screen.
     def pbWaitForMessage(status_text: nil, until_condition: nil)
         frame = 0
         if status_text
@@ -281,9 +260,8 @@ class PokeBattle_CableClub < PokeBattle_Battle
         return @desyncLogFilename
     end
 
-    # Persists the desync log to disk after a desync is detected, so it can be
-    # attached to a bug report. The backtrace is appended here rather than shown to the
-    # player via pbPrintException, since that pops up a blocking dialog.
+    # Writes the desync log to disk after a desync, so it can be attached to a bug
+    # report. The backtrace goes in the log, as pbPrintException would block on a dialog.
     def pbDumpDesyncLog(error)
         footer = [
             "=== Desync Detected ===",
@@ -382,7 +360,10 @@ class PokeBattle_CableClub < PokeBattle_Battle
 end
 
 class PokeBattle_CableClub_AI < PokeBattle_AI
-    # The opponent's choices arrive through NetworkPeerBackend#command_choice.
+    # Empty because the opponent's choices arrive through
+    # NetworkPeerBackend#command_choice, at the last of their battlers; it has none for
+    # their others, which reach this first. The player's own battlers reach it too
+    # under AutoPilot or @controlPlayer, and are left with the choice :None.
     def pbDefaultChooseEnemyCommand(index); end
 
     def pbDefaultChooseNewEnemy(_index, _party)
