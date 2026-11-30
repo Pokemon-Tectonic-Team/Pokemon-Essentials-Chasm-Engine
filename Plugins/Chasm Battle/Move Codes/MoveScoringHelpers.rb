@@ -428,7 +428,7 @@ def getMultiStatUpEffectScore(statUpArray, user, target, fakeStepModifier: 0, ev
                     totalIncrease += increase.to_f * ([0, 0.3, 0.3, 0.5, 0.7, 1, 0.5][stepTotal] || 0) # SLOW, speed low value unless in large quantity
                 end
             end
-            # Speed boosts have the opposite value under under Trickster's Domain
+            # Speed boosts have the opposite value under Trickster's Domain
             if user.battle.field.effectActive?(:TrickstersDomain)
                 echoln("\t\t[EFFECT SCORING] Trickster's Domain is active! Inverting the score.")
                 totalIncrease *= -1
