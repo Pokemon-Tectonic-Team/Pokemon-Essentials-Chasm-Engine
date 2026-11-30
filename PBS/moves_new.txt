@@ -8196,6 +8196,20 @@ EffectChance = 30
 Description = The target is dragged viciously through water. This has a 30% chance to waterlog.
 Animation = SPATTERINGRAM
 #-------------------------------
+[LUNATICPULSE]
+Name = Lunatic Pulse
+Type = DARK
+Category = Special
+Power = 80
+Accuracy = 100
+TotalPP = 12
+Target = NearOther
+FunctionCode = TargetHitsSelfAdaptiveIfInMoonglow
+Flags = CanProtect,Pulse
+EffectChance = 100
+Description = The target is struck by a pulse of insane thoughts. During moonglow, the target also hits itself in confusion.
+Animation = DARKPULSE
+#-------------------------------
 [LURK]
 Name = Lurk
 Type = DARK
@@ -8257,20 +8271,6 @@ FunctionCode = FixedDamageHalfTargetHealUserByHalfOfDamageDone
 Flags = CanProtect,Biting
 Description = The user chomps hard, cutting the target's HP by 50%, and the user's HP is restored by 50% of that.
 Animation = SUPERFANG
-#-------------------------------
-[NIGHTCHILL]
-Name = Night Chill
-Type = DARK
-Category = Special
-Power = 80
-Accuracy = 100
-TotalPP = 12
-Target = NearOther
-FunctionCode = FrostbitesTargetIfInMoonglow
-Flags = CanProtect
-EffectChance = 100
-Description = Damages the target's life force directly. During moonglow, the target also becomes frostbitten.
-Animation = DARKVOID
 #-------------------------------
 [NIGHTFELLING]
 Name = Nightfelling

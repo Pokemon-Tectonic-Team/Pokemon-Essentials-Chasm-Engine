@@ -579,7 +579,33 @@ class PokeBattle_Move_RaiseTargetAtkSpAtk3TargetHitsSelfAdaptive < PokeBattle_Mo
     end
 
     def getDetailsForMoveDex(detailsList = [])
-        detailsList << _INTL("Base power is 20 plus the target's level, capped at 70 BP.")
+        detailsList << _INTL("Base power of the self-hit is 20 plus the target's level, capped at 70 BP.")
+    end
+end
+
+#===============================================================================
+# If moonglow is active, the target hits itself with its own Attack or Sp. Atk,
+# whichever is higher. (Lunatic Pulse)
+#===============================================================================
+class PokeBattle_Move_TargetHitsSelfAdaptiveIfInMoonglow < PokeBattle_Move
+    def pbAdditionalEffect(user, target)
+        return if target.damageState.substitute
+        return unless target.battle.moonGlowing?
+        target.pbConfusionDamage(_INTL("{1} hurt itself in lunacy!",target.pbThis), false, selfHitBasePower(target.level))
+    end
+
+    def calculateDamageForHitAI(user, target, types, baseDmg, numTargets, aiContext = nil)
+        damage = calculateDamageForHit(user, target, types, baseDmg, numTargets, true, aiContext)
+        damage *= 1.75 unless targetIsUnaware?(target, aiCheck: true)
+        return damage
+    end
+
+    def shouldHighlight?(_user, _target)
+        return @battle.moonGlowing?
+    end
+
+    def getDetailsForMoveDex(detailsList = [])
+        detailsList << _INTL("Base power of the self-hit is 20 plus the target's level, capped at 70 BP.")
     end
 end
 

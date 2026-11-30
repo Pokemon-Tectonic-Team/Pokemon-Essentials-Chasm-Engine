@@ -4431,6 +4431,20 @@ FunctionCode = Invalid
 Flags = CanSnatch
 Description = The user stimulates its brain by thinking bad thoughts. It raises the user's Sp. Atk by 4 stages.
 #-------------------------------
+[NIGHTCHILL]
+Name = Night Chill
+Type = DARK
+Category = Special
+Power = 80
+Accuracy = 100
+TotalPP = 12
+Target = NearOther
+FunctionCode = Invalid
+Flags = CanProtect
+EffectChance = 100
+Description = Damages the target's life force directly. During moonglow, the target also becomes frostbitten.
+Animation = DARKVOID
+#-------------------------------
 [NIGHTDAZE]
 Name = Night Daze
 Type = DARK
