@@ -147,6 +147,7 @@ class RecordParser
             elsif char == "\\" && !escape
                 escape = true
             else
+                char = "\n" if escape && char == "n"
                 field += char
                 escape = false
             end
@@ -237,8 +238,9 @@ class RecordWriter
         return line
     end
 
+    # A line break is written as \n, since a record ends at the first one.
     def escape(s)
-        return s.gsub(/[\\,]/) { |c| "\\#{c}" }
+        return s.gsub(/[\\,\n]/) { |c| c == "\n" ? "\\n" : "\\#{c}" }
     end
 
     def nil_or(t, o)

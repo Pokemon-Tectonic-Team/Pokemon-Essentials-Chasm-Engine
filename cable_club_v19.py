@@ -348,7 +348,7 @@ class RecordParser:
             elif c == "\\" and not escape:
                 escape = True
             else:
-                field += c
+                field += "\n" if escape and c == "n" else c
                 escape = False
         self.fields.append(field)
         self.fields.reverse()
@@ -394,9 +394,10 @@ class RecordWriter:
         line += "\n"
         st.send_buffer += line.encode("utf8")
 
+    # A line break is written as \n, since a record ends at the first one.
     @staticmethod
     def escape(f):
-        return f.replace("\\", "\\\\").replace(",", "\\,")
+        return f.replace("\\", "\\\\").replace(",", "\\,").replace("\n", "\\n")
 
     def int(self, i):
         self.fields.append(str(i))

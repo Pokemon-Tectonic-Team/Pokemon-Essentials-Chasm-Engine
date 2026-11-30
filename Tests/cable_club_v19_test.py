@@ -56,6 +56,16 @@ class RandomStreamTest(unittest.TestCase):
         self.assertEqual(len(values), cc.MAX_RANDOM_BATCH)
 
 
+class RecordEscapingTest(unittest.TestCase):
+    def test_commas_backslashes_and_newlines_survive_a_round_trip(self):
+        fields = ["a,b", "c\\d", "plain", "", "ends\\", ",", "two\nlines", "\n", "back\\nslash", "\\\n"]
+        line = ",".join(cc.RecordWriter.escape(f) for f in fields)
+        self.assertEqual(cc.RecordParser(line).raw_all(), fields)
+
+    def test_a_line_is_escaped_as_the_client_escapes_it(self):
+        self.assertEqual(cc.RecordWriter.escape("a,b\\c\nd"), "a\\,b\\\\c\\nd")
+
+
 class RuleFileParsingTest(unittest.TestCase):
     def test_singles_rules_has_no_battle_mode(self):
         data = cc.parse_rule_file(os.path.join(REPO_ROOT, "OnlinePresets", "singles.rules"))

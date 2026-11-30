@@ -67,11 +67,11 @@ module CableClub
         end
     end
 
-    def self.pokemon_target_order(client_id)
-        case client_id
-        when 0..1 then [1, 0, 3, 2, 5, 4]
-        else; raise "Unknown client_id: #{client_id}"
-        end
+    # The index the other client has for the battler at this one's index. -1 (no
+    # battler) stays -1.
+    def self.peer_index(index)
+        return index if index < 0
+        return index ^ 1
     end
 
     def self.do_battle(connection, client_id, battle_rules, player_party, partner, partner_party, previewed_opponent_party: nil, opponent_standby_party: nil)

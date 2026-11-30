@@ -198,9 +198,8 @@ class PokeBattle_Battle
         end
     end
 
-    def pbCommandPhase
-        @scene.pbBeginCommandPhase
-
+    # Clears last phase's choices, other than those of battlers locked into an action.
+    def resetPhaseChoices
         # Reset choices if commands can be shown
         @battlers.each_with_index do |b, i|
             next unless b
@@ -213,6 +212,12 @@ class PokeBattle_Battle
                 @megaEvolution[side][i] = -1 if megaEvo >= 0
             end
         end
+    end
+
+    def pbCommandPhase
+        @scene.pbBeginCommandPhase
+
+        resetPhaseChoices
 
         preSelectionAlerts
 
@@ -305,17 +310,7 @@ class PokeBattle_Battle
 
     def pbExtraCommandPhase
         @scene.pbBeginCommandPhase
-        # Reset choices if commands can be shown
-        @battlers.each_with_index do |b, i|
-            next unless b
-            pbClearChoice(i) if pbCanShowCommands?(i)
-        end
-        # Reset choices to perform Mega Evolution if it wasn't done somehow
-        (0...2).each do |side|
-            @megaEvolution[side].each_with_index do |megaEvo, i|
-                @megaEvolution[side][i] = -1 if megaEvo >= 0
-            end
-        end
+        resetPhaseChoices
         # Choose actions for the round (AI first, then player)
         pbCommandPhaseLoop(false) # AI chooses their actions
         return if @decision != 0 # Battle ended, stop choosing actions

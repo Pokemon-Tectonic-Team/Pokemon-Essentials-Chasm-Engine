@@ -170,17 +170,13 @@ module BattleDecisionSync
         # Choices are exchanged in one batch per command phase. Only the call for
         # the last of the opponent's battlers does any networking: it sends all of
         # our battlers' choices, which the player has already picked because
-        # PokeBattle_CableClub#pbCommandPhase runs pbCommandPhaseLoop(true) first.
+        # PokeBattle_CableClub's command phases run pbCommandPhaseLoop(true) first.
         # It then writes the opponent's choices straight into @battle.choices,
         # returning the one for the battler asked about. Earlier calls return nil.
         def command_choice(battler_index, _turn, _phase)
-            their_indices = @battle.pbGetOpposingIndicesInOrder(0).reverse
+            their_indices = @battle.sideIndices(1)
             return nil unless battler_index == their_indices.last
-            # Ascending, so both clients match choices to battlers, including 2v1 after an avatar summon.
-            our_indices = @battle.pbGetOpposingIndicesInOrder(1).sort
-            # TODO: patch this up to be index agnostic.
-            # Would work fine if restricted to single/double battles
-            target_order = CableClub.pokemon_target_order(@battle.client_id)
+            our_indices = @battle.sideIndices(0)
             @battle.pbSendBattleMessage(:battle_data) do |writer|
                 writer.sym(:mechanic)
                 mega = @battle.megaEvolution[0][0]
@@ -197,13 +193,7 @@ module BattleDecisionSync
                     if @battle.singleBattle? && @battle.choices[our_index][3] == -1
                         @battle.choices[our_index][3] = their_indices[0]
                     end
-                    our_target = @battle.choices[our_index][3]
-                    their_target = begin
-                        target_order[our_target]
-                    rescue StandardError
-                        our_target
-                    end
-                    writer.int(their_target)
+                    writer.int(CableClub.peer_index(@battle.choices[our_index][3]))
                 end
             end
             remaining = their_indices.dup

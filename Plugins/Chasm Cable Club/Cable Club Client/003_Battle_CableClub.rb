@@ -9,12 +9,9 @@ end
 class PokeBattle_CableClub < PokeBattle_Battle
     include PokeBattle_BattleRandomSync
 
-    # Sizing for the server-fed random buffer: fire off a refill once headroom drops
-    # to RANDOM_PREFETCH_THRESHOLD, requesting RANDOM_BATCH_SIZE more - generous
-    # enough that pbEnsureRandomAvailable's blocking fallback should essentially
-    # never trigger mid-computation.
+    # How many random values to ask the server for at the start of the battle, and
+    # at least how many whenever a roll finds none buffered.
     RANDOM_BATCH_SIZE = 64
-    RANDOM_PREFETCH_THRESHOLD = 16
 
     attr_reader :connection
     attr_reader :rngCalls
@@ -73,18 +70,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
     def pbCommandPhase
         @scene.pbBeginCommandPhase
 
-        # Reset choices if commands can be shown
-        @battlers.each_with_index do |b, i|
-            next unless b
-            pbClearChoice(i) if pbCanShowCommands?(i)
-        end
-
-        # Reset choices to perform Mega Evolution if it wasn't done somehow
-        (0...2).each do |side|
-            @megaEvolution[side].each_with_index do |megaEvo, i|
-                @megaEvolution[side][i] = -1 if megaEvo >= 0
-            end
-        end
+        resetPhaseChoices
 
         preSelectionAlerts
 
@@ -131,6 +117,14 @@ class PokeBattle_CableClub < PokeBattle_Battle
         return if @decision != 0 # Battle ended, stop choosing actions
 
         triggerAllChoicesDialogue
+    end
+
+    # The player first here too: the foes' loop sends the player's choices.
+    def pbExtraCommandPhase
+        @scene.pbBeginCommandPhase
+        resetPhaseChoices
+        pbCommandPhaseLoop(true)
+        pbCommandPhaseLoop(false)
     end
 
     # PokeBattle_BattleRandomSync hook: record RNG diagnostics for desync debugging,
@@ -340,9 +334,14 @@ class PokeBattle_CableClub < PokeBattle_Battle
     end
 
     def pbCanShowCommands?(idxBattler)
-        last_index = pbGetOpposingIndicesInOrder(0).reverse.last
-        return true if last_index == idxBattler
+        return true if idxBattler == sideIndices(1).last
         return super
+    end
+
+    # The battler indices of a side's slots, ascending: 0, 2, 4 for side 0. Each of
+    # a client's battlers is at the same place in this list on the peer's other side.
+    def sideIndices(side)
+        return Array.new(pbSideSize(side)) { |i| (i * 2) + side }
     end
 
     # avoid unnecessary checks and check in same order
