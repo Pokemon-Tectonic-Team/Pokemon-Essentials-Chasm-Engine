@@ -6,16 +6,17 @@ require_relative "../../support/test_helper"
 class BattleDecisionSyncTest < Minitest::Test
     # What LogSourceBackend reads from its battle to restore a move: the battlers' moves and Struggle.
     ReplayBattle = Struct.new(:battlers, :struggle)
-    ReplayBattler = Struct.new(:moves)
+    ReplayBattler = Struct.new(:getMoves)
 
     def setup
         @choices = [[[], []]]
         @switches = {}
-        @sink = BattleDecisionSync::LogSinkBackend.new(recorded_choices: @choices, recorded_switches: @switches)
+        @options = {}
+        @sink = BattleDecisionSync::LogSinkBackend.new(recorded_choices: @choices, recorded_switches: @switches, recorded_options: @options)
         @battle = ReplayBattle.new([ReplayBattler.new(%i[tackle growl]), ReplayBattler.new(%i[ember])], :struggle)
     end
 
-    def source = BattleDecisionSync::LogSourceBackend.new(battle: @battle, recorded_choices: @choices, recorded_switches: @switches)
+    def source = BattleDecisionSync::LogSourceBackend.new(battle: @battle, recorded_choices: @choices, recorded_switches: @switches, recorded_options: @options)
 
     def test_a_move_choice_replays_with_its_move_restored_from_the_battler
         @sink.record_command_choice(0, 0, 1, [:UseMove, 1, :growl_object, 1, 3])
@@ -104,6 +105,17 @@ class BattleDecisionSyncTest < Minitest::Test
         replay.switch_choice(0)
 
         assert_equal [nil, nil], [replay.switch_choice(0), replay.switch_choice(1)]
+    end
+
+    def test_option_choices_replay_per_battler_in_order_until_used_up
+        @sink.record_option_choice(0, 1)
+        @sink.record_option_choice(2, 0)
+        @sink.record_option_choice(0, 0)
+        replay = source
+
+        replayed = [0, 0, 2, 0, 4].map { |index| replay.option_choice(index) }
+
+        assert_equal [1, 0, 0, nil, nil], replayed
     end
 
     def test_the_base_backend_runs_the_callers_default_option

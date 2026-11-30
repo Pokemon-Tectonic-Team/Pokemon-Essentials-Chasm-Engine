@@ -254,7 +254,12 @@ class PokeBattle_AI
         return stayInRating
     end
 
+    # The choice is recorded and replay skips making it, so it must not use up the battle's rolls.
     def pbDefaultChooseNewEnemy(idxBattler, safeSwitch = false)
+        return @battle.pbWithoutSyncedRandom { chooseNewEnemy(idxBattler, safeSwitch) }
+    end
+
+    def chooseNewEnemy(idxBattler, safeSwitch = false)
         urgency = 0
         list = pbGetPartyWithSwapRatings(idxBattler, safeSwitch, urgency)
         list.delete_if { |val| !@battle.pbCanSwitchLax?(idxBattler, val[0]) }

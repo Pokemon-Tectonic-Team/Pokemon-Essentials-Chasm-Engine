@@ -2,6 +2,7 @@
 # a BattleRandomSource.
 module PokeBattle_BattleRandomSync
     def pbRandom(x)
+        return super if @syncedRandomOff
         return 0 if x == 1 && x.is_a?(Integer) # A certain outcome takes no roll
         pbEnsureRandomAvailable(1)
         ret = @random_source.next(x)
@@ -10,8 +11,17 @@ module PokeBattle_BattleRandomSync
     end
 
     def pbRandomSample(array)
+        return super if @syncedRandomOff
         pbEnsureRandomAvailable(1) if array.length > 1 # Fewer elements take no roll
         return @random_source.sample_from(array)
+    end
+
+    def pbWithoutSyncedRandom
+        wasOff = @syncedRandomOff
+        @syncedRandomOff = true
+        return yield
+    ensure
+        @syncedRandomOff = wasOff
     end
 
     private

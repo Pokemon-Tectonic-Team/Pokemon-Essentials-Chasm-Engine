@@ -5,6 +5,7 @@ module PokeBattle_BattleRecorder
 
     attr_accessor :recorded_choices # Array of the move choices made
     attr_accessor :recorded_switches # Hash of battler index => queue of switches made
+    attr_accessor :recorded_options # Hash of battler index => queue of the options the player picked outside a move's use
     attr_accessor :random # Array of the random numbers used in the battle
     attr_accessor :random_log
 
@@ -69,10 +70,11 @@ module PokeBattle_BattleRecorder
         super(scene, playerParty, foeParty, playerTrainers, foeTrainers)
         @recorded_choices = []
         @recorded_switches = {}
+        @recorded_options = {}
         @random = []
         @random_log = []
         @random_source = BattleRandomSource.new(mode: :live_logging, log: @random)
-        @decision_sync = BattleDecisionSync::LogSinkBackend.new(recorded_choices: @recorded_choices, recorded_switches: @recorded_switches)
+        @decision_sync = BattleDecisionSync::LogSinkBackend.new(recorded_choices: @recorded_choices, recorded_switches: @recorded_switches, recorded_options: @recorded_options)
         @is_recorded = true
         @save_battle = true
         @type = type
@@ -158,6 +160,7 @@ module PokeBattle_BattleRecorder
             :type => @type,
             :recorded_choices => @recorded_choices,
             :recorded_switches => @recorded_switches,
+            :recorded_options => @recorded_options,
             :random => @random,
             :player_info => @player_info,
             :player_party => @player_party,
@@ -242,9 +245,11 @@ module PokeBattle_BattleReplayer
         @level_cap                 = battle[:level_cap]
         @recorded_choices          = battle[:recorded_choices]
         @recorded_switches         = battle[:recorded_switches]
+        @recorded_options          = battle[:recorded_options]
         @random                    = battle[:random]
         @random_source             = BattleRandomSource.new(mode: :replay, log: @random)
-        @decision_sync             = BattleDecisionSync::LogSourceBackend.new(battle: self, recorded_choices: @recorded_choices, recorded_switches: @recorded_switches)
+        @decision_sync             = BattleDecisionSync::LogSourceBackend.new(battle: self, recorded_choices: @recorded_choices, recorded_switches: @recorded_switches,
+                                                                              recorded_options: @recorded_options)
         @save_battle               = false
         @is_replayed               = true
         @is_recorded               = false
@@ -282,11 +287,13 @@ module PokeBattle_BattleReplayer
                 if @choices[-1][1] == -1
                     @choices[-1][2] = @struggle
                 else
-                    @choices[-1][2] = @battlers[currentBattlerIndex].moves[@choices[-1][1]] # Restore move from index
+                    @choices[-1][2] = @battlers[currentBattlerIndex].getMoves[@choices[-1][1]] # Restore move from index
                 end
-            elsif @choices[-1][0] == :None && !@battlers[currentBattlerIndex].fainted? # If no action was taken and the battler is able (run/forfeit)
-                pbRun(currentBattlerIndex)
             end
+        end
+        investigatorAlerts # Rolls after the foes' choices and before the player's, which include running
+        @choices.each_with_index do |c, i|
+            pbRun(i) if c[0] == :None && !@battlers[i].fainted? # If no action was taken and the battler is able (run/forfeit)
         end
     end
 
@@ -305,7 +312,7 @@ module PokeBattle_BattleReplayer
                 if @choices[-1][1] == -1
                     @choices[-1][2] = @struggle
                 else
-                    @choices[-1][2] = @battlers[currentBattlerIndex].moves[@choices[-1][1]] # Restore move from index
+                    @choices[-1][2] = @battlers[currentBattlerIndex].getMoves[@choices[-1][1]] # Restore move from index
                 end
             end
         end

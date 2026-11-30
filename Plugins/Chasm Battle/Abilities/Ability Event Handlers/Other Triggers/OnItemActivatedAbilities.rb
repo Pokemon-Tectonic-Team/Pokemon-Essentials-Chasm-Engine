@@ -7,17 +7,8 @@ BattleHandlers::OnItemActivatedAbility.add(:JUGGLING,
         user.eachAlly { |b| valid_allies << b if b.canAddItem?(item) }
         next if valid_allies.empty?
         battle.pbShowAbilitySplash(user, ability)
-        if valid_allies.length == 1
-            ally = valid_allies[0]
-        elsif user.pbOwnedByPlayer?
-            choice = battle.scene.pbChooseWithThinkingLoop(
-                _INTL("Pass {1} to which ally?", getItemName(item)),
-                valid_allies.map { |b| b.pbThis }
-            )
-            ally = valid_allies[choice]
-        else
-            ally = valid_allies.sample # rubocop:disable Chasm/RawRandom -- TODO: desyncs online, where this is the opponent's pick; choose through pbChooseOption
-        end
+        ally = battle.pbChooseTriggeredOption(user, valid_allies, valid_allies.map { |b| b.pbThis },
+                                              _INTL("Pass {1} to which ally?", getItemName(item)))
         user.applyEffect(:JugglingThrown)
         ally.giveItem(item)
         battle.pbDisplay(_INTL("{1} juggled its {2} to {3}!", user.pbThis, getItemName(item), ally.pbThis(true)))

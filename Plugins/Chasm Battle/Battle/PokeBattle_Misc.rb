@@ -6,6 +6,28 @@ class PokeBattle_Battle
     # so the pick can be replayed exactly instead of drifting from Array#sample's own RNG.
     def pbRandomSample(array); return array.sample; end # rubocop:disable Chasm/RawRandom -- the unsynced default, which synced battles override
 
+    # Runs the block with pbRandom and pbRandomSample off the battle's random source, for work
+    # that runs only while recording, or on only one Cable Club client. An ordinary battle has
+    # no source.
+    def pbWithoutSyncedRandom
+        return yield
+    end
+
+    # Has the battler's owner pick one of the options outside a move's use, as an ability may:
+    # the player through a prompt, the AI at random.
+    def pbChooseTriggeredOption(battler, options, optionNames, prompt)
+        return options[0] if options.length <= 1
+        return @decision_sync.choose_option(battler, options, optionNames, prompt, nil, 0) do
+            next pbRandomSample(options) if @autoTesting || !battler.pbOwnedByPlayer?
+            chosenIndex = @decision_sync.option_choice(battler.index)
+            if chosenIndex.nil?
+                chosenIndex = @scene.pbChooseWithThinkingLoop(prompt, optionNames)
+                @decision_sync.record_option_choice(battler.index, chosenIndex)
+            end
+            next options[chosenIndex]
+        end
+    end
+
     #=============================================================================
     # Information about the type and size of the battle
     #=============================================================================
