@@ -1,4 +1,4 @@
-DOWNSIDE_ABILITIES = %i[SLOWSTART PRIMEVALSLOWSTART DEFEATIST TRUANT AUTUMNAL APATHETIC PERFECTIONIST]
+DOWNSIDE_ABILITIES = %i[SLOWSTART PRIMEVALSLOWSTART DEFEATIST TRUANT AUTUMNAL APATHETIC PERFECTIONIST].freeze
 
 ALL_STATUS_SCORE_BONUS = 0
 STATUS_UPSIDE_MALUS = 60
@@ -84,14 +84,14 @@ def getPoisonEffectScore(user, target, ignoreCheck: false)
             score += 20 if target.hp >= target.totalhp * 0.95
             score += 40 if target.hp >= target.totalhp / 2 || target.hp <= target.totalhp / 10
             score += 30 if target.trapped?
-			score += 60 if target.hasHealingMove?
+            score += 60 if target.hasHealingMove?
             score += NON_ATTACKER_BONUS unless user&.hasDamagingAttack?
             if user
                 score *= target.getFractionalDamageModifier(aiCheck: true)
                 score *= 2 if user.ownersPolicies.include?(:PRIORITIZEDOTS) && user.opposes?(target)
             end
         end
-        score += STATUS_PUNISHMENT_BONUS if user && (user.hasStatusPunishMove? || user.pbHasMoveFunction?("DoubleDamageAgainstPoisoned","TripleDamageAgainstPoisoned")) # Venoshock/Vipershock
+        score += STATUS_PUNISHMENT_BONUS if user && (user.hasStatusPunishMove? || user.pbHasMoveFunction?("DoubleDamageAgainstPoisoned", "TripleDamageAgainstPoisoned")) # Venoshock/Vipershock
         score -= getNaturalCureScore(user, target, score) if target.hasActiveAbilityAI?(:NATURALCURE)
     else
         return 0
@@ -118,7 +118,7 @@ def getBurnEffectScore(user, target, ignoreCheck: false)
             score += 30
             score += 30 unless target.hasSpecialAttack?
         end
-        
+
         score += STATUS_PUNISHMENT_BONUS if user && (user.hasStatusPunishMove? || user.pbHasMoveFunction?("DoubleDamageAgainstBurned")) # Flare Up
         score -= getNaturalCureScore(user, target, score) if target.hasActiveAbilityAI?(:NATURALCURE)
     else
@@ -176,17 +176,19 @@ def getLeechEffectScore(user, target, ignoreCheck: false)
         score = -10
         if target.takesIndirectDamage?
             score += 60
-            score += NON_ATTACKER_BONUS * 2 unless user&.hasDamagingAttack?			
+            score += NON_ATTACKER_BONUS * 2 unless user&.hasDamagingAttack?
             score += 20 if target.hp >= target.totalhp * 0.95
             score += 40 if target.hp >= target.totalhp / 2 || target.hp <= target.totalhp / 10
-            score += 20 if target.totalhp > user&.totalhp * 1.5			
-            score += 20 if target.totalhp > user&.totalhp * 2
-            score -= 30 if target.totalhp < user&.totalhp / 2
-			score += 50 if target.hasHealingMove?
+            if user
+                score += 20 if target.totalhp > user.totalhp * 1.5
+                score += 20 if target.totalhp > user.totalhp * 2
+                score -= 30 if target.totalhp < user.totalhp / 2
+            end
+            score += 50 if target.hasHealingMove?
             score *= target.getFractionalDamageModifier(aiCheck: true)
             score *= 1.5 if user&.hasActiveAbilityAI?(:ROOTED)
             score *= 1.3 if user&.hasActiveItemAI?(:BIGROOT)
-            score *= 2 if user&.ownersPolicies.include?(:PRIORITIZEDOTS) && user&.opposes?(target)
+            score *= 2 if user&.ownersPolicies&.include?(:PRIORITIZEDOTS) && user.opposes?(target)
         end
 
         score += STATUS_PUNISHMENT_BONUS if user&.hasStatusPunishMove?
@@ -202,10 +204,11 @@ def getSleepEffectScore(user, target, _policies = [])
     return 0 if target.hasActiveAbilityAI?(:OXYGENATION) && target.battle.sunny?
     score = 150
     score -= 100 if target.hasSleepAttack?
-    score += STATUS_PUNISHMENT_BONUS if user && (user.hasStatusPunishMove? || user.pbHasMoveFunction?("HealUserByHalfOfDamageDoneDoubleDamageIfTargetAsleep","50DamageIfTargetAsleep")) # Dream Absorb/Possession
+    # Dream Absorb/Possession
+    score += STATUS_PUNISHMENT_BONUS if user && (user.hasStatusPunishMove? || user.pbHasMoveFunction?("HealUserByHalfOfDamageDoneDoubleDamageIfTargetAsleep", "50DamageIfTargetAsleep"))
     score -= 60 if target.hasActiveAbilityAI?(%i[LOUDSLEEPER SNOOZEFEST])
     if target.hasActiveAbilityAI?(:DREAMWEAVER)
-        score -= getMultiStatUpEffectScore([:SPECIAL_ATTACK, 2],target,target)
+        score -= getMultiStatUpEffectScore([:SPECIAL_ATTACK, 2], target, target)
     end
     score -= getNaturalCureScore(user, target, score) if target.hasActiveAbilityAI?(:NATURALCURE)
     return score
@@ -216,7 +219,7 @@ def getFlinchingEffectScore(baseScore, user, target, move)
     return 0 if target.hasActiveAbilityAI?(GameData::Ability.getByFlag("FlinchImmunity"))
     return 0 if target.substituted? && !move.ignoresSubstitute?(user)
     return 0 if target.effectActive?(:FlinchImmunity)
-    return 0 if target.battle.pbCheckSameSideAbility(:EFFLORESCENT,target.index)
+    return 0 if target.battle.pbCheckSameSideAbility(:EFFLORESCENT, target.index)
     return 0 if target.hasActiveItemAI?(:COURAGEBADGE)
 
     score = baseScore
@@ -268,15 +271,16 @@ end
 
 def statusSpikesWeightOnSide(side, excludeEffects = [])
     hazardWeight = 0
-    hazardWeight += [0,50,150][side.countEffect(:PoisonSpikes)] unless excludeEffects.include?(:PoisonSpikes)
-    hazardWeight += [0,50,150][side.countEffect(:FlameSpikes)] unless excludeEffects.include?(:FlameSpikes)
-    hazardWeight += [0,50,150][side.countEffect(:FrostSpikes)] unless excludeEffects.include?(:FrostSpikes)
+    hazardWeight += [0, 50, 150][side.countEffect(:PoisonSpikes)] unless excludeEffects.include?(:PoisonSpikes)
+    hazardWeight += [0, 50, 150][side.countEffect(:FlameSpikes)] unless excludeEffects.include?(:FlameSpikes)
+    hazardWeight += [0, 50, 150][side.countEffect(:FrostSpikes)] unless excludeEffects.include?(:FrostSpikes)
     return hazardWeight
 end
 
-def hazardWeightOnSide(side, excludeEffects = []) # does not check for reserves, moves using this must do so
+# does not check for reserves, moves using this must do so
+def hazardWeightOnSide(side, excludeEffects = [])
     hazardWeight = 0
-    hazardWeight += [0,80,110,140][side.countEffect(:Spikes)] unless excludeEffects.include?(:Spikes)
+    hazardWeight += [0, 80, 110, 140][side.countEffect(:Spikes)] unless excludeEffects.include?(:Spikes)
     hazardWeight += 95 if side.effectActive?(:StealthRock) && !excludeEffects.include?(:StealthRock)
     hazardWeight += 95 if side.effectActive?(:FeatherWard) && !excludeEffects.include?(:FeatherWard)
     if side.effectActive?(:LiveWire) && !excludeEffects.include?(:LiveWire)
@@ -294,7 +298,7 @@ end
 def getSwitchOutEffectScore(switcher, scoreStatSteps = true)
     return 0 unless switcher.battle.pbCanChooseNonActive?(switcher.index)
     return 0 if switcher.trapped?
-    score = 5 + switcher.alliesInReserveCount * 5
+    score = 5 + (switcher.alliesInReserveCount * 5)
     score *= 1.5 if switcher.ownersPolicies.include?(:PRIORITIZEUTURN)
     score -= hazardWeightOnSide(switcher.pbOwnSide)
     score -= statStepsValueScore(switcher) if scoreStatSteps
@@ -305,8 +309,8 @@ def getForceOutEffectScore(_user, target, random = true)
     return 0 if !target.battle.pbCanChooseNonActive?(target.index)
     return 0 if target.effectActive?(:Ingrain)
     score = random ? 10 : -15
-    score += 0.5 * hazardWeightOnSide(target.pbOwnSide,[:StickyWeb])
-    score += statStepsValueScore(target)	
+    score += 0.5 * hazardWeightOnSide(target.pbOwnSide, [:StickyWeb])
+    score += statStepsValueScore(target)
     return score
 end
 
@@ -326,7 +330,7 @@ def statStepsValueScore(battler)
     return score
 end
 
-def getExchangeItemEffectScore(user, target)
+def getExchangeItemEffectScore(user, _target)
     if user.hasActiveItemAI?(%i[FLAMEORB FROSTORB POISONORB STICKYBARB IRONBALL LAGGINGTAIL])
         return 150
     elsif user.hasActiveItemAI?(GameData::Item.getByFlag("ChoiceLocking"))
@@ -336,25 +340,25 @@ def getExchangeItemEffectScore(user, target)
 end
 
 def getMultiStatUpEffectScore(statUpArray, user, target, fakeStepModifier: 0, evaluateThreat: true)
-    echoln("\t\t[EFFECT SCORING] Scoring the effect of raising stats #{statUpArray.to_s} on target #{target.pbThis(true)}")
-    
+    echoln("\t\t[EFFECT SCORING] Scoring the effect of raising stats #{statUpArray} on target #{target.pbThis(true)}")
+
     if user.battle.field.effectActive?(:GreyMist)
         echoln("\t\t[EFFECT SCORING] Grey Mist is active, scoring 0.")
         return 0
     end
-	
-	if user.effects[:PerishSong] > 0
-		echoln("\t\t[EFFECT SCORING] #{user.pbThis} (#{user.index}) has heard the perish song, scoring 0")
-		return 0
-	end
-	
+
+    if user.effects[:PerishSong] > 0
+        echoln("\t\t[EFFECT SCORING] #{user.pbThis} (#{user.index}) has heard the perish song, scoring 0")
+        return 0
+    end
+
     score = 0
 
-    for i in 0...statUpArray.length / 2
+    (0...(statUpArray.length / 2)).each do |i|
         statSymbol = statUpArray[i * 2]
-        statIncreaseAmount = statUpArray[i * 2 + 1]
+        statIncreaseAmount = statUpArray[(i * 2) + 1]
 
-        statIncreaseAmount = [PokeBattle_Battler::STAT_STEP_BOUND,statIncreaseAmount * 2].min if target.hasActiveAbilityAI?(:SIMPLE)
+        statIncreaseAmount = [PokeBattle_Battler::STAT_STEP_BOUND, statIncreaseAmount * 2].min if target.hasActiveAbilityAI?(:SIMPLE)
 
         # Give no extra points for stats you can't use
         if statSymbol == :ATTACK && !target.hasPhysicalAttack?
@@ -365,13 +369,11 @@ def getMultiStatUpEffectScore(statUpArray, user, target, fakeStepModifier: 0, ev
             echoln("\t\t[EFFECT SCORING] Ignoring Sp. Atk changes, target has no special attacks")
             next
         end
-        if statSymbol == :ACCURACY
-            unless target.hasActiveAbilityAI?(:HUSTLE) || target.hasActiveAbilityAI?(:FREESTYLE) || target.hasInaccurateMove?
+        if (statSymbol == :ACCURACY) && !(target.hasActiveAbilityAI?(:HUSTLE) || target.hasActiveAbilityAI?(:FREESTYLE) || target.hasInaccurateMove?)
             echoln("\t\t[EFFECT SCORING] Ignoring Accuracy changes, target is already accurate")
             next
-            end
         end
-        
+
         # Increase the score more for boosting attacking stats
         if %i[ATTACK SPECIAL_ATTACK].include?(statSymbol)
             increase = 30
@@ -384,11 +386,11 @@ def getMultiStatUpEffectScore(statUpArray, user, target, fakeStepModifier: 0, ev
         else # Currently only Accuracy
             increase = 16
         end
-		
-		# Increase the score more if getting offense and defense from same stat
-		increase += 12 if statSymbol == :DEFENSE && target.pbHasMoveFunction?("AttacksWithDefense") # Body Press
-		increase += 12 if statSymbol == :SPECIAL_DEFENSE && target.pbHasMoveFunction?("AttacksWithSpDef") # Aura Trick
-		increase = 30 if %i[DEFENSE SPECIAL_DEFENSE].include?(statSymbol) && increase > 30 # Restrain the ai if it has defense move and took a hit
+
+        # Increase the score more if getting offense and defense from same stat
+        increase += 12 if statSymbol == :DEFENSE && target.pbHasMoveFunction?("AttacksWithDefense") # Body Press
+        increase += 12 if statSymbol == :SPECIAL_DEFENSE && target.pbHasMoveFunction?("AttacksWithSpDef") # Aura Trick
+        increase = 30 if %i[DEFENSE SPECIAL_DEFENSE].include?(statSymbol) && increase > 30 # Restrain the ai if it has defense move and took a hit
 
         # Different stat steps have different values
         stepTotal = target.steps[statSymbol] + fakeStepModifier
@@ -400,7 +402,7 @@ def getMultiStatUpEffectScore(statUpArray, user, target, fakeStepModifier: 0, ev
                 stepTotal += 1
                 stepTotal = 9 if stepTotal > 9
                 statIncreaseAmount -= 1
-                totalIncrease += increase.to_f * ([0,1,1,0.9,0.9,0.8,0.8,0.7,0.6,0.5][stepTotal] || 0)
+                totalIncrease += increase.to_f * ([0, 1, 1, 0.9, 0.9, 0.8, 0.8, 0.7, 0.6, 0.5][stepTotal] || 0)
             end
         end
         if %i[DEFENSE SPECIAL_DEFENSE].include?(statSymbol)
@@ -408,7 +410,7 @@ def getMultiStatUpEffectScore(statUpArray, user, target, fakeStepModifier: 0, ev
                 stepTotal += 1
                 stepTotal = 7 if stepTotal > 7
                 statIncreaseAmount -= 1
-                totalIncrease += increase.to_f * ([0,1,1,0.9,0.9,0.6,0.4,0.3][stepTotal] || 0)
+                totalIncrease += increase.to_f * ([0, 1, 1, 0.9, 0.9, 0.6, 0.4, 0.3][stepTotal] || 0)
             end
         end
         if statSymbol == :SPEED
@@ -419,12 +421,17 @@ def getMultiStatUpEffectScore(statUpArray, user, target, fakeStepModifier: 0, ev
                 stepTotal = 6 if stepTotal > 6
                 statIncreaseAmount -= 1
                 if sTier == 2
-                    totalIncrease += increase.to_f * ([0,1.1,0.9,0.5,0.4,0.1,0.1][stepTotal] || 0) # FAST, first 2 enable outspeeding all, rest unnneeded
+                    totalIncrease += increase.to_f * ([0, 1.1, 0.9, 0.5, 0.4, 0.1, 0.1][stepTotal] || 0) # FAST, first 2 enable outspeeding all, rest unnneeded
                 elsif sTier == 1
-                    totalIncrease += increase.to_f * ([0,1,1.1,1,1,0.5,0.2][stepTotal] || 0) # AVERAGE, first 2 are good, next 4 enable outspeeding all
+                    totalIncrease += increase.to_f * ([0, 1, 1.1, 1, 1, 0.5, 0.2][stepTotal] || 0) # AVERAGE, first 2 are good, next 4 enable outspeeding all
                 else
-                    totalIncrease += increase.to_f * ([0,0.3,0.3,0.5,0.7,1,0.5][stepTotal] || 0) # SLOW, speed low value unless in large quantity
+                    totalIncrease += increase.to_f * ([0, 0.3, 0.3, 0.5, 0.7, 1, 0.5][stepTotal] || 0) # SLOW, speed low value unless in large quantity
                 end
+            end
+            # Speed boosts have the opposite value under Trickster's Domain
+            if user.battle.field.effectActive?(:TrickstersDomain)
+                echoln("\t\t[EFFECT SCORING] Trickster's Domain is active! Inverting the score.")
+                totalIncrease *= -1
             end
         end
         if statSymbol == :ACCURACY # This should probably have a complicated system behind it, but time is a finite resource
@@ -435,45 +442,45 @@ def getMultiStatUpEffectScore(statUpArray, user, target, fakeStepModifier: 0, ev
                 stepTotal = 5 if stepTotal > 5
                 statIncreaseAmount -= 1
                 if target.hasLowAccuracyMove?
-                    totalIncrease += increase.to_f * [1,1,1,1,1,0][stepTotal] # This assumes no moves below 50% accuracy exist           
+                    totalIncrease += increase.to_f * [1, 1, 1, 1, 1, 0][stepTotal] # This assumes no moves below 50% accuracy exist
                 elsif target.hasMediumAccuracyMove?
-                    totalIncrease += increase.to_f * [1,1,1,0,0,0][stepTotal]                  
+                    totalIncrease += increase.to_f * [1, 1, 1, 0, 0, 0][stepTotal]
                 elsif target.hasInaccurateMove?
-                    totalIncrease += increase.to_f * [1,1,0,0,0,0][stepTotal]                   
+                    totalIncrease += increase.to_f * [1, 1, 0, 0, 0, 0][stepTotal]
                 elsif target.hasActiveAbilityAI?(:HUSTLE) || target.hasActiveAbilityAI?(:FREESTYLE)
-                    totalIncrease += increase.to_f * [1,0,0,0,0,0][stepTotal]
+                    totalIncrease += increase.to_f * [1, 0, 0, 0, 0, 0][stepTotal]
                 end
             end
         end
-        
+
         # Stat ups are worse if you have a relevant status
         damageStatus = 0
         if target.pbHasAnyStatus? && !target.hasActiveAbilityAI?(:VICTORYMOLT)
             if target.burned?
-                if statSymbol == :ATTACK
-                    totalIncrease *= 0.66 unless target.pbHasMoveFunction?("DoubleDamageUserStatused") # Facade
+                if (statSymbol == :ATTACK) && !target.pbHasMoveFunction?("DoubleDamageUserStatused")
+                    totalIncrease *= 0.66 # Facade
                 end
                 damageStatus = 1
-            elsif target.frostbitten?
-                if statSymbol == :SPECIAL_ATTACK
-                    totalIncrease *= 0.66 unless target.pbHasMoveFunction?("DoubleDamageUserStatused") # Facade
+            end
+            if target.frostbitten?
+                if (statSymbol == :SPECIAL_ATTACK) && !target.pbHasMoveFunction?("DoubleDamageUserStatused")
+                    totalIncrease *= 0.66 # Facade
                 end
                 damageStatus = 1
-            elsif target.numbed? || target.waterlogged?
+            end
+            if target.numbed? || target.waterlogged?
                 if statSymbol == :SPEED
                     totalIncrease *= 0.4
-                elsif
-                    if target.getSpeedTier > 0
-                        totalIncrease *= 0.7
-                    end
+                elsif target.getSpeedTier > 0
+                    totalIncrease *= 0.7
                 else
                     totalIncrease *= 0.85
                 end
-            elsif target.dizzy? || target.waterlogged?
-                totalIncrease *= 0.85 # There should probably be a system for evaluating abilities
-            elsif target.leeched? or target.poisoned?
-                damageStatus = 1
             end
+            if target.dizzy? || target.waterlogged?
+                totalIncrease *= 0.85 # There should probably be a system for evaluating abilities
+            end
+            damageStatus = 1 if target.leeched? || target.poisoned?
             if damageStatus == 1 && !target.hasActiveAbilityAI?(:MAGICGUARD)
                 if %i[DEFENSE SPECIAL_DEFENSE].include?(statSymbol)
                     totalIncrease *= 0.6
@@ -483,7 +490,7 @@ def getMultiStatUpEffectScore(statUpArray, user, target, fakeStepModifier: 0, ev
             end
         end
         score += totalIncrease.round
-        echoln("\t\t[EFFECT SCORING] The change to #{statSymbol} by #{debugStatIncreaseAmount} at step #{debugStep} increases the score by #{totalIncrease.round}")
+        echoln("\t\t[EFFECT SCORING] The change to #{statSymbol} by #{debugStatIncreaseAmount} at step #{debugStep} #{totalIncrease < 0 ? "decreases" : "increases"} the score by #{totalIncrease.round}")
     end
 
     # Stat ups tend to be stronger on the first turn
@@ -495,10 +502,10 @@ def getMultiStatUpEffectScore(statUpArray, user, target, fakeStepModifier: 0, ev
     # Stat ups tend to be stronger when the target is protected by a substitute
     score *= 1.2 if target.substituted?
 
-    # Stats ups are stronger the less threat the user is under this turn
+    # Stat ups are stronger the less threat the user is under this turn
     # And worse the more threat
     if evaluateThreat
-        threatScore = (user.defensiveMatchupAI * 0.88 + 100.0) / 100.0
+        threatScore = ((user.defensiveMatchupAI * 0.88) + 100.0) / 100.0
         if threatScore > 1.0
             threatScore -= 1.0
             unkownScore = 4
@@ -544,15 +551,15 @@ def getMultiStatUpEffectScore(statUpArray, user, target, fakeStepModifier: 0, ev
     end
 
     score = 0 if enemiesCanClearStats
-    
+
     score *= user.levelNerfMisc(0.6)
-    
+
     return score.ceil
 end
 
 def getMultiStatDownEffectScore(statDownArray, user, target, fakeStepModifier: 0)
-    echoln("\t\t[EFFECT SCORING] Scoring the effect of lowering stats #{statDownArray.to_s} on target #{target.pbThis(true)}")
-    
+    echoln("\t\t[EFFECT SCORING] Scoring the effect of lowering stats #{statDownArray} on target #{target.pbThis(true)}")
+
     if user.battle.field.effectActive?(:GreyMist)
         echoln("\t\t[EFFECT SCORING] Grey Mist is active, scoring 0.")
         return 0
@@ -560,11 +567,11 @@ def getMultiStatDownEffectScore(statDownArray, user, target, fakeStepModifier: 0
 
     score = 0
 
-    for i in 0...statDownArray.length / 2
+    (0...(statDownArray.length / 2)).each do |i|
         statSymbol = statDownArray[i * 2]
-        statDecreaseAmount = statDownArray[i * 2 + 1]
+        statDecreaseAmount = statDownArray[(i * 2) + 1]
 
-        statDecreaseAmount = [PokeBattle_Battler::STAT_STEP_BOUND,statDecreaseAmount * 2].min if target.hasActiveAbilityAI?(:SIMPLE)
+        statDecreaseAmount = [PokeBattle_Battler::STAT_STEP_BOUND, statDecreaseAmount * 2].min if target.hasActiveAbilityAI?(:SIMPLE)
 
         if statSymbol == :ACCURACY
             echoln("The AI will never use a move that reduces accuracy.")
@@ -597,9 +604,15 @@ def getMultiStatDownEffectScore(statDownArray, user, target, fakeStepModifier: 0
         scoreIncrease += step * 5 # Increase the score for each existing step
         scoreIncrease = 0 if scoreIncrease < 0
 
+        # Speed drops have the opposite value under Trickster's Domain
+        if statSymbol == :SPEED && user.battle.field.effectActive?(:TrickstersDomain)
+            scoreIncrease *= -1
+            echoln("\t\t[EFFECT SCORING] Trickster's Domain is active! Inverting the score.")
+        end
+
         score += scoreIncrease
-        
-        echoln("\t\t[EFFECT SCORING] The change to #{statSymbol} by #{statDecreaseAmount} at step #{step} increases the score by #{scoreIncrease}")
+
+        echoln("\t\t[EFFECT SCORING] The change to #{statSymbol} by #{statDecreaseAmount} at step #{step} #{scoreIncrease < 0 ? "decreases" : "increases"} the score by #{scoreIncrease}")
     end
 
     score = stepAgnosticStatReductionScoreMods(target, score)
@@ -609,15 +622,16 @@ def getMultiStatDownEffectScore(statDownArray, user, target, fakeStepModifier: 0
         echoln("\t\t[EFFECT SCORING] The target has Contrary! Inverting the score.")
     elsif target.hasActiveAbilityAI?(:INVERSION)
         score *= -0.5
+        echoln("\t\t[EFFECT SCORING] The target has INVERSION! Inverting and halving the score.")
     end
 
     unless user.opposes?(target)
         score *= -1
         echoln("\t\t[EFFECT SCORING] The target is an ally of the user! Inverting the score.")
     end
-    
+
     score *= 1.7 if user.ownersPolicies.include?(:PRIORITIZESTATDOWN) && user.opposes?(target)
-    
+
     if user.opposes?(target)
         if target.hasActiveAbilityAI?(:DEFIANT)
             echoln("\t\t[EFFECT SCORING] The target has Defiant! Applying large penalty.")
@@ -666,11 +680,13 @@ def getWeatherSettingEffectScore(weatherType, user, battle, finalDuration = 4, c
         return 0
     end
 
-    finalScore = (10 * finalDuration**0.7).ceil
-    currentScore = (10 * currentDuration**0.7).ceil
+    finalScore = (10 * (finalDuration**0.7)).ceil
+    currentScore = (10 * (currentDuration**0.7)).ceil
     score = finalScore - currentScore
 
-    echoln("\t\t[EFFECT SCORING] Base score for setting weather #{weatherType} calculated as #{score} from difference of #{finalDuration}-turn final duration score (#{finalScore}) and #{currentDuration}-turn current duration score (#{currentScore})")
+    echoln("\t\t[EFFECT SCORING] Base score for setting weather #{weatherType} calculated as #{score} " \
+           "from difference of #{finalDuration}-turn final duration score (#{finalScore}) " \
+           "and #{currentDuration}-turn current duration score (#{currentScore})")
 
     weatherMatchesPolicy = false
     hasSynergyAbility = false
@@ -701,15 +717,16 @@ def getWeatherSettingEffectScore(weatherType, user, battle, finalDuration = 4, c
         hasSynergyAbility = true if user.hasActiveAbilityAI?(GameData::Ability.getByFlag("EclipseSynergy"))
         hasSynergisticType = true if user.pbHasAttackingType?(:PSYCHIC)
     end
-    
+
     if weatherMatchesPolicy
         echoln("\t\t[EFFECT SCORING] Base score for setting weather #{weatherType} quadrupled due to relevant policy")
         score *= 4
     elsif user.aboveHalfHealth?
         score *= 1.5 if hasSynergisticType
+        score *= 1.5 if hasSynergyAbility
         score *= 1.5 if user.hasActiveAbilityAI?(GameData::Ability.getByFlag("AllWeatherSynergy"))
     end
-   
+
     return score
 end
 
@@ -749,12 +766,12 @@ end
 def getCurseEffectScore(user, target)
     score = 50
     score += 50 if target.aboveHalfHealth?
-	if user.battle.pbCanSwitch?(target.index)
-	    score += getForceOutEffectScore(user, target) # Encouraging target to switch might be benefical
-        score = score * 0.70
+    if user.battle.pbCanSwitch?(target.index)
+        score += getForceOutEffectScore(user, target) # Encouraging target to switch might be benefical
+        score *= 0.70
     else
         score += statStepsValueScore(target)
-	end
+    end
     score *= target.getFractionalDamageModifier(aiCheck: true)
     return score
 end
@@ -763,11 +780,11 @@ def getFractureEffectScore(user, target)
     return 0 unless target.hasDamagingAttack?
     score = 100
     if user.battle.pbCanSwitch?(target.index)
-	    score += getForceOutEffectScore(user, target) # Encouraging target to switch might be benefical
-        score = score * 0.70
+        score += getForceOutEffectScore(user, target) # Encouraging target to switch might be benefical
+        score *= 0.70
     else
         score += statStepsValueScore(target)
-	end
+    end
     return score
 end
 
@@ -775,11 +792,11 @@ def getBlindnessEffectScore(user, target)
     return 0 unless target.hasDamagingAttack?
     score = 30
     if user.battle.pbCanSwitch?(target.index)
-	    score += getForceOutEffectScore(user, target) # Encouraging target to switch might be benefical
-        score = score * 0.70
+        score += getForceOutEffectScore(user, target) # Encouraging target to switch might be benefical
+        score *= 0.70
     else
         score += statStepsValueScore(target)
-	end
+    end
     return score
 end
 
@@ -788,54 +805,55 @@ def getJinxEffectScore(user, target)
     score += 30 if user.hasDamagingAttack?
     score += 30 if user.canChooseProtect?
     if user.battle.pbCanSwitch?(target.index)
-	    score += getForceOutEffectScore(user, target) # Encouraging target to switch might be benefical
-        score = score * 0.70
+        score += getForceOutEffectScore(user, target) # Encouraging target to switch might be benefical
+        score *= 0.70
     else
         score += statStepsValueScore(target)
-	end
-    return score
-end
-
-def getDustbowlEffectScore(user, target)
-    return 0 if user.pbOpposingSide.effectActive?(:Dustbowl)
-    score = 50
-    score += 30 if user.hasDamagingAttack?
-    hasHealer = false
-    user.eachOpposing do |battler|
-        if battler.hasHealingMove?
-            score += 60
-        end
     end
     return score
 end
 
-def passingTurnSideEffectScore(battle,sideIndex = 1)
+def getDustbowlEffectScore(user, _target)
+    return 0 if user.pbOpposingSide.effectActive?(:Dustbowl)
+    score = 50
+    score += 30 if user.hasDamagingAttack?
+    user.eachOpposing do |battler|
+        if battler.hasHealingMove?
+            score += 60
+        end
+        # End of round healing it blocks: 2 per percent per turn, as passingTurnBattlerEffectScore, over its 5 turns
+        score += predictedEOTHealing(user.battle, battler) * 100 / battler.totalhp * 10
+    end
+    return score
+end
+
+def passingTurnSideEffectScore(battle, sideIndex = 1)
     score = 0
     battle.eachBattler do |b|
-        battlerScore = passingTurnBattlerEffectScore(b,battle)
+        battlerScore = passingTurnBattlerEffectScore(b, battle)
         battlerScore *= -1 if b.index % 2 != sideIndex
         score += battlerScore
     end
     return score
 end
 
-def passingTurnBattlerEffectScore(battler,battle)
-    healthChange,healthPercentageChange = passingTurnBattlerHealthChange(battler,battle)
+def passingTurnBattlerEffectScore(battler, battle)
+    _, healthPercentageChange = passingTurnBattlerHealthChange(battler, battle)
     return healthPercentageChange * 2
 end
 
-def passingTurnBattlerHealthChange(battler,battle)
-	healthChange = predictedEOTDamage(battle,battler)
-    healthChange -= predictedEOTHealing(battle,battler)
+def passingTurnBattlerHealthChange(battler, battle)
+    healthChange = predictedEOTDamage(battle, battler)
+    healthChange -= predictedEOTHealing(battle, battler)
 
     healthPercentageChange = healthChange * 100 / battler.totalhp
-    return healthChange,healthPercentageChange
+    return healthChange, healthPercentageChange
 end
 
-def predictedEOTDamage(battle,battler)
+def predictedEOTDamage(battle, battler)
     return 0 unless battler.takesIndirectDamage?
     damage = 0
-    
+
     # Weather DOTs
     damage += battle.applySandstormDamage(battler, aiCheck: true) if battle.sandy?
     damage += battle.applyHailDamage(battler, aiCheck: true) if battle.icy?
@@ -857,7 +875,7 @@ def predictedEOTDamage(battle,battler)
     if battler.asleep? && battle.pbCheckOpposingAbility(:BADDREAMS, battler.index)
         damage += battler.getFractionalDamageAmount(BAD_DREAMS_DAMAGE_FRACTION, aiCheck: true)
     end
-    
+
     # Noxious
     damage += battler.getFractionalDamageAmount(NOXIOUS_DAMAGE_FRACTION, aiCheck: true) if battle.pbCheckOtherAbility(:NOXIOUS, battler.index)
 
@@ -885,13 +903,13 @@ def predictedEOTDamage(battle,battler)
     return damage
 end
 
-def predictedEOTHealing(battle,battler)
+def predictedEOTHealing(battle, battler)
     healing = 0
 
     # Aqua Ring, Ingrain
     healing += battler.getFractionalHealingAmount(aquaRingHealingFraction(battler)) if battler.effectActive?(:AquaRing)
     healing += battler.getFractionalHealingAmount(ingrainHealingFraction(battler)) if battler.effectActive?(:Ingrain) || battler.effectActive?(:EvilRoots)
-    
+
     # Wish
     if battler.position.effectActive?(:Wish) && battler.position.effects[:Wish] == 1
         healing += battler.position.effects[:WishAmount]
@@ -950,10 +968,10 @@ def predictedEOTHealing(battle,battler)
     if battler.hasActiveAbilityAI?(:LIFELINE)
         healing += battler.getFractionalHealingAmount(LIFELINE_HEALING_FRACTION)
     end
-    
+
     # Vital Rhythm
     if battle.pbCheckSameSideAbility(:VITALRHYTHM)
-        healing += battler.getFractionalHealingAmount(1.0/16.0, aiCheck: true)
+        healing += battler.getFractionalHealingAmount(1.0 / 16.0, aiCheck: true)
     end
 
     # Leftovers
@@ -974,11 +992,11 @@ end
 
 def getAquaRingEffectScore(user)
     return 0 if user.effectActive?(:AquaRing)
-	return 0 if user.effects[:PerishSong] > 0
+    return 0 if user.effects[:PerishSong] > 0
 
     score = 40
     score += 20 if user.hp > user.totalhp * 0.5
-	score += 20 if user.hp > user.totalhp * 0.75
+    score += 20 if user.hp > user.totalhp * 0.75
     return score
 end
 
@@ -993,7 +1011,7 @@ def getSubstituteEffectScore(user)
             score += 40
         end
     end
-    score += user.getHealingEffectScore(predictedEOTHealing(user.battle,user)) / 2
+    score += user.getHealingEffectScore(predictedEOTHealing(user.battle, user)) / 2
     score += 20 if user.hasSetupMove?
     score += 20 if user.firstTurn?
     return score
@@ -1007,12 +1025,13 @@ def getWeatherResetEffectScore(user)
     end
 end
 
-def getGreyMistSettingEffectScore(user,duration)
+def getGreyMistSettingEffectScore(user, duration)
     score = 0
     user.battle.eachBattler do |b|
         if b.opposes?(user)
-            score += statStepsValueScore(b)
-            score += 15 * duration if b.hasSetupMove? && score = 0
+            stepsScore = statStepsValueScore(b)
+            score += stepsScore
+            score += 15 * duration if b.hasSetupMove? && stepsScore == 0
         else
             score -= statStepsValueScore(b)
         end
@@ -1051,7 +1070,7 @@ def getScreenEffectScore(user, effect, baseDuration = nil, move = nil)
         next unless opp.hasScreenRemovalMove?
         foeCanBreak = true
         score /= 2
-        break  
+        break
     end
     foeIgnoresScreens = false
     user.eachOpposing do |opp|
@@ -1060,19 +1079,19 @@ def getScreenEffectScore(user, effect, baseDuration = nil, move = nil)
         break
     end
     unless foeCanBreak
-        duration = baseDuration ? user.getScreenDuration(baseDuration,aiCheck: true) : user.getScreenDuration(aiCheck: true)
+        duration = baseDuration ? user.getScreenDuration(baseDuration, aiCheck: true) : user.getScreenDuration(aiCheck: true)
         duration -= user.pbOwnSide.countEffect(effect) if user.pbOwnSide.effectActive?(effect)
         if effect == :AuroraVeil
             score += 15 * duration
         else
-            score += 10 * duration  
+            score += 10 * duration
         end
         score = (score * 1.3).ceil if user.fullHealth?
     end
     if foeIgnoresScreens
         score = (score * 0.7).floor
     end
-    return score  
+    return score
 end
 
 def getSafeguardEffectScore(user, duration)
@@ -1082,7 +1101,7 @@ def getSafeguardEffectScore(user, duration)
         score += duration * 5
         score += 10 if b.hasSpotsForStatus?
     end
-    
+
     return score
 end
 
@@ -1095,14 +1114,14 @@ def getNaturalProtectionEffectScore(user, duration)
         score += 40 if b.hasRecoilMove?
     end
     score += 30 if user.battle.sandy? || user.battle.icy?
-    
+
     return score
 end
 
 def getLuckyChantEffectScore(user, duration)
     score = 0
     duration -= user.pbOwnSide.countEffect(:LuckyChant) if user.pbOwnSide.effectActive?(:LuckyChant)
-    user.battle.eachSameSideBattler(user.index) do |b|
+    user.battle.eachSameSideBattler(user.index) do |_b|
         score += duration * 5
     end
 
@@ -1122,8 +1141,14 @@ def getTailwindEffectScore(user, duration, move = nil)
 
     # Lingering Value
     duration -= user.pbOwnSide.countEffect(:Tailwind) if user.pbOwnSide.effectActive?(:Tailwind)
-    user.battle.eachSameSideBattler(user.index) do |b|
+    user.battle.eachSameSideBattler(user.index) do |_b|
         score += duration * 20
+    end
+
+    # Reverse Tailwind score under Trickster's Domain
+    if user.battle.field.effectActive?(:TrickstersDomain)
+        score *= -1
+        echoln("\t\t[EFFECT SCORING] Trickster's Domain is active! Inverting the score.")
     end
 
     return score
@@ -1153,11 +1178,11 @@ def getDisableEffectScore(target, duration)
     return score
 end
 
-def randomMovesEffectScore(user,move)
+def randomMovesEffectScore(user, move)
     if user.ownersPolicies.include?(:ALLOW_RANDOM_MOVES)
         return 100
     else
         echoln("The AI will never use #{move.name}")
-        return -1000  
-    end  
+        return -1000
+    end
 end

@@ -115,7 +115,7 @@ class MoveDex_Scene
         miscSearches[cmdTag = miscSearches.length]              = _INTL("Tag")
         miscSearches[cmdBasePower = miscSearches.length]        = _INTL("Base Power")
         miscSearches[cmdAccuracy = miscSearches.length]         = _INTL("Accuracy")
-        miscSearches[cmdEffectChance = miscSearches.length]     = _INTL("Effect Chance")
+        miscSearches[cmdEffectChance = miscSearches.length]     = _INTL("Random Added Effect Chance")
         miscSearches[cmdPriority = miscSearches.length]         = _INTL("Priority")
         miscSearches[cmdPP = miscSearches.length]               = _INTL("Power Points")
         miscSearches[cmdTargeting = miscSearches.length]        = _INTL("Targeting")
@@ -235,7 +235,9 @@ class MoveDex_Scene
 
     def searchByMoveEffectChance
         searchByStatComparison { |moveData|
-            moveData.effect_chance
+            effectChance = moveData.effect_chance
+            effectChance = 0 if effectChance == 100
+            next effectChance
         }
     end
 
@@ -432,7 +434,7 @@ class MoveDex_Scene
         miscSorts[cmdCategory = miscSorts.length]                 = _INTL("Category")
         miscSorts[cmdBasePower = miscSorts.length]                = _INTL("Base Power")
         miscSorts[cmdAccuracy = miscSorts.length]                 = _INTL("Accuracy")
-        miscSorts[cmdEffectChance = miscSorts.length]             = _INTL("Effect Chance")
+        miscSorts[cmdEffectChance = miscSorts.length]             = _INTL("Random Added Effect Chance")
         miscSorts[cmdPriority = miscSorts.length]                 = _INTL("Priority")
         miscSorts[cmdPP = miscSorts.length]                       = _INTL("Power Points")
         miscSorts[cmdSpeciesLevel = miscSorts.length]             = _INTL("Level Up Learners")

@@ -208,7 +208,7 @@ user.pbThis(true)))
         # Some move effects that need to happen here, i.e. U-turn/Volt Switch
         # switching, Baton Pass switching, Parting Shot switching, Relic Song's form
         # changing, Fling/Natural Gift consuming item.
-        unless switchedBattlers.include?(user.index)
+        unless switchedBattlers.include?(user.index) || (originalUserPokemon && user.pokemon != originalUserPokemon)
             move.pbEndOfMoveUsageEffect(user, targets, numHits, switchedBattlers)
         end
         # Misdirecting Fog
