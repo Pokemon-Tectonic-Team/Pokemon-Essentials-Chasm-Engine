@@ -591,7 +591,7 @@ class PokeBattle_Move_TargetHitsSelfAdaptiveIfInMoonglow < PokeBattle_Move
     def pbAdditionalEffect(user, target)
         return if target.damageState.substitute
         return unless target.battle.moonGlowing?
-        target.pbConfusionDamage(_INTL("{1} hurt itself in lunacy!",target.pbThis), false, selfHitBasePower(target.level))
+        target.pbConfusionDamage(_INTL("{1} hurt itself in lunacy!", target.pbThis), false, selfHitBasePower(target.level))
     end
 
     def calculateDamageForHitAI(user, target, types, baseDmg, numTargets, aiContext = nil)

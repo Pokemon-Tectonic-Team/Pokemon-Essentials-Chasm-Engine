@@ -26,9 +26,9 @@ class PokeBattle_Move_PoisonWaterlogOrLeechTarget < PokeBattle_Move
     def pbAdditionalEffect(user, target)
         return if target.damageState.substitute
         case @battle.pbRandom(3)
-        when 0 then target.applyPoison(user)	if target.canPoison?(user, true, self)
+        when 0 then target.applyPoison(user)    if target.canPoison?(user, true, self)
         when 1 then target.applyWaterlog(user)  if target.canWaterlog?(user, true, self)
-        when 2 then target.applyLeeched(user)	if target.canLeech?(user, true, self)
+        when 2 then target.applyLeeched(user)   if target.canLeech?(user, true, self)
         end
     end
 
@@ -112,17 +112,6 @@ class PokeBattle_Move_TwoTurnAttackBurnOrFrostbiteTargetBasedOnHigherStat < Poke
 
     def pbChargingTurnMessage(user, _targets)
         @battle.pbDisplay(_INTL("{1} breathed in ice and fire!", user.pbThis))
-    end
-
-    def pbFailsAgainstTarget?(user, target, show_message)
-        return false if damagingMove?
-        if !target.canBurn?(user, show_message, self) && !target.canFrostbite?(user, show_message, self)
-            if show_message
-                @battle.pbDisplay(_INTL("But it failed, since {1} can neither be burned or frostbitten!", target.pbThis(true)))
-            end
-            return true
-        end
-        return false
     end
 
     def pbAttackingTurnEffect(user, target)
