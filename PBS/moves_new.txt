@@ -7826,7 +7826,7 @@ TotalPP = 5
 Target = NearOther
 Priority = 2
 FunctionCode = Basic
-Flags = CanProtect,Sound
+Flags = CanProtect
 Description = The user shoots a ray of mythical, faster-than-light particles. This attack always goes before any other move.
 Animation = ETERNABEAM
 #-------------------------------
