@@ -46,6 +46,23 @@ class VariablePowerMoveCodesTest < Minitest::Test
         assert_equal 195, move.pbBaseDamage(0, battler(hp: 200, totalhp: 100), nil)
     end
 
+    # Dragon Energy (ScalesWithUserHPDragonEnergy)
+
+    def test_dragon_energy_at_the_documented_hp
+        move = make_move(PokeBattle_Move_ScalesWithUserHPDragonEnergy)
+
+        { 50 => 70, 75 => 105, 100 => 140, 125 => 175, 150 => 210 }.each do |hp, power|
+            assert_equal power, move.pbBaseDamage(0, battler(hp: hp, totalhp: 100), nil), "#{hp}% HP"
+        end
+    end
+
+    def test_dragon_energy_clamps_below_50_and_above_150_percent
+        move = make_move(PokeBattle_Move_ScalesWithUserHPDragonEnergy)
+
+        assert_equal 70, move.pbBaseDamage(0, battler(hp: 10, totalhp: 100), nil)
+        assert_equal 210, move.pbBaseDamage(0, battler(hp: 200, totalhp: 100), nil)
+    end
+
     # Gyro Ball (ScalesSlowerThanTarget)
 
     def gyro_ball_power(user_speed, target_speed)
