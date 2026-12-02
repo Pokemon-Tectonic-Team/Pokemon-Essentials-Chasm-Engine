@@ -170,27 +170,37 @@ end
 # Power increases the heavier the target is. (Grass Knot, Ghostly Grasp)
 #===============================================================================
 class PokeBattle_Move_ScalesTargetsWeight < PokeBattle_Move
+    WEIGHT_CAP = 2000 # kg
+
+    # The MoveDex table's rows after the first: each the weights in kg giving one power, from the
+    # lightest up to but not including the first that gives the next. The formula drops a weight's
+    # fraction of a kg, so a target just under that end still gets the row's power.
+    MOVEDEX_WEIGHT_ROWS = [[2, 7], [57, 77], [400, 452], [900, 977], [1225, 1315]].freeze
+
     def pbBaseDamage(baseDmg, _user, target)
-        ret = baseDmg
-        weight = [target.pbWeight / 10, 2000].min
-        ret += 19 + (((4 * (weight**0.5)) / 5).floor * 5)
-        return ret
+        return weightBasePower(baseDmg, target.pbWeight / 10)
+    end
+
+    # weight is in whole kg.
+    def weightBasePower(baseDmg, weight)
+        weight = [weight, WEIGHT_CAP].min
+        return baseDmg + 19 + (((4 * (weight**0.5)) / 5).floor * 5)
     end
 
     def getDetailsForMoveDex(detailsList = [])
-        values = [2, 6.9, 57, 77, 400, 450, 900, 950, 1000]
         unit = "kg"
+        inUnit = ->(kg) { kg }
         if System.user_language[3..4] == "US" # If the user is in the United States
-            values.map! { |weight| (weight / 0.45359).round }
             unit = "lbs"
+            inUnit = ->(kg) { (kg / 0.45359).round }
         end
-        detailsList << _INTL("Does more damage the heavier the target is. Range 20-195")
-        detailsList << _INTL("<u>Less than {1} {2}:</u> 20 BP", values[0], unit)
-        detailsList << _INTL("<u>{1} - {2} {3}:</u> 25 BP", values[0], values[1], unit)
-        detailsList << _INTL("<u>{1} - {2} {3}:</u> 50 BP", values[2], values[3], unit)
-        detailsList << _INTL("<u>{1} - {2} {3}:</u> 100 BP", values[4], values[5], unit)
-        detailsList << _INTL("<u>{1} - {2} {3}:</u> 140 BP", values[6], values[7], unit)
-        detailsList << _INTL("<u>>{1} {2}:</u> 160 BP", values[8], unit)
+        minPower = weightBasePower(@baseDamage, 0)
+        detailsList << _INTL("Does more damage the heavier the target is. Range {1}-{2}", minPower, weightBasePower(@baseDamage, WEIGHT_CAP))
+        detailsList << _INTL("<u>Less than {1} {2}:</u> {3} BP", inUnit.call(MOVEDEX_WEIGHT_ROWS[0][0]), unit, minPower)
+        MOVEDEX_WEIGHT_ROWS.each do |lightest, heaviest|
+            detailsList << _INTL("<u>{1} - {2} {3}:</u> {4} BP", inUnit.call(lightest), inUnit.call(heaviest), unit, weightBasePower(@baseDamage, lightest))
+        end
+        return detailsList
     end
 end
 

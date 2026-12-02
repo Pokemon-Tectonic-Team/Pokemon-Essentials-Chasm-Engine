@@ -84,8 +84,12 @@ class VariablePowerMoveCodesTest < Minitest::Test
 
     # Grass Knot (ScalesTargetsWeight). Weights are in hectograms.
 
+    def grass_knot
+        @move ||= make_move(PokeBattle_Move_ScalesTargetsWeight, base_damage: 1)
+    end
+
     def grass_knot_power(weight)
-        @move ||= make_move(PokeBattle_Move_ScalesTargetsWeight)
+        grass_knot
         target = battler
         target.stub(:pbWeight, weight) { @move.pbBaseDamage(1, nil, target) }
     end
@@ -99,6 +103,39 @@ class VariablePowerMoveCodesTest < Minitest::Test
     def test_grass_knot_caps_at_2000_kg
         assert_equal 195, grass_knot_power(20_000)
         assert_equal 195, grass_knot_power(50_000)
+    end
+
+    # The power just below a row's range, at its first and last 0.1 kg, and at its excluded end.
+    def grass_knot_powers_around(lightest, heaviest)
+        first = lightest * 10
+        last = (heaviest * 10) - 1
+        [grass_knot_power(first - 1), grass_knot_power(first), grass_knot_power(last), grass_knot_power(last + 1)]
+    end
+
+    def test_grass_knot_movedex_rows_span_exactly_the_weights_giving_their_power
+        rows = grass_knot.getDetailsForMoveDex.filter_map { |line| line.match(%r{<u>(\d+) - (\d+) kg:</u> (\d+) BP}) }
+
+        assert_equal([25, 50, 100, 140, 160], rows.map { |row| row[3].to_i })
+        rows.each do |row|
+            below, *inside, above = grass_knot_powers_around(row[1].to_i, row[2].to_i)
+
+            assert_equal [row[3].to_i] * 2, inside, row[0]
+            refute_includes [below, above], row[3].to_i, row[0]
+        end
+    end
+
+    def test_grass_knot_movedex_lightest_row_and_range_match_its_power
+        details = grass_knot.getDetailsForMoveDex
+
+        assert_equal "Does more damage the heavier the target is. Range 20-195", details[0]
+        assert_equal "<u>Less than 2 kg:</u> 20 BP", details[1]
+        assert_equal [20, 25], [grass_knot_power(19), grass_knot_power(20)]
+    end
+
+    def test_grass_knot_movedex_shows_pounds_in_the_us
+        System.stub(:user_language, "en_US") do
+            assert_equal "<u>4 - 15 lbs:</u> 25 BP", grass_knot.getDetailsForMoveDex[2]
+        end
     end
 
     # Heavy Slam (ScalesHeavierThanTarget) and Cocodrop (ScalesTallerThanTarget) share a formula.
