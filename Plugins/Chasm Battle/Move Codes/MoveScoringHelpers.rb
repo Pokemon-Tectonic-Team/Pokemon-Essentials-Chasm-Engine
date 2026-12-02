@@ -230,17 +230,23 @@ def getFlinchingEffectScore(baseScore, user, target, move)
     return score
 end
 
-def getWantsToBeFasterScore(user, other, magnitude = 1, move: nil)
-    return getWantsToBeSlowerScore(user, other, -magnitude, move: move)
+def getWantsToBeFasterScore(user, other, magnitude = 1, move: nil, penalty: 0)
+    userSpeed = user.pbSpeed(true, move: move)
+    otherSpeed = other.pbSpeed(true, move: move)
+    if userSpeed > otherSpeed
+        return 10 * magnitude
+    else
+        return -penalty
+    end
 end
 
-def getWantsToBeSlowerScore(user, other, magnitude = 1, move: nil)
+def getWantsToBeSlowerScore(user, other, magnitude = 1, move: nil, penalty: 0)
     userSpeed = user.pbSpeed(true, move: move)
     otherSpeed = other.pbSpeed(true, move: move)
     if userSpeed < otherSpeed
         return 10 * magnitude
     else
-        return -10 * magnitude
+        return -penalty
     end
 end
 
