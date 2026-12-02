@@ -63,6 +63,71 @@ class VariablePowerMoveCodesTest < Minitest::Test
         assert_equal 210, move.pbBaseDamage(0, battler(hp: 200, totalhp: 100), nil)
     end
 
+    def test_dragon_energy_movedex_rows_match_its_power
+        move = make_move(PokeBattle_Move_ScalesWithUserHPDragonEnergy)
+        rows = move.getDetailsForMoveDex.filter_map { |line| line.match(%r{<u>(\d+)% HP:</u> (\d+) BP}) }
+
+        assert_equal 5, rows.size
+        rows.each do |row|
+            assert_equal row[2].to_i, move.pbBaseDamage(0, battler(hp: row[1].to_i, totalhp: 100), nil), row[0]
+        end
+    end
+
+    # Rising Power (ScalesUsersPositiveStatSteps)
+
+    def test_rising_power_adds_10_per_positive_step_and_ignores_negative_ones
+        user = battler
+        user.steps = Hash.new(0).merge(ATTACK: 2, SPEED: 1, DEFENSE: -3)
+
+        assert_equal 50, make_move(PokeBattle_Move_ScalesUsersPositiveStatSteps).pbBaseDamage(20, user, nil)
+    end
+
+    # Grass Knot (ScalesTargetsWeight). Weights are in hectograms.
+
+    def grass_knot_power(weight)
+        @move ||= make_move(PokeBattle_Move_ScalesTargetsWeight)
+        target = battler
+        target.stub(:pbWeight, weight) { @move.pbBaseDamage(1, nil, target) }
+    end
+
+    def test_grass_knot_at_the_documented_weights
+        { 10 => 20, 20 => 25, 570 => 50, 4000 => 100, 9000 => 140 }.each do |weight, power|
+            assert_equal power, grass_knot_power(weight), "#{weight / 10} kg"
+        end
+    end
+
+    def test_grass_knot_caps_at_2000_kg
+        assert_equal 195, grass_knot_power(20_000)
+        assert_equal 195, grass_knot_power(50_000)
+    end
+
+    # Heavy Slam (ScalesHeavierThanTarget) and Cocodrop (ScalesTallerThanTarget) share a formula.
+
+    def ratio_power(move_class, size, user_size, target_size)
+        @move ||= make_move(move_class)
+        user = battler
+        target = battler
+        user.stub(size, user_size) { target.stub(size, target_size) { @move.pbBaseDamage(0, user, target) } }
+    end
+
+    RATIO_POWERS = { [1, 5] => 40, [10, 10] => 55, [20, 10] => 65, [50, 10] => 90, [100, 10] => 125 }.freeze
+
+    def test_heavy_slam_at_the_documented_weight_ratios
+        RATIO_POWERS.each do |(user, target), power|
+            assert_equal power, ratio_power(PokeBattle_Move_ScalesHeavierThanTarget, :pbWeight, user, target), "#{user} vs #{target}"
+        end
+    end
+
+    def test_cocodrop_at_the_documented_height_ratios
+        RATIO_POWERS.each do |(user, target), power|
+            assert_equal power, ratio_power(PokeBattle_Move_ScalesTallerThanTarget, :pbHeight, user, target), "#{user} vs #{target}"
+        end
+    end
+
+    def test_heavy_slam_caps_at_10x_heavier
+        assert_equal 125, ratio_power(PokeBattle_Move_ScalesHeavierThanTarget, :pbWeight, 500, 10)
+    end
+
     # Gyro Ball (ScalesSlowerThanTarget)
 
     def gyro_ball_power(user_speed, target_speed)

@@ -62,6 +62,14 @@ class MiscMoveCodesTest < Minitest::Test
         assert_equal 100, lunatic_pulse_ai_damage(:Moonglow, unaware: true)
     end
 
+    def test_self_hit_movedex_details_state_the_real_cap
+        [PokeBattle_Move_TargetHitsSelfAdaptiveIfInMoonglow, PokeBattle_Move_RaiseTargetAtkSpAtk3TargetHitsSelfAdaptive].each_with_index do |move_class, i|
+            details = make_move(move_class, id: :"TESTMOVE#{i}").getDetailsForMoveDex
+
+            assert_includes details.join, "capped at #{selfHitBasePower(100)} BP", move_class.name
+        end
+    end
+
     def test_lunatic_pulse_is_highlighted_only_in_moonglow
         assert lunatic_pulse(:Moonglow).first.shouldHighlight?(nil, nil)
         refute lunatic_pulse(:None).first.shouldHighlight?(nil, nil)
