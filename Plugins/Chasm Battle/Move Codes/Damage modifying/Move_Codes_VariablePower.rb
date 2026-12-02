@@ -1,5 +1,5 @@
 #===============================================================================
-# Power increases with the user's HP. (Eruption, Water Spout, Dragon Energy)
+# Power increases with the user's HP. (Eruption, Water Spout)
 #===============================================================================
 class PokeBattle_Move_ScalesWithUserHP < PokeBattle_Move
     def pbBaseDamage(_baseDmg, user, _target)
@@ -19,6 +19,31 @@ class PokeBattle_Move_ScalesWithUserHP < PokeBattle_Move
         detailsList << _INTL("<u>100% HP:</u> 130 BP")
         detailsList << _INTL("<u>125% HP:</u> 160 BP")
         detailsList << _INTL("<u>150% HP:</u> 195 BP")
+    end
+	
+end
+
+#===============================================================================
+# Power increases with the user's HP. (Dragon Energy)
+#===============================================================================
+class PokeBattle_Move_ScalesWithUserHPDragonEnergy < PokeBattle_Move
+    def pbBaseDamage(_baseDmg, user, _target)
+        # From 70 to 140 in increments of 5, Overhealed caps at 210
+        hpFraction = user.hp / user.totalhp.to_f
+        hpFraction = 0.5 if hpFraction < 0.5
+        hpFraction = 1.5 if hpFraction > 1.5
+        basePower = (28 * hpFraction).floor * 5
+        return basePower
+    end
+	
+    def getDetailsForMoveDex(detailsList = [])
+        detailsList << _INTL("Does more damage the more HP the user has left. Affected by Overhealing.")
+        detailsList << _INTL("Range 70-210")
+        detailsList << _INTL("<u>50% HP:</u> 70 BP")
+        detailsList << _INTL("<u>75% HP:</u> 105 BP")
+        detailsList << _INTL("<u>100% HP:</u> 140 BP")
+        detailsList << _INTL("<u>125% HP:</u> 175 BP")
+        detailsList << _INTL("<u>150% HP:</u> 210 BP")
     end
 	
 end

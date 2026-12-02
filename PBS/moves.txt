@@ -5100,7 +5100,7 @@ Power = 140
 Accuracy = 100
 TotalPP = 5
 Target = AllNearFoes
-FunctionCode = ScalesWithUserHP
+FunctionCode = ScalesWithUserHPDragonEnergy
 Flags = CanProtect
 Description = Attacks all enemy Pokémon with pure vitality. Weakens in damage as the user loses HP. Weakest at half HP.
 #-------------------------------
