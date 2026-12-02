@@ -596,7 +596,7 @@ class PokeBattle_Move_TargetHitsSelfAdaptiveIfInMoonglow < PokeBattle_Move
 
     def calculateDamageForHitAI(user, target, types, baseDmg, numTargets, aiContext = nil)
         damage = calculateDamageForHit(user, target, types, baseDmg, numTargets, true, aiContext)
-        damage *= 1.75 unless targetIsUnaware?(target, aiCheck: true)
+        damage *= 1.75 if @battle.moonGlowing? && !targetIsUnaware?(target, aiCheck: true)
         return damage
     end
 
