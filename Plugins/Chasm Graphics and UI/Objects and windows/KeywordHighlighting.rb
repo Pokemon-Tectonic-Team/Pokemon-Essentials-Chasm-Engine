@@ -197,6 +197,8 @@ def battleKeywordsImportantCaseSensitive
         "Gust",
         "Snore",
         "Rainbow",
+        "Swamp",
+        "Sea of Fire",
     ]
 end
 

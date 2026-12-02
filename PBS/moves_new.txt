@@ -59,7 +59,7 @@ TotalPP = 12
 Target = NearOther
 FunctionCode = TargetsAttackDefends
 Flags = CanProtect
-Description = The user engages the target in a head-to-head fight. The damage is based on the target's Attack rather than their Defense.
+Description = The user engages the target in a head-to-head fight. The damage is based on the target's Attack rather than its Defense.
 #-------------------------------
 [CENTER]
 Name = Center
@@ -97,7 +97,7 @@ Target = NearOther
 FunctionCode = PoisonWaterlogOrLeechTarget
 Flags = CanProtect
 EffectChance = 45
-Description = The user thrashes while infused with elements. It has a 15% chance each to poison, waterlog or leech.
+Description = The user thrashes while infused with elements. This has a 15% chance each to poison, waterlog or leech.
 Animation = FIERYWRATH
 #-------------------------------
 [CONCENTRATE]
@@ -120,7 +120,7 @@ Accuracy = 0
 TotalPP = 15
 Target = User
 FunctionCode = UseChoiceOf3LastUsedMoves
-Description = The user chooses between the three most recent moves used by the opposing team, and uses that move themselves.
+Description = The user chooses between the three most recent moves used by the opposing team, and uses that move itself.
 Animation = AMNESIA
 #-------------------------------
 [CURLUP]
@@ -144,7 +144,7 @@ TotalPP = 30
 Target = AllNearFoes
 FunctionCode = LowerTargetSpAtk2
 Flags = CanProtect,CanMagicCoat,Light
-Description = The user dazzles nearby foes with light. Their Sp. Atk is lowered by two steps.
+Description = The user dazzles nearby foes with light. This lowers each target's Sp. Atk by two steps.
 Animation = FLASH
 #-------------------------------
 [DIFFUSEPULSE]
@@ -221,7 +221,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = FixedDamage50TargetHealUserByDamageDone
 Flags = CanProtect
-Description = The user gifts the target a bad egg, damaging them, and draining their vital essence. This move deals 50 damage. The user's HP is restored by 100% of the damage dealt.
+Description = The user gifts the target a bad egg. This move deals 50 damage. The user's HP is restored by 100% of the damage dealt.
 Animation = EGGBOMB
 #-------------------------------
 [ELEMENTALCRUNCH]
@@ -367,7 +367,7 @@ Target = NearOther
 FunctionCode = Waterlog
 Flags = CanProtect
 EffectChance = 50
-Description = The user cleans the target aggressively with soapy water. It has a 50% chance to waterlog.
+Description = The user cleans the target aggressively with soapy water. This has a 50% chance to waterlog.
 Animation = SOAK
 #-------------------------------
 [LAUNDER]
@@ -381,7 +381,7 @@ Target = NearOther
 FunctionCode = Waterlog
 Flags = CanProtect
 EffectChance = 30
-Description = The user spins the target with a cleansing vortex. It has a 30% chance to waterlog.
+Description = The user spins the target with a cleansing vortex. This has a 30% chance to waterlog.
 Animation = SOAK
 #-------------------------------
 [LOUNGE]
@@ -456,7 +456,7 @@ TotalPP = 5
 Target = AllNearFoes
 FunctionCode = SleepUserLowerDefSpdef4
 Flags = CanProtect,CanMagicCoat
-Description = The user suddenly falls asleep for one turn, making enemies drop their guard, lowering their Defense and Sp. Def by four steps.
+Description = The user suddenly falls asleep for one turn, making enemies drop their guard, lowering each target's Defense and Sp. Def by four steps.
 #-------------------------------
 [PRANK]
 Name = Prank
@@ -508,7 +508,7 @@ Target = NearOther
 FunctionCode = RaiseUserAttack2
 Flags = CanProtect,Punch
 EffectChance = 100
-Description = The user warms up by treating the target as a punching bag, damaging them and raising Attack by two steps.
+Description = The user warms up by treating the target as a punching bag, damaging it and raising Attack by two steps.
 Animation = MEGAPUNCH
 #-------------------------------
 [REGALIA]
@@ -736,7 +736,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = TransformTargetPreEvolution
 Flags = CanProtect,CanMagicCoat
-Description = The user conjures up the past, transforming the target into their previous evolutionary form.
+Description = The user conjures up the past, transforming the target into its previous evolutionary form.
 Animation = TRANSFORM
 #-------------------------------
 #		FIGHTING MOVES
@@ -752,7 +752,7 @@ Target = NearOther
 FunctionCode = RaiseUserSpAtk1
 Flags = CanProtect
 EffectChance = 20
-Description = The user forms their excitement into a lash with a 20% chance of raising the user's Sp. Atk.
+Description = The user forms its excitement into a lash with a 20% chance of raising the user's Sp. Atk.
 Animation = FOCUSBLAST
 #-------------------------------
 [ARTOFWAR]
@@ -975,7 +975,7 @@ TotalPP = 5
 Target = User
 FunctionCode = RaiseUserMainStats2IfFoeFaintedLastTurn
 Flags = CanSnatch,Dance
-Description = The user raises all of their stats by two steps. Fails unless a foe fainted last turn.
+Description = The user raises all of its stats by two steps. Fails unless a foe fainted last turn.
 Animation = WORKUP
 #-------------------------------
 [FRONTKICK]
@@ -1065,7 +1065,7 @@ Target = NearOther
 FunctionCode = LowerTargetDef1
 Flags = CanProtect,Punch
 EffectChance = 20
-Description = The user attacks with a strong punch. It has a 20% chance to lower Defense.
+Description = The user attacks with a strong punch. This has a 20% chance to lower Defense.
 #-------------------------------
 [STANDTOGETHER]
 Name = Stand Together
@@ -1193,7 +1193,7 @@ Target = NearOther
 FunctionCode = Frostbite
 Flags = CanProtect,Wind
 EffectChance = 30
-Description = The user whips up a cold north wind to attack the target. It has a 30% chance to frostbite.
+Description = The user whips up a cold north wind to attack the target. This has a 30% chance to frostbite.
 #-------------------------------
 [CLASSICALPHYSICS]
 Name = Classical Physics
@@ -1220,7 +1220,7 @@ Target = NearOther
 FunctionCode = Frostbite
 Flags = CanProtect,Wind
 EffectChance = 10
-Description = The user propels a gale-force wind at the target. It has a 10% chance to frostbite.
+Description = The user propels a gale-force wind at the target. This has a 10% chance to frostbite.
 Animation = GUST
 #-------------------------------
 [CYCLONE]
@@ -1311,7 +1311,7 @@ Target = NearOther
 FunctionCode = Numb
 Flags = CanProtect,Kick
 EffectChance = 10
-Description = The user hops high up to land on the target's head. It has a 10% chance to numb.
+Description = The user hops high up to land on the target's head. This has a 10% chance to numb.
 Animation = BOUNCE
 #-------------------------------
 [HUNTDOWN]
@@ -1361,7 +1361,7 @@ Target = NearOther
 FunctionCode = RaiseUserSpd1
 Flags = CanProtect,Pulse
 EffectChance = 20
-Description = The user launches a pulse in the form of a shock wave. It has a 20% chance to raise Speed.
+Description = The user launches a pulse in the form of a shock wave. This has a 20% chance to raise Speed.
 Animation = SONICBOOM
 #-------------------------------
 [PLUMMET]
@@ -1388,7 +1388,7 @@ Target = NearOther
 FunctionCode = Numb
 Flags = CanProtect,Kick
 EffectChance = 10
-Description = The user quickly jumps high up, then falls onto the target. It has a 10% chance to numb.
+Description = The user quickly jumps high up, then falls onto the target. This has a 10% chance to numb.
 Animation = BOUNCE
 #-------------------------------
 [PRESSURESHOCK]
@@ -1469,7 +1469,7 @@ Target = NearOther
 FunctionCode = Flinch
 Flags = CanProtect
 EffectChance = 40
-Description = The user strikes the target with a dart of air. It has a 40% chance to flinch the target.
+Description = The user strikes the target with a dart of air. This has a 40% chance to flinch the target.
 #-------------------------------
 [STRAFE]
 Name = Strafe
@@ -1537,7 +1537,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpDef1
 Flags = CanProtect
 EffectChance = 20
-Description = The user lobs harsh acid at the target. It has a 20% chance to lower Sp. Def.
+Description = The user lobs harsh acid at the target. This has a 20% chance to lower Sp. Def.
 Animation = ACID
 #-------------------------------
 [ACIDBATH]
@@ -1578,7 +1578,7 @@ Target = NearOther
 FunctionCode = Numb
 Flags = CanProtect
 EffectChance = 30
-Description = The user sprays the target with a corrosive chemical solution. It has a 30% chance to numb.
+Description = The user sprays the target with a corrosive chemical solution. This has a 30% chance to numb.
 Animation = ACIDSPRAY
 #-------------------------------
 [BLIGHT]
@@ -1682,7 +1682,7 @@ Target = NearOther
 FunctionCode = Poison
 Flags = CanProtect,Wind
 EffectChance = 30
-Description = The user envelops the target in a foul wind. It has a 30% chance to poison.
+Description = The user envelops the target in a foul wind. This has a 30% chance to poison.
 #-------------------------------
 [NASTYNIP]
 Name = Nasty Nip
@@ -1695,7 +1695,7 @@ Target = NearOther
 FunctionCode = Poison
 Flags = CanProtect,Punch
 EffectChance = 10
-Description = The user stabs the opponent with a toxin-infused limb. It has a 10% chance to poison.
+Description = The user stabs the opponent with a toxin-infused limb. This has a 10% chance to poison.
 #-------------------------------
 [NOXIOUSBARBS]
 Name = Noxious Barbs
@@ -1706,7 +1706,7 @@ TotalPP = 8
 Target = NearOther
 FunctionCode = PoisonMoveWorsenPoisonLowerSpeed1
 Flags = CanProtect,CanMagicCoat
-Description = This poisons the target. If the target is already poisoned, their poison worsens and their Speed is lowered.
+Description = This poisons the target. If the target is already poisoned, the poison worsens and its Speed is lowered.
 Animation = POISONSTING
 #-------------------------------
 [POISONDART]
@@ -1771,7 +1771,7 @@ Target = NearOther
 FunctionCode = Poison
 Flags = CanProtect,Punch
 EffectChance = 30
-Description = The user punches the target while holding a wad of slime. It has a 30% chance to poison.
+Description = The user punches the target while holding a wad of slime. This has a 30% chance to poison.
 #-------------------------------
 [SPASMICSTING]
 Name = Spasmic Sting
@@ -1811,7 +1811,7 @@ Target = NearOther
 FunctionCode = Dizzy
 Flags = CanProtect,Wind
 EffectChance = 30
-Description = The user gives off a terrible stench towards the target. It has a 30% chance to dizzy.
+Description = The user gives off a terrible stench towards the target. This has a 30% chance to dizzy.
 #-------------------------------
 [STINKCOVER]
 Name = Stink Cover
@@ -1861,7 +1861,7 @@ TotalPP = 12
 Target = NearOther
 FunctionCode = GrantBlackSludgeReplaceItem
 Flags = CanProtect,CanMagicCoat
-Description = The target is given a Black Sludge, replacing their item if any.
+Description = The target is given a Black Sludge, replacing its item if any.
 #-------------------------------
 [VENOMGUARD]
 Name = Venom Guard
@@ -1951,7 +1951,7 @@ Target = NearOther
 FunctionCode = Burn
 Flags = CanProtect,Wind
 EffectChance = 30
-Description = The user whips up a hot desert twister to attack the target. It has a 30% chance to burn.
+Description = The user whips up a hot desert twister to attack the target. This has a 30% chance to burn.
 #-------------------------------
 [DUSTSTORM]
 Name = Dust Storm
@@ -1989,7 +1989,7 @@ TotalPP = 5
 Target = NearOther
 FunctionCode = UserMustUseRestNextTurn
 Flags = CanProtect
-Description = The user uses all their might to attack their opponent, forcing the user to use Rest on their next turn.
+Description = The user uses all its might to attack its opponent, forcing the user to use Rest on its next turn.
 Animation = GIGAIMPACT
 #-------------------------------
 [GROUNDING]
@@ -2041,7 +2041,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpd1
 Flags = CanProtect
 EffectChance = 20
-Description = The user attacks by hurling a blob of mud. It has a 20% chance to lower the target's Speed.
+Description = The user attacks by hurling a blob of mud. This has a 20% chance to lower Speed.
 Animation = MUDSLAP
 #-------------------------------
 [PARADISIACA]
@@ -2053,7 +2053,7 @@ TotalPP = 5
 Target = NearAlly
 FunctionCode = TwoTurnMoveHealTargetHalfOfTotalHP
 Flags = CanProtect,CanMagicCoat
-Description = The user shapes primal clay to heal a nearby ally for their max HP. This can overheal. The user is exhausted on the next turn.
+Description = The user shapes primal clay to heal a nearby ally for its max HP. This can overheal. The user is exhausted on the next turn.
 Animation = HEALPULSE
 #-------------------------------
 [PITFALL]
@@ -2080,7 +2080,7 @@ Target = NearOther
 FunctionCode = Leech
 Flags = CanProtect
 EffectChance = 30
-Description = The user churns the ground underneath the target, entangling them in plant matter. It has a 30% chance to leech.
+Description = The user churns the ground underneath the target, entangling it in plant matter. This has a 30% chance to leech.
 Animation = ROTOTILLER
 #-------------------------------
 [PULVERIZERCHORD]
@@ -2145,7 +2145,7 @@ Target = AllNearFoes
 FunctionCode = BurnTargetAlwaysHitsInSand
 Flags = CanProtect
 EffectChance = 30
-Description = The user crashes into foes on a wave of hot sand. Can't miss in sandstorm. It has a 30% chance to burn.
+Description = The user crashes into foes on a wave of hot sand. Can't miss in sandstorm. This has a 30% chance to burn.
 Animation = SCORCHINGSANDS
 #-------------------------------
 [SANDTOSS]
@@ -2159,7 +2159,7 @@ Target = NearOther
 FunctionCode = Burn
 Flags = CanProtect
 EffectChance = 10
-Description = The user tosses hot desert sand on the target. It has a 10% chance to burn.
+Description = The user tosses hot desert sand on the target. This has a 10% chance to burn.
 Animation = DUSTDEVIL
 #-------------------------------
 [SEISMICWAVE]
@@ -2236,7 +2236,7 @@ Target = NearOther
 FunctionCode = LowerTargetAtk1
 Flags = CanProtect
 EffectChance = 40
-Description = The user slams the earth with its tail, creating a shockwave to damage the target. It has a 40% chance to lower Attack.
+Description = The user slams the earth with its tail, creating a shockwave to damage the target. This has a 40% chance to lower Attack.
 Animation = SLAM
 #-------------------------------
 [TRAMPLE]
@@ -2250,7 +2250,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpd1
 Flags = CanProtect,Kick
 EffectChance = 20
-Description = The user tramples the target. It has a 20% chance to lower the target's Speed.
+Description = The user tramples the target. This has a 20% chance to lower Speed.
 Animation = STOMPINGTANTRUM
 #-------------------------------
 [TREADON]
@@ -2264,7 +2264,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpd1
 Flags = CanProtect,Kick
 EffectChance = 20
-Description = The user attacks the opposing Pokémon by trampling it. It has a 20% chance to lower Speed.
+Description = The user attacks the opposing Pokémon by trampling it. This has a 20% chance to lower Speed.
 Animation = STOMPINGTANTRUM
 #-------------------------------
 [VENT]
@@ -2278,7 +2278,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpDef1
 Flags = CanProtect
 EffectChance = 40
-Description = Stress cracks form underneath the target, blasting them with volcanic ash. It has a 40% chance to lower Sp. Def.
+Description = Stress cracks form underneath the target, blasting it with volcanic ash. This has a 40% chance to lower Sp. Def.
 Animation = EARTHPOWER
 #-------------------------------
 #		ROCK MOVES
@@ -2293,7 +2293,7 @@ TotalPP = 15
 Target = NearOther
 FunctionCode = Basic
 Flags = CanProtect
-Description = The user slams the target with their rock-hard body.
+Description = The user slams the target with its rock-hard body.
 Animation = HEADSMASH
 #-------------------------------
 [BEDROCKBREAKER]
@@ -2380,7 +2380,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = FractureTarget
 Flags = CanProtect,CanMagicCoat
-Description = The user weakens the target's bones, making them fracture. They deal 33% less damage.
+Description = The user weakens the target's bones, making it fracture. It deals 33% less damage.
 Animation = TARSHOT
 #-------------------------------
 [ERODE]
@@ -2509,7 +2509,7 @@ Target = NearOther
 FunctionCode = FractureTarget
 Flags = CanProtect
 EffectChance = 100
-Description = The user drops a single piece of solid bedrock on the target, fracturing them.
+Description = The user drops a single piece of solid bedrock on the target, fracturing it.
 Animation = CONTINENTALCRUSH
 #-------------------------------
 [MOUNTAINCRUSH]
@@ -2549,7 +2549,7 @@ Target = NearOther
 FunctionCode = FractureTarget
 Flags = CanProtect
 EffectChance = 30
-Description = The user afflicts the target by turning their skin into stone. This has a 30% chance to fracture it.
+Description = The user afflicts the target by turning its skin into stone. This has a 30% chance to fracture it.
 #-------------------------------
 [PLANETCRACKER]
 Name = Planetcracker
@@ -2575,7 +2575,7 @@ Target = AllNearFoes
 FunctionCode = FractureTarget
 Flags = CanProtect
 EffectChance = 30
-Description = Large boulders are hurled at the foes to inflict damage. This has a 30% chance to fracture it.
+Description = Large boulders are hurled at the foes to inflict damage. This has a 30% chance to fracture each target.
 Animation = ROCKSLIDE
 #-------------------------------
 [ROCKAPULT]
@@ -2737,7 +2737,7 @@ Target = NearOther
 FunctionCode = ApplyPassiveDamageToTargetPosition3
 Flags = CanProtect,ForceSignature
 EffectChance = 100
-Description = The user attacks with shards from their rocky mane. For the next three turns, the Pokémon in the targeted slot loses 1/8th of their max HP.
+Description = The user attacks with shards from its rocky mane. For the next three turns, the Pokémon in the targeted slot loses 1/8th of its max HP.
 Animation = STEALTHROCK
 #-------------------------------
 [TERRAFORM]
@@ -2778,7 +2778,7 @@ Target = NearOther
 FunctionCode = Poison
 Flags = CanProtect
 EffectChance = 10
-Description = The user injects the target with an extremely painful bio-chemical. It has a 10% chance to poison.
+Description = The user injects the target with an extremely painful bio-chemical. This has a 10% chance to poison.
 Animation = XSCISSOR
 #-------------------------------
 [ALLERGY]
@@ -2792,7 +2792,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpd3
 Flags = CanProtect
 EffectChance = 100
-Description = The user makes the target have an allergic reaction. This lowers their Speed by three steps.
+Description = The user makes the target have an allergic reaction. This lowers its Speed by three steps.
 Animation = POLLENPUFF
 #-------------------------------
 [BIOFLASH]
@@ -2832,7 +2832,7 @@ Target = NearOther
 FunctionCode = LowerTargetDef1
 Flags = CanProtect
 EffectChance = 30
-Description = The user crushes the target with a hardened carapace. It has a 30% chance to lower the target's Defense.
+Description = The user crushes the target with a hardened carapace. This has a 30% chance to lower Defense.
 Animation = SMUSH
 #-------------------------------
 [CLACKACLACK]
@@ -2846,7 +2846,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpDef1
 Flags = CanProtect,Sound
 EffectChance = 20
-Description = The user attacks with a horrible clattering noise. It has a 20% chance to lower Sp. Def.
+Description = The user attacks with a horrible clattering noise. This has a 20% chance to lower Sp. Def.
 #-------------------------------
 [CREEPOUT]
 Name = Creep Out
@@ -2885,7 +2885,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpDef1
 Flags = CanProtect,Sound
 EffectChance = 40
-Description = The user vibrates its wings to make a damaging sound wave. It has a 40% chance to lower Sp. Def.
+Description = The user vibrates its wings to make a damaging sound wave. This has a 40% chance to lower Sp. Def.
 Animation = BUGBUZZ
 #-------------------------------
 [ENVENOM]
@@ -2935,7 +2935,7 @@ Target = NearOther
 FunctionCode = Poison
 Flags = CanProtect
 EffectChance = 10
-Description = The user applies a painful chemical to the target with a smack. It has a 10% chance to poison.
+Description = The user applies a painful chemical to the target with a smack. This has a 10% chance to poison.
 Animation = SKITTERSMACK
 #-------------------------------
 [LIFEDRAIN]
@@ -2962,7 +2962,7 @@ Target = NearOther
 FunctionCode = Flinch
 Flags = CanProtect,Light
 EffectChance = 40
-Description = The user attacks with small beams of light. It has a 40% chance to flinch the target.
+Description = The user attacks with small beams of light. This has a 40% chance to flinch the target.
 Animation = SIGNALBEAM
 #-------------------------------
 [LUMINACHAIN]
@@ -2989,7 +2989,7 @@ Target = NearOther
 FunctionCode = Flinch
 Flags = CanProtect,Light
 EffectChance = 40
-Description = The user attacks with a blinding flash of bioluminscence. It has a 40% chance to flinch the target.
+Description = The user attacks with a blinding flash of bioluminscence. This has a 40% chance to flinch the target.
 Animation = SIGNALBEAM
 #-------------------------------
 [LURINGLIGHT]
@@ -3002,7 +3002,7 @@ Target = User
 Priority = 2
 FunctionCode = RedirectAllMovesToUserLowerFoesAtkSpAtk1
 Flags = Uninvocable,Light
-Description = All foes have their Attack and Sp. Atk lowered. All foes' moves get redirected to the user this turn.
+Description = This lowers each foes' Attack and Sp. Atk. All foes' moves get redirected to the user this turn.
 #-------------------------------
 [MANYNEEDLE]
 Name = Manyneedle
@@ -3026,7 +3026,7 @@ TotalPP = 5
 Target = UserSide
 FunctionCode = StartUserSideLessDamageFromNonAttackDamage
 Flags = CanSnatch
-Description = The user makes a plea for survival, halving the damage their side takes from non-attack sources for ten turns.
+Description = The user makes a plea for survival, halving the damage its side takes from non-attack sources for ten turns.
 Animation = SAFEGUARD
 #-------------------------------
 [PATIENTBLADE]
@@ -3065,7 +3065,7 @@ Target = NearOther
 FunctionCode = PoisonWaterlogOrLeechTarget
 Flags = CanProtect
 EffectChance = 60
-Description = The user bites, claws, and stings the target while rolling. It has a 20% chance each to poison, waterlog, or leech.
+Description = The user bites, claws, and stings the target while rolling. This has a 20% chance each to poison, waterlog, or leech.
 Animation = CHAOSWHEEL
 #-------------------------------
 [SCALESCATTER]
@@ -3143,7 +3143,7 @@ Target = NearOther
 FunctionCode = LowerTargetDef1
 Flags = CanProtect
 EffectChance = 20
-Description = Avenging bugs everywhere, the user crushes the target. It has a 20% chance to lower their Defense.
+Description = Avenging bugs everywhere, the user crushes the target. This has a 20% chance to lower Defense.
 #-------------------------------
 [STINGINGJAB]
 Name = Stinging Jab
@@ -3156,7 +3156,7 @@ Target = NearOther
 FunctionCode = Poison
 Flags = CanProtect
 EffectChance = 30
-Description = The user stabs the target, injecting a painful chemical. It has a 30% chance to poison.
+Description = The user stabs the target, injecting a painful chemical. This has a 30% chance to poison.
 Animation = FELLSTINGER
 #-------------------------------
 [STUNNINGCURL]
@@ -3270,7 +3270,7 @@ TotalPP = 15
 Target = NearOther
 FunctionCode = DisableTargetLastMoveUsedLowerTargetRelevantStat4
 Flags = CanProtect,CanMagicCoat
-Description = Disables the target's last used move for four turns, then lowers a relevant stat on them by four steps.
+Description = Disables the target's last used move for four turns, then lowers a relevant stat on it by four steps.
 Animation = DISABLE
 #-------------------------------
 [COLDSHOULDER]
@@ -3308,7 +3308,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = CurseTargetUserPaysQuarterOfTotalHP
 Flags = CanProtect,CanMagicCoat
-Description = The user loses 25% of their max HP to curse the target, damaging their HP by 25% each turn.
+Description = The user loses 25% of its max HP to curse the target, losing 25% of its max HP each turn.
 Animation = CURSE
 #-------------------------------
 [DEADEND]
@@ -3360,7 +3360,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpDef1
 Flags = CanProtect,Sound
 EffectChance = 20
-Description = The user sings with deathly sounds to harm the target. It has a 20% chance to lower Sp. Def.
+Description = The user sings with deathly sounds to harm the target. This has a 20% chance to lower Sp. Def.
 #-------------------------------
 [DISTURB]
 Name = Disturb
@@ -3373,7 +3373,7 @@ Target = NearOther
 FunctionCode = Numb
 Flags = CanProtect
 EffectChance = 10
-Description = The target is subjected to a violent and frightening prank. It has a 10% chance to numb.
+Description = The target is subjected to a violent and frightening prank. This has a 10% chance to numb.
 #-------------------------------
 [DOLLSTITCH]
 Name = Doll Stitch
@@ -3395,7 +3395,7 @@ TotalPP = 15
 Target = NearOther
 FunctionCode = LowerTargetSpd4DrowsyIfHail
 Flags = CanProtect,CanMagicCoat
-Description = The user soothes the target, lowering its Speed by four steps. If in hail, they also become drowsy.
+Description = The user soothes the target, lowering its Speed by four steps. If in hail, it also becomes drowsy.
 Animation = YAWN
 #-------------------------------
 [ENTOMB]
@@ -3407,7 +3407,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = FractureCurseTargetUserPaysQuarterOfHP
 Flags = CanProtect,CanMagicCoat
-Description = The user sacrifices 25% of their HP to put the target in an early grave, cursing and fracturing them.
+Description = The user sacrifices 25% of its HP to put the target in an early grave, cursing and fracturing it.
 Animation = ROCKTOMB
 #-------------------------------
 [FROMBEYOND]
@@ -3520,7 +3520,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = StartDamageTargetAndEarnMoneyEachTurn
 Flags = CanProtect,CanMagicCoat
-Description = The target begins transforming into gold. They lose 1/8th HP every turn, scattering ten times as many coins as health lost.
+Description = The target begins transforming into gold. It loses 1/8th HP every turn, scattering ten times as many coins as health lost.
 Animation = CURSE
 #-------------------------------
 [POSSESSION]
@@ -3605,7 +3605,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = NumbTargetOrCurseIfNumb
 Flags = CanProtect,CanMagicCoat
-Description = The user licks the target, numbing them, or cursing them if they're already numbed.
+Description = The user licks the target, numbing it, or cursing it if it's already numbed.
 Animation = LICK
 #-------------------------------
 [SPITEFULCHANT]
@@ -3644,7 +3644,7 @@ TotalPP = 15
 Target = NearOther
 FunctionCode = Basic
 Flags = CanProtect,CanRandomCrit,Wind
-Description = The user suffocates the target by sucking the air from their lungs. Can random critical hit.
+Description = The user suffocates the target by sucking the air from its lungs. Can random critical hit.
 Animation = OMINOUSWIND
 #-------------------------------
 [SUNDERFATE]
@@ -3658,7 +3658,7 @@ Target = NearOther
 FunctionCode = CurseTarget
 Flags = CanProtect,Slice
 EffectChance = 100
-Description = The user snips the target's connection to life in order to curse them, damaging their HP by 25% each turn.
+Description = The user snips the target's connection to life in order to curse it, losing 25% of its max HP each turn.
 #-------------------------------
 [THINAIR]
 Name = Thin Air
@@ -3670,7 +3670,7 @@ TotalPP = 30
 Target = NearOther
 FunctionCode = Basic
 Flags = CanProtect,CanRandomCrit,Wind
-Description = The user thins the air around the target, depriving them of oxygen. Can random critical hit.
+Description = The user thins the air around the target, depriving it of oxygen. Can random critical hit.
 Animation = OMINOUSWIND
 #-------------------------------
 [TONGUETWISTER]
@@ -3698,7 +3698,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpDef1
 Flags = CanProtect
 EffectChance = 40
-Description = The user shoots the target with darkness formed from anger. It has a 40% chance to lower Sp. Def.
+Description = The user shoots the target with darkness formed from anger. This has a 40% chance to lower Sp. Def.
 Animation = SHADOWBALL
 #-------------------------------
 [VIMRIPPER]
@@ -3711,7 +3711,7 @@ TotalPP = 12
 Target = NearOther
 FunctionCode = DoesSpecialDamage
 Flags = CanProtect,Slice
-Description = The user rips into the target's soul, dealing damage through their Sp. Def rather than their Defense.
+Description = The user rips into the target's soul, dealing damage through its Sp. Def rather than its Defense.
 Animation = SHADOWCLAW
 #-------------------------------
 [WAILINGBLOW]
@@ -3725,7 +3725,7 @@ Target = NearOther
 FunctionCode = Flinch
 Flags = CanProtect
 EffectChance = 40
-Description = The user attacks while wailing. It has a 40% chance to flinch the target.
+Description = The user attacks while wailing. This has a 40% chance to flinch the target.
 #-------------------------------
 [WRAITHWRATH]
 Name = Wraith Wrath
@@ -3766,7 +3766,7 @@ Target = NearOther
 FunctionCode = RaiseUserSpd1
 Flags = CanProtect
 EffectChance = 30
-Description = The user uses gunpowder to rocket at its foe. It has a 30% chance to raise its Speed.
+Description = The user uses gunpowder to rocket at its foe. This has a 30% chance to raise its Speed.
 Animation = BULLETPUNCH
 #-------------------------------
 [CAVALRYCHARGE]
@@ -3885,7 +3885,7 @@ Target = NearOther
 FunctionCode = Flinch
 Flags = CanProtect
 EffectChance = 40
-Description = The user headbutts the target with a metal head. It has a 40% chance to flinch the target.
+Description = The user headbutts the target with a metal head. This has a 40% chance to flinch the target.
 Animation = IRONHEAD
 #-------------------------------
 [IMPALINGSPIKE]
@@ -3898,7 +3898,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = SpikesIfTargetFaints
 Flags = CanProtect
-Description = A large spike is shot at the target. If this causes the target to faint, a hazard layer of Spikes is set on the ground beneath them.
+Description = A large spike is shot at the target. If this causes the target to faint, a hazard layer of Spikes is set on the ground beneath it.
 Animation = SPIKECANNON
 #-------------------------------
 [IRONARROW]
@@ -3938,7 +3938,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpDef1
 Flags = CanProtect,Light
 EffectChance = 20
-Description = The user attacks with reflected light. It has a 20% chance to lower Sp. Def.
+Description = The user attacks with reflected light. This has a 20% chance to lower Sp. Def.
 Animation = SHINESHOT
 #-------------------------------
 [MAGNETIZE]
@@ -4063,7 +4063,7 @@ Target = NearOther
 Priority = -3
 FunctionCode = SetupSpikesBeforeUserActs
 Flags = CanProtect,Uninvocable
-Description = The user lines up shards before attacking. If hit by a foe's special move, lays a hazard layer of Spikes at their feet.
+Description = The user lines up shards before attacking. If hit by a foe's special move, lays a hazard layer of Spikes at its feet.
 Animation = POWERGEM
 #-------------------------------
 [SHATTERVISE]
@@ -4090,7 +4090,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpDef1
 Flags = CanProtect,Light
 EffectChance = 40
-Description = The user looses a flash of energy from its polished body. It has a 40% chance to lower Sp. Def.
+Description = The user looses a flash of energy from its polished body. This has a 40% chance to lower Sp. Def.
 #-------------------------------
 [SHININGSHELL]
 Name = Shining Shell
@@ -4153,7 +4153,7 @@ Target = NearOther
 FunctionCode = Poison
 Flags = CanProtect
 EffectChance = 30
-Description = The user sprays mining waste at the target. It has a 30% chance to poison.
+Description = The user sprays mining waste at the target. This has a 30% chance to poison.
 Animation = STEELBEAM
 #-------------------------------
 [SLAY]
@@ -4178,7 +4178,7 @@ TotalPP = 5
 Target = User
 FunctionCode = HealUserHalfOfTotalHPExtendWeather1
 Flags = CanSnatch
-Description = The user heals itself by half of their max HP. This extends the current weather by one turn.
+Description = The user heals itself by half of its max HP. This extends the current weather by one turn.
 Animation = RECOVER
 #-------------------------------
 [VANGUARD]
@@ -4202,7 +4202,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = HitOncePerUserTeamMemberSpecial
 Flags = CanProtect
-Description = Hits once for each party Pokémon. Deals more damage based on their Sp. Atk.
+Description = Hits once for each party Pokémon. Deals more damage based on each party member's Sp. Atk.
 #-------------------------------
 [VOLLEYSTANCE]
 Name = Volley Stance
@@ -4227,7 +4227,7 @@ Target = NearOther
 FunctionCode = Waterlog
 Flags = CanProtect
 EffectChance = 100
-Description = The user drags the target into the water with a heavy anchor. They become waterlogged.
+Description = The user drags the target into the water with a heavy anchor. It becomes waterlogged.
 Animation = ANCHORSHOT
 #-------------------------------
 [WELD]
@@ -4282,7 +4282,7 @@ Target = NearOther
 FunctionCode = Burn
 Flags = CanProtect,Wind
 EffectChance = 30
-Description = The user attacks by sending a wave of hot air towards the target. It has a 30% chance to burn.
+Description = The user attacks by sending a wave of hot air towards the target. This has a 30% chance to burn.
 #-------------------------------
 [CLEANSINGFLAMES]
 Name = Cleansing Flames
@@ -4294,7 +4294,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = CritsAgainstModifiedStatsResetsStats
 Flags = CanProtect,ForceSignature
-Description = Guaranteed to critical hit if the target has stat step changes. The target is cleansed, reseting their stat changes.
+Description = Guaranteed to critical hit if the target has stat step changes. The target is cleansed, reseting its stat changes.
 Animation = FLAMETHROWER
 #-------------------------------
 [CRIMSONSTORM]
@@ -4494,7 +4494,7 @@ Target = NearOther
 FunctionCode = RaiseUserSpd1
 Flags = CanProtect
 EffectChance = 20
-Description = The user cloaks itself in a fierce blaze and attacks. It has a 20% chance to raise Speed.
+Description = The user cloaks itself in a fierce blaze and attacks. This has a 20% chance to raise Speed.
 #-------------------------------
 [INVITESUNSHINE]
 Name = Invite Sunshine
@@ -4519,7 +4519,7 @@ Target = NearOther
 FunctionCode = Burn
 Flags = CanProtect
 EffectChance = 10
-Description = The user warms up its body and attacks the target. It has a 10% chance to burn.
+Description = The user warms up its body and attacks the target. This has a 10% chance to burn.
 #-------------------------------
 [LIFTOFF]
 Name = Liftoff
@@ -4571,7 +4571,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpAtk1
 Flags = CanProtect,CanRandomCrit,DoubleCritChance
 EffectChance = 100
-Description = A lance of fire pierces the target from above, lowering their Sp. Atk. Can random critical hit, and does so twice as often.
+Description = A lance of fire pierces the target from above, lowering its Sp. Atk. Can random critical hit, and does so twice as often.
 Animation = SEARINGSHOT
 #-------------------------------
 [PROPELLANT]
@@ -4585,7 +4585,7 @@ Target = NearOther
 FunctionCode = RaisesTargetSpd1
 Flags = CanProtect
 EffectChance = 100
-Description = The user explodes itself into the target. The target is harmed, but also their Speed is raised.
+Description = The user explodes itself into the target. The target is harmed, but also its Speed is raised.
 Animation = FLAMECHARGE
 #-------------------------------
 [REDHOTRETREAT]
@@ -4611,7 +4611,7 @@ Target = NearOther
 FunctionCode = BurnTargetLowerTargetDef2
 Flags = CanProtect,Biting,FakeRandomEffect
 EffectChance = 100
-Description = The user chomps down with burning fangs. It has a 20% chance to burn and a 20% chance to lower Defense by two steps.
+Description = The user chomps down with burning fangs. This has a 20% chance to burn and a 20% chance to lower Defense by two steps.
 Animation = FIREFANG
 #-------------------------------
 [SHIMMERINGHEAT]
@@ -4753,7 +4753,7 @@ Target = NearOther
 FunctionCode = WaterlogTargetLowerTargetDef2
 Flags = CanProtect,Biting,FakeRandomEffect
 EffectChance = 100
-Description = The user bites with watery fangs. It has a 20% chance to waterlog and a 20% chance to lower Defense by two steps.
+Description = The user bites with watery fangs. This has a 20% chance to waterlog and a 20% chance to lower Defense by two steps.
 Animation = FISHIOUSREND
 #-------------------------------
 [ARCHEANDELUGE]
@@ -4817,7 +4817,7 @@ Accuracy = 0
 TotalPP = 15
 Target = NearAlly
 FunctionCode = TargetTakesHalfDamageNextAttackAttackerTakesRecoil
-Description = The user creates a bubble to shield their ally. The next time they're hit, 50% of the move damage is instead dealt back as recoil.
+Description = The user creates a bubble to shield its ally. The next time it's hit, 50% of the move damage is instead dealt back as recoil.
 Animation = AQUARING
 #-------------------------------
 [BUBBLEBLASTER]
@@ -4831,7 +4831,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpd1
 Flags = CanProtect
 EffectChance = 20
-Description = A blast of bubbles is shot at the target. It has a 20% chance to lower the target's Speed.
+Description = A blast of bubbles is shot at the target. This has a 20% chance to lower Speed.
 #-------------------------------
 [CAVITATION]
 Name = Cavitation
@@ -4909,7 +4909,7 @@ Target = NearOther
 FunctionCode = Waterlog
 Flags = CanProtect
 EffectChance = 100
-Description = The user struggles in the water, splashing it onto the target. They become waterlogged.
+Description = The user struggles in the water, splashing it onto the target. It becomes waterlogged.
 Animation = SPLASH
 #-------------------------------
 [FLOWSTATE]
@@ -4985,7 +4985,7 @@ Target = NearOther
 FunctionCode = WaterlogTargetLowerTargetDef2
 Flags = CanProtect,Biting,FakeRandomEffect
 EffectChance = 100
-Description = The user bites with watery fangs. It has a 20% chance to waterlog and a 20% chance to lower Defense by two steps.
+Description = The user bites with watery fangs. This has a 20% chance to waterlog and a 20% chance to lower Defense by two steps.
 Animation = FISHIOUSREND
 #-------------------------------
 [IMMERSE]
@@ -5024,7 +5024,7 @@ TotalPP = 12
 Target = NearOther
 FunctionCode = StartHealUserEachTurn
 Flags = CanProtect
-Description = The user opens a spring to blast the target, also forming an Aqua Ring around themselves, healing 10% HP per turn.
+Description = The user opens a spring to blast the target, also forming an Aqua Ring around itself, healing 10% HP per turn.
 Animation = WATERGUN
 #-------------------------------
 [PRESSUREBURST]
@@ -5101,7 +5101,7 @@ Target = NearOther
 FunctionCode = SwitchOutUserDamagingMoveLowerTargetDef2
 Flags = CanProtect
 EffectChance = 100
-Description = The user rips the target, lowering their Defense by two steps. After attacking, the user switches out.
+Description = The user rips the target, lowering its Defense by two steps. After attacking, the user switches out.
 #-------------------------------
 [RISINGTIDE]
 Name = Rising Tide
@@ -5125,7 +5125,7 @@ TotalPP = 5
 Target = User
 FunctionCode = HealUserHalfOfTotalHPStartHealUserEachTurn
 Flags = CanSnatch
-Description = The user rests in a riverbed, restoring its HP by half of max, and forming an Aqua Ring around themselves, healing 10% HP per turn.
+Description = The user rests in a riverbed, restoring its HP by half of max, and forming an Aqua Ring around itself, healing 10% HP per turn.
 Animation = REST
 #-------------------------------
 [SEABORNESACRAMENT]
@@ -5137,7 +5137,7 @@ TotalPP = 5
 Target = NearOther
 FunctionCode = WaterlogTargetStartHealUserEachTurn
 Flags = CanProtect,CanMagicCoat
-Description = The user communes with all the world's water, waterlogging the target and forming an Aqua Ring around themselves, healing 10% HP per turn.
+Description = The user communes with all the world's water, waterlogging the target and forming an Aqua Ring around itself, healing 10% HP per turn.
 #-------------------------------
 [SILTSURGE]
 Name = Silt Surge
@@ -5150,7 +5150,7 @@ Target = AllNearFoes
 FunctionCode = LowerTargetSpd2
 Flags = CanProtect
 EffectChance = 100
-Description = The user attacks with a wave of murky water, which hits all near foes and lowers their Speed by two steps.
+Description = The user attacks with a wave of murky water, which hits all near foes and lowers each target's Speed by two steps.
 Animation = MUDDYWATER
 #-------------------------------
 [SLAMSHUT]
@@ -5190,7 +5190,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = FixedDamageOneEighthWaterlogTarget
 Flags = CanProtect
-Description = The target gets covered in sticky spines, waterlogging it and losing 1/8th of their max HP.
+Description = The target gets covered in sticky spines, waterlogging it and losing 1/8th of its max HP.
 Animation = SOAK
 #-------------------------------
 [TIDEPULL]
@@ -5282,7 +5282,7 @@ Target = NearOther
 FunctionCode = StartHealUserEachTurn
 Flags = CanProtect,Dance
 EffectChance = 100
-Description = The user attacks the target using graceful fluid movements, also forming an Aqua Ring around themselves, healing 10% HP per turn.
+Description = The user attacks the target using graceful fluid movements, also forming an Aqua Ring around itself, healing 10% HP per turn.
 #-------------------------------
 [WHALESONG]
 Name = Whale Song
@@ -5320,7 +5320,7 @@ Target = NearOther
 FunctionCode = Flinch
 Flags = CanProtect
 EffectChance = 40
-Description = The user rides a wave, then crashes into the target. It has a 40% chance to flinch the target.
+Description = The user rides a wave, then crashes into the target. This has a 40% chance to flinch the target.
 Animation = AQUAJET
 #-------------------------------
 #		GRASS MOVES
@@ -5447,7 +5447,7 @@ Target = NearOther
 FunctionCode = RaiseUserSpAtk1
 Flags = CanProtect,Pulse
 EffectChance = 20
-Description = The user fires a bolt of life energy at the target. It has a 20% chance to raise user's Sp. Atk.
+Description = The user fires a bolt of life energy at the target. This has a 20% chance to raise Sp. Atk.
 Animation = ENERGYBALL
 #-------------------------------
 [FLASHSEED]
@@ -5461,7 +5461,7 @@ Target = NearOther
 FunctionCode = Dizzy
 Flags = CanProtect,Light
 EffectChance = 30
-Description = The target is disoriented by an explosive seed. It has a 30% chance to dizzy.
+Description = The target is disoriented by an explosive seed. This has a 30% chance to dizzy.
 Animation = SEEDBOMB
 #-------------------------------
 [HEADTHROW]
@@ -5529,7 +5529,7 @@ Target = NearOther
 FunctionCode = Leech
 Flags = CanProtect,Kick
 EffectChance = 10
-Description = The user uses their feet to pierce the foe. This has a 10% chance of leeching the target.
+Description = The user uses its feet to pierce the foe. This has a 10% chance of leeching.
 Animation = TROPKICK
 #-------------------------------
 [MULCHMEAL]
@@ -5553,7 +5553,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = LeechTargetIfSlowerNumbTargetIfFaster
 Flags = CanProtect,CanMagicCoat
-Description = The target eats a strange seed. They become numbed if faster than the user, or leeched if slower.
+Description = The target eats a strange seed. It becomes numbed if faster than the user, or leeched if slower.
 Animation = LEECHSEED
 #-------------------------------
 [ODDBLOOM]
@@ -5667,7 +5667,7 @@ TotalPP = 12
 Target = NearOther
 FunctionCode = HealUserByTwoThirdsOfDamageDoneIfTargetHurtUserThisTurn
 Flags = CanProtect,Biting
-Description = Saps an enemy lured into its jaws. If they hit the user this turn, the user's HP is restored by 66% the damage dealt.
+Description = Saps an enemy lured into its jaws. If it hits the user this turn, the user's HP is restored by 66% the damage dealt.
 #-------------------------------
 [SAPPINGJEALOUSY]
 Name = Sapping Jealousy
@@ -5794,7 +5794,7 @@ Target = NearOther
 FunctionCode = Leech
 Flags = CanProtect,Kick
 EffectChance = 10
-Description = The user whips their legs into the target like a plant. This has a 10% chance of leeching.
+Description = The user whips its legs into the target like a plant. This has a 10% chance of leeching.
 Animation = TROPKICK
 #-------------------------------
 #		ELECTRIC MOVES
@@ -5860,7 +5860,7 @@ TotalPP = 12
 Target = NearOther
 FunctionCode = TargetsSpAtkDefends
 Flags = CanProtect
-Description = The user and the target pit their energy against one another. The damage is based on the target's Sp. Atk rather than their Sp. Def.
+Description = The user and the target pit their energy against one another. The damage is based on the target's Sp. Atk rather than its Sp. Def.
 Animation = HYPERBEAM
 #-------------------------------
 [CAPACITYBURST]
@@ -5886,7 +5886,7 @@ TotalPP = 25
 Target = NearOther
 FunctionCode = RecoilFifthOfDamageDealt
 Flags = CanProtect
-Description = The user wraps their body in electricity and crashes into the target. The user also takes 20% recoil.
+Description = The user wraps its body in electricity and crashes into the target. The user also takes 20% recoil.
 Animation = WILDCHARGE
 #-------------------------------
 [DEFIBRILLATE]
@@ -5976,7 +5976,7 @@ Target = AllNearFoes
 FunctionCode = LowerTargetAtk2
 Flags = CanProtect,Slice
 EffectChance = 100
-Description = The user slashes all opposing Pokémon with tendrils of electricity, lowering their Attack by two steps.
+Description = The user slashes all opposing Pokémon with tendrils of electricity, lowering each target's Attack by two steps.
 Animation = AURAWHEEL
 #-------------------------------
 [GUTCHECK]
@@ -6002,7 +6002,7 @@ TotalPP = 5
 Target = NearAlly
 FunctionCode = HealTargetHalfOfTotalHPAndCureStatus
 Flags = CanProtect,CanMagicCoat,Dance
-Description = The user dances to heal an ally by half of their max HP. They're cured of any non-volatile status conditions.
+Description = The user dances to heal an ally by half of its max HP. It's cured of any non-volatile status conditions.
 Animation = HEALPULSE
 #-------------------------------
 [ILLICIUMIMPULSE]
@@ -6043,7 +6043,7 @@ Target = NearOther
 FunctionCode = DisableTargetStatusMoves4
 Flags = CanProtect
 EffectChance = 100
-Description = The target is pranked by an electric jolt. They are taunted and unable to use status moves for three turns.
+Description = The target is pranked by an electric jolt. It is taunted and unable to use status moves for three turns.
 Animation = THUNDERSHOCK
 #-------------------------------
 [JOLT]
@@ -6057,7 +6057,7 @@ Target = NearOther
 FunctionCode = Numb
 Flags = CanProtect
 EffectChance = 10
-Description = The user strikes the enemy while coated with electricity. It has a 10% chance to numb.
+Description = The user strikes the enemy while coated with electricity. This has a 10% chance to numb.
 Animation = SPARK
 #-------------------------------
 [LASERBEAM]
@@ -6096,7 +6096,7 @@ Target = NearOther
 FunctionCode = Numb
 Flags = CanProtect
 EffectChance = 10
-Description = The user slams down into the target with electricity. It has a 10% chance to numb.
+Description = The user slams down into the target with electricity. This has a 10% chance to numb.
 Animation = SPARK
 #-------------------------------
 [LIVEWIRE]
@@ -6120,7 +6120,7 @@ Target = NearAlly
 Priority = 5
 FunctionCode = AllyAttackGuaranteedCrit
 Flags = Dance
-Description = The user dances to encourage its ally. Their attacks this turn will be critical hits.
+Description = The user dances to encourage its ally. Its attacks this turn will be critical hits.
 Animation = HELPINGHAND
 #-------------------------------
 [MAGNETICCOIL]
@@ -6146,7 +6146,7 @@ Target = NearOther
 FunctionCode = Numb
 Flags = CanProtect
 EffectChance = 30
-Description = A megawatt of electricity surges through the target. It has a 30% chance to numb.
+Description = A megawatt of electricity surges through the target. This has a 30% chance to numb.
 Animation = THUNDERSHOCK
 #-------------------------------
 [METAFORM]
@@ -6256,7 +6256,7 @@ Target = NearOther
 FunctionCode = FlinchTargetLowerTargetSpd1
 Flags = CanProtect
 EffectChance = 100
-Description = An electrified cloud zaps the target, lowering their Speed. It has a 50% chance to flinch the target.
+Description = An electrified cloud zaps the target, lowering its Speed. This has a 50% chance to flinch the target.
 Animation = THUNDER
 #-------------------------------
 [STORMDRIVE]
@@ -6322,7 +6322,7 @@ Target = NearOther
 FunctionCode = NumbTargetLowerTargetDef2
 Flags = CanProtect,Biting,FakeRandomEffect
 EffectChance = 100
-Description = The user chomps down with high-voltage fangs. It has a 20% chance to numb and a 20% chance to lower Defense by two steps.
+Description = The user chomps down with high-voltage fangs. This has a 20% chance to numb and a 20% chance to lower Defense by two steps.
 Animation = THUNDERFANG
 #-------------------------------
 [VOLTSEEKERS]
@@ -6346,7 +6346,7 @@ TotalPP = 1
 Target = User
 FunctionCode = UseAllOtherSoundMoves
 Flags = Sound,Uninvocable
-Description = The user rocks out by using each Sound-based move they know. Only one use per battle.
+Description = The user rocks out by using each Sound-based move it knows. Only one use per battle.
 Animation = UPROAR
 #-------------------------------
 #		PSYCHIC MOVES
@@ -6414,7 +6414,7 @@ Target = NearOther
 FunctionCode = DisableTargetLastMoveUsed
 Flags = CanProtect,Slice
 EffectChance = 100
-Description = Splits off a section of the target's psyche. Disables their last used move for five turns.
+Description = Splits off a section of the target's psyche. This disables its last used move for five turns.
 Animation = PSYCHOCUT
 #-------------------------------
 [CORECOLLAPSE]
@@ -6526,7 +6526,7 @@ TotalPP = 8
 Target = NearOther
 FunctionCode = SleepTargetIfStatused
 Flags = CanProtect,CanMagicCoat
-Description = The user swings its pendulum to cure a statused target, but make them fall into a deep sleep.
+Description = The user swings its pendulum to cure a statused target, but make it fall into a deep sleep.
 Animation = HYPNOSIS
 #-------------------------------
 [INVITEECLIPSE]
@@ -6617,7 +6617,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpDef1
 Flags = CanProtect,Pulse
 EffectChance = 20
-Description = The target is hit by a weak telekinetic force. It has a 20% chance to lower the target's Sp. Def.
+Description = The target is hit by a weak telekinetic force. This has a 20% chance to lower Sp. Def.
 Animation = CONFUSION
 #-------------------------------
 [MITOSIS]
@@ -6642,7 +6642,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpDef1
 Flags = CanProtect,Pulse
 EffectChance = 20
-Description = The target is hit by a strong telekinetic force. It has a 20% chance to lower Sp. Def.
+Description = The target is hit by a strong telekinetic force. This has a 20% chance to lower Sp. Def.
 Animation = PSYCHIC
 #-------------------------------
 [ODDROOM]
@@ -6741,7 +6741,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = CritsAgainstRaisedStats
 Flags = CanProtect
-Description = Pierces the mind of the target, inflicting doubt in their abilities, guaranteeing a critical hit on foes with boosted stats.
+Description = Pierces the mind of the target, inflicting doubt in its abilities, guaranteeing a critical hit on foes with boosted stats.
 Animation = EXTRASENSORY
 #-------------------------------
 [PSYCHESWITCH]
@@ -6793,7 +6793,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpDef1
 Flags = CanProtect
 EffectChance = 40
-Description = The user manifests a piercing bolt of psychic energy. It has a 40% chance to lower Sp. Def.
+Description = The user manifests a piercing bolt of psychic energy. This has a 40% chance to lower Sp. Def.
 Animation = PSYSHOCK
 #-------------------------------
 [PULSAR]
@@ -6868,7 +6868,7 @@ TotalPP = 30
 Target = NearOther
 FunctionCode = Basic
 Flags = CanProtect,CanRandomCrit
-Description = The target is scrutinized, damaging their psyche. Can random critical hit.
+Description = The target is scrutinized, damaging its psyche. Can random critical hit.
 Animation = CONFUSION
 #-------------------------------
 [SELECTIVEMEMORY]
@@ -6940,7 +6940,7 @@ Accuracy = 0
 TotalPP = 10
 Target = NearAlly
 FunctionCode = RaiseTargetSpAtkSpDef2
-Description = The user imparts knowledge on its ally Pokémon, raising their Sp. Atk and Sp. Def by two steps.
+Description = The user imparts knowledge on its ally Pokémon, raising its Sp. Atk and Sp. Def by two steps.
 Animation = COACHING
 #-------------------------------
 #		ICE MOVES
@@ -6956,7 +6956,7 @@ Target = AllNearFoes
 FunctionCode = SetTargetSpeedZero
 Flags = CanProtect
 EffectChance = 100
-Description = The user chills all near foes so severely that their speed becomes zero.
+Description = The user chills all near foes so severely that their Speed becomes zero.
 Animation = SHEERCOLD
 #-------------------------------
 [AURORAFLASH]
@@ -6971,7 +6971,7 @@ Priority = 1
 FunctionCode = LowerTargetAtk1
 Flags = CanProtect,Light
 EffectChance = 100
-Description = An aurora borealis flashes brightly at the target, lowering their Attack. Always goes first.
+Description = An aurora borealis flashes brightly at the target, lowering its Attack. Always goes first.
 #-------------------------------
 [CHILL]
 Name = Chill
@@ -6995,7 +6995,7 @@ Target = NearOther
 FunctionCode = Frostbite
 Flags = CanProtect
 EffectChance = 10
-Description = The user grabs the target in a chilly embrace. It has a 10% chance to frostbite.
+Description = The user grabs the target in a chilly embrace. This has a 10% chance to frostbite.
 Animation = ICEHAMMER
 #-------------------------------
 [COLDSNAP]
@@ -7047,7 +7047,7 @@ Target = AllNearFoes
 FunctionCode = Frostbite
 Flags = CanProtect,Wind
 EffectChance = 20
-Description = The user summons a wind that drains vitality from all nearby foes. This has a 20% chance to frostbite them.
+Description = The user summons a wind that drains vitality from all nearby foes. This has a 20% chance to frostbite.
 Animation = ICYWIND
 #-------------------------------
 [FRIGIDJEALOUSY]
@@ -7074,7 +7074,7 @@ Target = NearOther
 FunctionCode = LowerTargetDef1
 Flags = CanProtect
 EffectChance = 40
-Description = The user jabs the target with a sharp icicle. It has a 40% chance to lower Defense.
+Description = The user jabs the target with a sharp icicle. This has a 40% chance to lower Defense.
 #-------------------------------
 [FROSTFIST]
 Name = Frost Fist
@@ -7100,7 +7100,7 @@ Target = NearOther
 FunctionCode = Frostbite
 Flags = CanProtect
 EffectChance = 30
-Description = The target is overwhelmed by cold energy. It has a 30% chance to frostbite.
+Description = The target is overwhelmed by cold energy. This has a 30% chance to frostbite.
 #-------------------------------
 [FROSTSPIKES]
 Name = Frost Spikes
@@ -7124,7 +7124,7 @@ Target = NearOther
 FunctionCode = FrostbiteTargetLowerTargetDef2
 Flags = CanProtect,Biting,FakeRandomEffect
 EffectChance = 100
-Description = The user chomps down with icy cold fangs. It has a 20% chance to frostbite and a 20% chance to lower Defense by two steps.
+Description = The user chomps down with icy cold fangs. This has a 20% chance to frostbite and a 20% chance to lower Defense by two steps.
 Animation = ICEFANG
 #-------------------------------
 [GLACIALRAM]
@@ -7178,7 +7178,7 @@ Target = NearOther
 FunctionCode = MinTargetSpdEvasion
 Flags = CanProtect
 EffectChance = 100
-Description = The user freezes the target in place, dealing damage and minimizing their Speed and Evasion.
+Description = The user freezes the target in place, dealing damage and minimizing its Speed and Evasion.
 Animation = ICEBEAM
 #-------------------------------
 [HYPOTHERMIATE]
@@ -7218,7 +7218,7 @@ Target = NearOther
 FunctionCode = LowerTargetDef1
 Flags = CanProtect,Slice
 EffectChance = 20
-Description = The user slashes the target with ice like a sword. It has a 20% chance to lower Defense.
+Description = The user slashes the target with ice like a sword. This has a 20% chance to lower Defense.
 Animation = SUBZEROSLAMMER
 #-------------------------------
 [ICENINEWALL]
@@ -7269,7 +7269,7 @@ Target = NearOther
 FunctionCode = TargetHasHalvedHealing
 Flags = CanProtect
 EffectChance = 100
-Description = Injects supercold liquid into the target, damaging them and halving all future healing.
+Description = Injects supercold liquid into the target, damaging it and halving all future healing.
 Animation = FROSTBARB
 #-------------------------------
 [INURE]
@@ -7281,7 +7281,7 @@ TotalPP = 3
 Target = User
 FunctionCode = StartUserShedTypeWeaknesses3
 Flags = CanSnatch
-Description = The user readies for the harshest environments. The next 3 hits against it cannot be super effective or hyper effective.
+Description = The user readies for the harshest environments. The next three hits against it cannot be super effective or hyper effective.
 #-------------------------------
 [INVITEHAIL]
 Name = Invite Hail
@@ -7341,7 +7341,7 @@ TotalPP = 6
 Target = User
 FunctionCode = RaiseUserAtkDef2Spd1
 Flags = CanSnatch,Dance
-Description = The user raises their Attack and Defense by two steps, and Speed by one step.
+Description = The user raises its Attack and Defense by two steps, and Speed by one step.
 #-------------------------------
 [SHIVERSQUIRM]
 Name = Shiver Squirm
@@ -7378,7 +7378,7 @@ TotalPP = 10
 Target = NearFoe
 FunctionCode = StartHail8
 Flags = CanProtect
-Description = The user makes the target to trip into a huge pile of snow, damaging them and summoning hail for eight turns.
+Description = The user makes the target trip into a huge pile of snow, damaging it and summoning hail for eight turns.
 Animation = HAIL
 #-------------------------------
 [SNOWYSORROWS]
@@ -7442,7 +7442,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = HitOncePerUserTeamMemberPhysical
 Flags = CanProtect
-Description = Hits once for each party Pokémon. Deals more damage based on their Attack.
+Description = Hits once for each party Pokémon. Deals more damage based on each party member's Attack.
 Animation = ICEPUNCH
 #-------------------------------
 #		DRAGON MOVES
@@ -7493,7 +7493,7 @@ TotalPP = 15
 Target = NearOther
 FunctionCode = RemovesTargetItem
 Flags = CanProtect
-Description = The user spits digestive juices at the target, destroying their held item.
+Description = The user spits digestive juices at the target, destroying its held item.
 #-------------------------------
 [CALAMITOUSSLASH]
 Name = Calamitous Slash
@@ -7506,7 +7506,7 @@ Target = NearOther
 FunctionCode = BurnOrFrostbiteTargetBasedOnHigherStatIfInEclipse
 Flags = CanProtect,Slice
 EffectChance = 100
-Description = The user slashes the foe with disastrous power. During eclipse, the target becomes burned or frostbitten, depending on their stats.
+Description = The user slashes the foe with disastrous power. During eclipse, the target becomes burned or frostbitten, depending on its stats.
 Animation = DRAGONCLAW
 #-------------------------------
 [CARNAGE]
@@ -7597,7 +7597,7 @@ Target = NearOther
 FunctionCode = BurnOrFrostbiteTargetBasedOnHigherStat
 Flags = CanProtect
 EffectChance = 30
-Description = Exhales magical fumes with a 30% chance to burn or frostbite the target depending on their stats.
+Description = Exhales magical fumes with a 30% chance to burn or frostbite the target depending on its stats.
 #-------------------------------
 [DRAGOMASTWAVES]
 Name = Dragomast Waves
@@ -7660,7 +7660,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = TwoTurnAttackBurnOrFrostbiteTargetBasedOnHigherStat
 Flags = CanProtect
-Description = The user charges, then attacks on the second turn. This burns or frostbites the target depending on their stats.
+Description = The user charges, then attacks on the second turn. This burns or frostbites the target depending on its stats.
 Animation = DIAMETRICBREATH
 #-------------------------------
 [GNAW]
@@ -7725,7 +7725,7 @@ Target = NearOther
 FunctionCode = Waterlog
 Flags = CanProtect
 EffectChance = 50
-Description = The user strikes from swampy ground like a serpent. It has a 50% chance to waterlog.
+Description = The user strikes from swampy ground like a serpent. This has a 50% chance to waterlog.
 Animation = DRAGONRUSH
 #-------------------------------
 [JETSPEED]
@@ -7750,7 +7750,7 @@ TotalPP = 12
 Target = NearOther
 FunctionCode = LowerTargetHighestStat4
 Flags = CanMagicCoat
-Description = The user looms over the target with awful menace, lowering their highest stat by four steps.
+Description = The user looms over the target with awful menace, lowering its highest stat by four steps.
 #-------------------------------
 [OCCULTATION]
 Name = Occultation
@@ -7801,7 +7801,7 @@ Target = NearOther
 FunctionCode = Flinch
 Flags = CanProtect,Wind
 EffectChance = 40
-Description = The user whips up a tornado to tear at the target. It has a 40% chance to flinch the target.
+Description = The user whips up a tornado to tear at the target. This has a 40% chance to flinch the target.
 #-------------------------------
 [SLUMBERINGROAR]
 Name = Slumbering Roar
@@ -7852,7 +7852,7 @@ Target = NearOther
 FunctionCode = NumbBurnOrFrostbiteTarget
 Flags = CanProtect
 EffectChance = 60
-Description = The user strikes with a simultaneous three-beam attack. It has a 20% chance each to numb, burn, or frostbite.
+Description = The user strikes with a simultaneous three-beam attack. This has a 20% chance each to numb, burn, or frostbite.
 Animation = TRIATTACK
 #-------------------------------
 [TYRANTSFIT]
@@ -7918,7 +7918,7 @@ TotalPP = 15
 Target = NearOther
 FunctionCode = RaiseTargetAtkSpAtk3TargetHitsSelfAdaptive
 Flags = CanProtect,CanMagicCoat
-Description = The user insults the target using a compliment. Their Attack and Sp. Atk are raised by three steps, but they hurt themselves in confusion.
+Description = The user insults the target using a compliment. This raises its Attack and Sp. Atk by three steps, but it hurts itself in confusion.
 Animation = FLATTER
 #-------------------------------
 [BADBLOOD]
@@ -7981,7 +7981,7 @@ TotalPP = 3
 Target = AllNearFoes
 FunctionCode = SacrificeAllySleepTargetNextTurn
 Flags = CanProtect,CanMagicCoat
-Description = The user sacrifices their ally to cover all near foes in total darkness, making them drowsy. Fails if the user has no ally.
+Description = The user sacrifices its ally to cover all near foes in total darkness, making them drowsy. Fails if the user has no ally.
 Animation = DARKVOID
 #-------------------------------
 [CALTROPARTS]
@@ -8007,7 +8007,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = PowerDoublesTargetLastAlive
 Flags = CanProtect
-Description = If the target is the last able member of their party, this attack's power is doubled.
+Description = If the target is the last able member of its party, this attack's power is doubled.
 Animation = NIGHTSLASH
 #-------------------------------
 [CULL]
@@ -8020,7 +8020,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = FaintsTargetBelowQuarterOfTotalHP
 Flags = CanProtect
-Description = The user tries to pick off a weak target. After damage, if the target is below 25% HP, they instantly faint.
+Description = The user tries to pick off a weak target. After damage, if the target is below 25% HP, it instantly faints.
 Animation = NIGHTSLASH
 #-------------------------------
 [DARKALLURE]
@@ -8034,7 +8034,7 @@ Target = NearOther
 FunctionCode = Leech
 Flags = CanProtect,Sound
 EffectChance = 10
-Description = The user burrows into the target's subconscious with emotional manipulation. It has a 10% chance to leech.
+Description = The user burrows into the target's subconscious with emotional manipulation. This has a 10% chance to leech.
 Animation = TEASE
 #-------------------------------
 [DISARMINGSHOT]
@@ -8110,7 +8110,7 @@ TotalPP = 5
 Target = User
 FunctionCode = RaiseUserMainStats2IfFoeBelowHalf
 Flags = CanSnatch
-Description = The user raises all of their stats by two steps. Fails unless a foe is below half health.
+Description = The user raises all of its stats by two steps. Fails unless a foe is below half health.
 Animation = NASTYPLOT
 #-------------------------------
 [GRIMVISIONS]
@@ -8138,7 +8138,7 @@ Target = NearOther
 FunctionCode = Flinch
 Flags = CanProtect,Pulse
 EffectChance = 40
-Description = The target is attacked with a pulse of negative feelings. It has a 40% chance to flinch the target.
+Description = The target is attacked with a pulse of negative feelings. This has a 40% chance to flinch the target.
 Animation = DARKPULSE
 #-------------------------------
 [HATEFULHAYMAKER]
@@ -8362,7 +8362,7 @@ Target = AllNearFoes
 FunctionCode = LowerTargetAtk1
 Flags = CanProtect,Slice
 EffectChance = 100
-Description = The user slashes all around them, creating deep scars on all nearby foes. This lowers each target's Attack.
+Description = The user slashes all around itself, creating deep scars on all nearby foes. This lowers each target's Attack.
 #-------------------------------
 [SCHEME]
 Name = Scheme
@@ -8437,7 +8437,7 @@ TotalPP = 5
 Target = NearOther
 FunctionCode = StareDown
 Flags = CanProtect
-Description = Stares harshly, dealing double damage if they hurt the user this turn. Only usable on the first turn.
+Description = Stares harshly, dealing double damage if the target hurts the user this turn. Only usable on the first turn.
 Animation = FREEZINGGLARE
 #-------------------------------
 [SWEETSELENE]
@@ -8503,7 +8503,7 @@ Target = NearOther
 FunctionCode = Waterlog
 Flags = CanProtect
 EffectChance = 10
-Description = The user submerges the target in water, then bludgeons them repeatedly. This has a 10% chance to waterlog.
+Description = The user submerges the target in water, then bludgeons it repeatedly. This has a 10% chance to waterlog.
 Animation = LIQUIDATION
 #-------------------------------
 #		FAIRY MOVES
@@ -8519,7 +8519,7 @@ Target = NearOther
 FunctionCode = Dizzy
 Flags = CanProtect,Sound
 EffectChance = 30
-Description = The user sings with reckless abandon, annoying the target. There's a 30% chance they become dizzy.
+Description = The user sings with reckless abandon, annoying the target. This has a 10% chance to dizzy.
 #-------------------------------
 [BASHANDBORROW]
 Name = Bash and Borrow
@@ -8593,7 +8593,7 @@ Target = NearOther
 FunctionCode = Leech
 Flags = CanProtect
 EffectChance = 100
-Description = Leeches the target by kissing them with its thin mouth.
+Description = Leeches the target by kissing it with its thin mouth.
 Animation = DRAININGKISS
 #-------------------------------
 [DREAMDANCE]
@@ -8605,7 +8605,7 @@ TotalPP = 6
 Target = User
 FunctionCode = RaiseUserSpAtk4
 Flags = CanSnatch,Dance
-Description = The user dances in tune with a dreamlike energy, raising their Sp. Atk by four steps.
+Description = The user dances in tune with a dreamlike energy, raising its Sp. Atk by four steps.
 #-------------------------------
 [DREAMSCAPE]
 Name = Dreamscape
@@ -8705,7 +8705,7 @@ Target = NearOther
 FunctionCode = LowerTargetAtk1
 Flags = CanProtect
 EffectChance = 50
-Description = The user plays with the target with unnecessary force. It has a 50% chance to lower Attack.
+Description = The user plays with the target with unnecessary force. This has a 50% chance to lower Attack.
 Animation = PLAYROUGH
 #-------------------------------
 [GEASGALE]
@@ -8719,7 +8719,7 @@ Target = NearOther
 FunctionCode = JinxTarget
 Flags = CanProtect,Wind
 EffectChance = 30
-Description = The target is punished by a barrage of fae wind. This has a 30% chance of jinxing them.
+Description = The target is punished by a barrage of fae wind. This has a 30% chance of jinxing it.
 Animation = FAIRYWIND
 #-------------------------------
 [GEMFORGEDOATH]
@@ -8808,7 +8808,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = JinxTarget
 Flags = CanProtect,CanMagicCoat
-Description = The user hopes for bad luck, jinxing the target. Attacks against them crit and pierce protection.
+Description = The user hopes for bad luck, jinxing the target. Attacks against it crit and pierce protection.
 Animation = MEANLOOK
 #-------------------------------
 [INFINITEFORCE]
@@ -8872,7 +8872,7 @@ Target = NearOther
 FunctionCode = JinxTarget
 Flags = CanProtect
 EffectChance = 30
-Description = The user causes an accident, damaging the target. This has a 30% chance of jinxing them.
+Description = The user causes an accident, damaging the target. This has a 30% chance of jinxing it.
 Animation = LOWSWEEP
 #-------------------------------
 [MISHAP]
@@ -8886,7 +8886,7 @@ Target = NearOther
 FunctionCode = JinxTarget
 Flags = CanProtect
 EffectChance = 50
-Description = The user causes the target to trip and fall. This has a 50% chance of jinxing them.
+Description = The user causes the target to trip and fall. This has a 50% chance of jinxing it.
 Animation = LOWKICK
 #-------------------------------
 [MISTBURST]
@@ -9059,7 +9059,7 @@ Target = NearOther
 FunctionCode = JinxTarget
 Flags = CanProtect
 EffectChance = 100
-Description = The user uses fae magic to invoke the target's true name, jinxing them.
+Description = The user uses fae magic to invoke the target's true name, jinxing it.
 Animation = MEANLOOK
 #-------------------------------
 [WARDPRESS]
@@ -9099,7 +9099,7 @@ Target = NearOther
 FunctionCode = JinxTarget
 Flags = CanProtect,Wind
 EffectChance = 50
-Description = A mischevious wind whips around to attack the target. This has a 50% chance of jinxing them.
+Description = A mischevious wind whips around to attack the target. This has a 50% chance of jinxing it.
 Animation = FAIRYWIND
 #-------------------------------
 #		QMARKS MOVES
