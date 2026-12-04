@@ -212,7 +212,9 @@ user.pbThis(true)))
             move.pbEndOfMoveUsageEffect(user, targets, numHits, switchedBattlers)
         end
         # Misdirecting Fog
-        unless switchedBattlers.include?(user.index) || user.effectActive?(:MisdirectingFogSelected)
+        unless switchedBattlers.include?(user.index) || user.effectActive?(:MisdirectingFogSelected) ||
+               (move.is_a?(PokeBattle_ForetoldMove) && !move.foretoldDamagingTurn?) ||
+               (move.is_a?(PokeBattle_TwoTurnMove) && !move.damagingMove?)
             fogSending = false
             targets.each do |target|
                 next unless target.pbOwnSide.effectActive?(:MisdirectingFog)

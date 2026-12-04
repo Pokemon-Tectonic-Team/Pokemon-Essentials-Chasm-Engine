@@ -771,7 +771,7 @@ class PokeBattle_Battler
             targets.each do |b|
                 b.damageState.missed = false
                 next if b.damageState.unaffected
-                if skipAccuracyCheck || pbSuccessCheckPerHit(move, user, b)
+                if (skipAccuracyCheck && !@battle.foretoldMove) || pbSuccessCheckPerHit(move, user, b)
                     numTargets += 1
                 else
                     b.damageState.missed = true
