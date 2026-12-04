@@ -539,7 +539,6 @@ class PokeBattle_TwoTurnMove < PokeBattle_Move
     def chargingTurnMove?; return true; end
 
     def worksWithNoTargets?(user = nil)
-        return false if user.nil?
         return true if @chargingTurn && !@damagingTurn
         return false
     end
