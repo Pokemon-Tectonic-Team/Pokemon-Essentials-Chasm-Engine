@@ -3,6 +3,7 @@
 #
 #   ruby rxmap.rb text < Map001.rxdata > Map001.txt
 #   ruby rxmap.rb map < Map001.txt > Map001.rxdata
+#   git config filter.rxmap.process "ruby rxmap.rb process"
 #
 # Every map has exactly one text, so encoding the decoded text gives the text back.
 #
@@ -775,6 +776,131 @@ module RxMap
             return values
         end
     end
+
+    MARSHAL_HEADER = "\x04\x08".b.freeze
+    CONFLICT_MARKER = /^(?:<<<<<<<|>>>>>>>)(?: |$)/n
+
+    # What git stores for a working-tree file. Text comes back unchanged when it has conflict markers
+    # or doesn't parse, since `git diff` cleans a conflicted file and fails if clean does; CI and the
+    # debug boot catch it instead, and text that doesn't parse is reported to the block. Text that
+    # parses, such as a resolved merge, is stored canonical.
+    def self.clean(data)
+        return to_text(data) if data.start_with?(MARSHAL_HEADER)
+        return data if data.match?(CONFLICT_MARKER)
+        begin
+            return to_text(to_map(data))
+        rescue StandardError => e
+            yield e.message if block_given?
+            return data
+        end
+    end
+
+    # What git writes to the working tree for a stored file. Conflicted text stays text until it's
+    # resolved, and a map stored as binary, as before the migration, is already what RMXP reads.
+    def self.smudge(data)
+        return data if data.start_with?(MARSHAL_HEADER) || data.match?(CONFLICT_MARKER)
+        return to_map(data)
+    end
+
+    # git's long-running filter process ("Long Running Filter Process" in gitattributes(5)), which
+    # serves every file of a git command from one Ruby start
+    class Filter
+        MAX_DATA = 65_516
+
+        def initialize(input, output)
+            @input = input
+            @output = output
+        end
+
+        def run
+            handshake
+            while (headers = read_list(true))
+                serve(headers)
+            end
+        end
+
+        def handshake
+            hello = read_list
+            raise Error, "not git's filter protocol" unless hello[0] == "git-filter-client" && hello.include?("version=2")
+            write_list(["git-filter-server", "version=2"])
+            write_list(read_list & ["capability=clean", "capability=smudge"])
+        end
+
+        def serve(headers)
+            fields = headers.to_h do |header|
+                key, value = header.split("=", 2)
+                [key, value]
+            end
+            data = read_content
+            begin
+                case fields["command"]
+                when "clean"
+                    result = RxMap.clean(data) { |message| warn "rxmap: #{fields['pathname']}: stored as it is: #{message}" }
+                when "smudge" then result = RxMap.smudge(data)
+                else raise Error, "unknown command #{fields['command'].inspect}"
+                end
+            rescue StandardError => e
+                warn "rxmap: #{fields['pathname']}: #{e.message}"
+                write_list(["status=error"])
+                return
+            end
+            write_list(["status=success"])
+            write_content(result)
+            write_list([])
+        end
+
+        # The next packet's data, :flush, or nil at the end of input
+        def read_packet
+            length = @input.read(4)
+            return nil if length.nil?
+            raise Error, "a packet length isn't four hex digits" unless length =~ /\A\h{4}\z/n
+            size = length.to_i(16)
+            return :flush if size == 0
+            raise Error, "packet length #{size} is reserved" if size < 4
+            data = @input.read(size - 4)
+            raise Error, "a packet is cut short" unless data && data.bytesize == size - 4
+            return data
+        end
+
+        # The lines up to the next flush, or nil if input ends first and that's allowed
+        def read_list(end_allowed = false)
+            lines = []
+            loop do
+                packet = read_packet
+                return nil if packet.nil? && end_allowed && lines.empty?
+                raise Error, "git's input ended mid-request" if packet.nil?
+                return lines if packet == :flush
+                lines << packet.chomp
+            end
+        end
+
+        def read_content
+            data = "".b
+            loop do
+                packet = read_packet
+                raise Error, "git's input ended mid-file" if packet.nil?
+                return data if packet == :flush
+                data << packet
+            end
+        end
+
+        def write_list(lines)
+            lines.each { |line| write_packet("#{line}\n") }
+            @output.write("0000")
+            @output.flush
+        end
+
+        def write_content(data)
+            data = data.b
+            (0...data.bytesize).step(MAX_DATA) { |start| write_packet(data.byteslice(start, MAX_DATA)) }
+            @output.write("0000")
+        end
+
+        def write_packet(data)
+            @output.write(format("%04x", data.bytesize + 4))
+            @output.write(data)
+        end
+    end
 end
 
 if $0 == __FILE__
@@ -784,12 +910,15 @@ if $0 == __FILE__
         case ARGV
         when ["text"] then $stdout.write(RxMap.to_text($stdin.read))
         when ["map"] then $stdout.write(RxMap.to_map($stdin.read))
+        when ["process"] then RxMap::Filter.new($stdin, $stdout).run
         else
-            warn "usage: ruby rxmap.rb text|map < input > output"
+            warn "usage: ruby rxmap.rb text|map < input > output, or ruby rxmap.rb process as git's filter"
             exit 2
         end
     rescue RxMap::Error => e
         warn "rxmap: #{e.message}"
+        exit 1
+    rescue Errno::EPIPE
         exit 1
     end
 end

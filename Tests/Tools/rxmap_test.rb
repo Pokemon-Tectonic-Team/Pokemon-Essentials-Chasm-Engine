@@ -1,6 +1,7 @@
 require_relative "../support/test_helper"
 require "open3"
 require "rbconfig"
+require "tmpdir"
 
 # rxmap runs in a subprocess: it loads maps through its own stand-ins for RMXP's classes, and the
 # harness's Color and Tone have no _load.
@@ -158,5 +159,176 @@ class RxMapTest < Minitest::Test
         change = "list = page.instance_variable_get(:@list); list.insert(1, list.last.dup.tap { |c| c.instance_variable_set(:@indent, 1) })"
 
         assert_includes encode_error(text, change), "command 3 ends a block with an empty command before it"
+    end
+
+    CONFLICTED = "<<<<<<<\nrxmap 1\n=======\nrxmap 1\n>>>>>>> theirs\n".freeze
+
+    def packet(data)
+        return format("%04x", data.bytesize + 4) + data
+    end
+
+    def packet_list(*lines)
+        return "#{lines.map { |line| packet("#{line}\n") }.join}0000"
+    end
+
+    def packet_content(data)
+        return "#{data.b.scan(/.{1,65516}/mn).map { |chunk| packet(chunk) }.join}0000".b
+    end
+
+    # The packets between each flush of git's protocol
+    def packet_lists(output)
+        lists = [[]]
+        until output.empty?
+            size = output[0, 4].to_i(16)
+
+            assert_operator size, :<=, 65_520
+            if size == 0
+                lists << []
+                output = output[4..]
+            else
+                lists.last << output[4, size - 4]
+                output = output[size..]
+            end
+        end
+        lists.pop
+        return lists
+    end
+
+    # rxmap's filter process given these [command, content] requests, as git would send them: its
+    # [status, content] responses, and its error text
+    def filter(*requests)
+        input = packet_list("git-filter-client", "version=2") + packet_list("capability=clean", "capability=smudge", "capability=delay")
+        requests.each { |command, data| input += packet_list("command=#{command}", "pathname=Data/Map001.rxdata") + packet_content(data) }
+        output, error, status = Open3.capture3(RbConfig.ruby, RXMAP, "process", stdin_data: input.b, binmode: true)
+        raise "rxmap process failed: #{error}" unless status.success?
+
+        lists = packet_lists(output)
+
+        assert_equal [["git-filter-server\n", "version=2\n"], ["capability=clean\n", "capability=smudge\n"]], lists.shift(2)
+        responses = []
+        until lists.empty?
+            status_line = lists.shift
+            if status_line == ["status=success\n"]
+                responses << [:success, lists.shift.join]
+
+                assert_equal [], lists.shift
+            else
+                responses << [status_line, nil]
+            end
+        end
+        return responses, error
+    end
+
+    def test_filter_smudges_text_to_a_map_and_cleans_it_back
+        text = map_text("Wait 4")
+        map, = rxmap("map", text)
+
+        responses, = filter(["smudge", text], ["clean", map])
+
+        assert_equal [[:success, map], [:success, text.b]], responses
+    end
+
+    def test_filter_sends_a_map_larger_than_a_packet
+        text = map_text(*["Wait 4"] * 10_000)
+        map, = rxmap("map", text)
+
+        responses, = filter(["clean", map], ["smudge", text])
+
+        assert_equal [[:success, text.b], [:success, map]], responses
+    end
+
+    def test_filter_passes_conflicted_text_through_both_ways
+        responses, = filter(["clean", CONFLICTED], ["smudge", CONFLICTED])
+
+        assert_equal [[:success, CONFLICTED]] * 2, responses
+    end
+
+    def test_filter_cleans_resolved_text_to_its_canonical_form
+        text = map_text("trigger 1", "graphic.direction 8")
+
+        responses, = filter(["clean", text])
+
+        assert_equal [[:success, map_text("graphic.direction 8", "trigger 1")]], responses
+    end
+
+    def test_filter_passes_text_that_does_not_parse_through_clean
+        text = map_text("NotACommand")
+
+        responses, = filter(["clean", text])
+
+        assert_equal [[:success, text.b]], responses
+    end
+
+    def test_filter_passes_a_map_stored_as_binary_through_smudge
+        map, = rxmap("map", map_text)
+
+        responses, = filter(["smudge", map])
+
+        assert_equal [[:success, map]], responses
+    end
+
+    def test_filter_reports_a_failed_smudge_and_serves_the_next_file
+        text = map_text
+
+        responses, error = filter(["smudge", map_text("NotACommand")], ["smudge", text])
+
+        assert_equal [["status=error\n"], nil], responses[0]
+        assert_equal :success, responses[1][0]
+        assert_match(%r{rxmap: Data/Map001\.rxdata: .*unknown command NotACommand}, error)
+    end
+
+    def test_filter_reports_text_that_clean_stores_as_it_is
+        _responses, error = filter(["clean", map_text("NotACommand")])
+
+        assert_includes error, "rxmap: Data/Map001.rxdata: stored as it is: "
+    end
+
+    # git's output and error text, and its exit status, which must be one of these
+    def git(dir, *args, allowed: [0])
+        output, error, status = Open3.capture3("git", *args, chdir: dir, binmode: true)
+        raise "git #{args.join(' ')} failed: #{error}" unless allowed.include?(status.exitstatus)
+        return output, error, status.exitstatus
+    end
+
+    # A temporary repository with the filter configured and this map added, and the error text of
+    # adding it
+    def in_git_repository(map)
+        skip "git isn't installed" unless system("git", "--version", out: File::NULL, err: File::NULL)
+        Dir.mktmpdir do |dir|
+            git(dir, "init", "-q")
+            git(dir, "config", "filter.rxmap.process", "\"#{RbConfig.ruby}\" \"#{RXMAP}\" process")
+            git(dir, "config", "filter.rxmap.required", "true")
+            # As on Windows, under the repository's text=auto: without -text git warns that it will
+            # turn the map text's line endings to CRLF
+            git(dir, "config", "core.autocrlf", "true")
+            File.write(File.join(dir, ".gitattributes"), "* text=auto\n*.rxdata filter=rxmap -text\n")
+            File.binwrite(File.join(dir, "Map001.rxdata"), map)
+            _output, error, = git(dir, "add", ".")
+            yield dir, File.join(dir, "Map001.rxdata"), error
+        end
+    end
+
+    def test_git_stores_maps_as_text_and_checks_them_out_as_maps
+        text = map_text("Wait 4")
+        map, = rxmap("map", text)
+
+        in_git_repository(map) do |dir, path, error|
+            stored, = git(dir, "show", ":Map001.rxdata")
+            File.delete(path)
+            git(dir, "checkout", "--", "Map001.rxdata")
+
+            assert_equal "", error
+            assert_equal text.b, stored
+            assert_equal map, File.binread(path)
+        end
+    end
+
+    def test_git_diff_shows_a_conflicted_map_rather_than_failing
+        in_git_repository(rxmap("map", map_text)[0]) do |dir, path|
+            File.binwrite(path, CONFLICTED)
+            _output, _error, status = git(dir, "diff", "--quiet", allowed: [0, 1])
+
+            assert_equal 1, status
+        end
     end
 end
