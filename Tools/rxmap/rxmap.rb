@@ -1,0 +1,795 @@
+# Converts RPG Maker XP maps (MapNNN.rxdata) to a line-based text and back, so that git can store,
+# diff and merge maps as text while RMXP and the game keep reading .rxdata.
+#
+#   ruby rxmap.rb text < Map001.rxdata > Map001.txt
+#   ruby rxmap.rb map < Map001.txt > Map001.rxdata
+#
+# Every map has exactly one text, so encoding the decoded text gives the text back.
+#
+# It runs on the game's bundled Ruby, which has no standard library, and on macOS's own Ruby: core
+# Ruby only, and nothing newer than Ruby 2.6. It defines stand-ins for RMXP's classes only where the
+# game hasn't defined them, so it reads Table, Color and Tone only through _dump and _load.
+module RxMap
+    VERSION = 1
+
+    class Error < StandardError; end
+
+    def self.define_class(owner, name, &body)
+        return owner.const_get(name, false) if owner.const_defined?(name, false)
+        return owner.const_set(name, Class.new(&body))
+    end
+
+    # A Table, Color or Tone kept as the bytes its _dump gives
+    RAW_CLASS = proc do
+        def self._load(data)
+            object = allocate
+            object.instance_variable_set(:@data, data)
+            return object
+        end
+
+        def _dump(_level)
+            return @data
+        end
+    end
+
+    define_class(Object, :Table, &RAW_CLASS)
+    define_class(Object, :Color, &RAW_CLASS)
+    define_class(Object, :Tone, &RAW_CLASS)
+    Object.const_set(:RPG, Module.new) unless Object.const_defined?(:RPG, false)
+    define_class(::RPG, :Map)
+    define_class(::RPG, :AudioFile)
+    define_class(::RPG, :Event)
+    define_class(::RPG::Event, :Page)
+    define_class(::RPG::Event::Page, :Condition)
+    define_class(::RPG::Event::Page, :Graphic)
+    define_class(::RPG, :EventCommand)
+    define_class(::RPG, :MoveRoute)
+    define_class(::RPG, :MoveCommand)
+
+    # Every RMXP event command but the derived 0 and 509
+    COMMANDS = {
+        101 => "Text", 401 => "Text+", 102 => "Choices", 402 => "When", 403 => "WhenCancel", 404 => "EndChoices",
+        103 => "InputNumber", 104 => "TextOptions", 105 => "ButtonInput", 106 => "Wait", 108 => "Comment",
+        408 => "Comment+", 111 => "If", 411 => "Else", 412 => "EndIf", 112 => "Loop", 413 => "EndLoop",
+        113 => "BreakLoop", 115 => "Exit", 116 => "EraseEvent", 117 => "CallCommon", 118 => "Label",
+        119 => "JumpToLabel", 121 => "Switch", 122 => "Variable", 123 => "SelfSwitch", 124 => "Timer", 125 => "Gold",
+        126 => "Items", 127 => "Weapons", 128 => "Armor", 129 => "Party", 131 => "Windowskin", 132 => "BattleBGM",
+        133 => "BattleEndME", 134 => "SaveAccess", 135 => "MenuAccess", 136 => "EncounterAccess",
+        201 => "Transfer", 202 => "SetEventLocation", 203 => "ScrollMap", 204 => "MapSettings", 205 => "FogTone",
+        206 => "FogOpacity", 207 => "Animation", 208 => "Transparent", 209 => "MoveRoute", 210 => "WaitForMove",
+        221 => "PrepareTransition", 222 => "Transition", 223 => "ScreenTone", 224 => "ScreenFlash",
+        225 => "ScreenShake", 231 => "ShowPicture", 232 => "MovePicture", 233 => "RotatePicture",
+        234 => "PictureTone", 235 => "ErasePicture", 236 => "Weather", 241 => "PlayBGM", 242 => "FadeBGM",
+        245 => "PlayBGS", 246 => "FadeBGS", 247 => "MemorizeAudio", 248 => "RestoreAudio", 249 => "PlayME",
+        250 => "PlaySE", 251 => "StopSE", 301 => "Battle", 601 => "IfWin", 602 => "IfEscape", 603 => "IfLose",
+        604 => "EndBattle", 302 => "Shop", 605 => "Shop+", 303 => "NameInput", 311 => "ChangeHP", 312 => "ChangeSP",
+        313 => "ChangeState", 314 => "RecoverAll", 315 => "ChangeEXP", 316 => "ChangeLevel",
+        317 => "ChangeParameters", 318 => "ChangeSkills", 319 => "ChangeEquipment", 320 => "ChangeActorName",
+        321 => "ChangeActorClass", 322 => "ChangeActorGraphic", 331 => "ChangeEnemyHP", 332 => "ChangeEnemySP",
+        333 => "ChangeEnemyState", 334 => "EnemyRecoverAll", 335 => "EnemyAppearance", 336 => "EnemyTransform",
+        337 => "BattleAnimation", 338 => "DealDamage", 339 => "ForceAction", 340 => "AbortBattle",
+        351 => "CallMenu", 352 => "CallSave", 353 => "GameOver", 354 => "ReturnToTitle", 355 => "Script",
+        655 => "Script+",
+    }.freeze
+    COMMAND_CODES = COMMANDS.invert.freeze
+
+    # Every RMXP move route step but the derived 0
+    STEPS = {
+        1 => "Down", 2 => "Left", 3 => "Right", 4 => "Up", 5 => "DownLeft", 6 => "DownRight", 7 => "UpLeft",
+        8 => "UpRight", 9 => "Random", 10 => "TowardPlayer", 11 => "AwayFromPlayer", 12 => "Forward",
+        13 => "Backward", 14 => "Jump", 15 => "Wait", 16 => "TurnDown", 17 => "TurnLeft", 18 => "TurnRight",
+        19 => "TurnUp", 20 => "TurnRight90", 21 => "TurnLeft90", 22 => "Turn180", 23 => "TurnRandom90",
+        24 => "TurnRandom", 25 => "TurnTowardPlayer", 26 => "TurnAwayFromPlayer", 27 => "SwitchOn",
+        28 => "SwitchOff", 29 => "Speed", 30 => "Frequency", 31 => "WalkAnimeOn", 32 => "WalkAnimeOff",
+        33 => "StepAnimeOn", 34 => "StepAnimeOff", 35 => "DirectionFixOn", 36 => "DirectionFixOff", 37 => "ThroughOn",
+        38 => "ThroughOff", 39 => "AlwaysOnTopOn", 40 => "AlwaysOnTopOff", 41 => "Graphic", 42 => "Opacity",
+        43 => "Blending", 44 => "PlaySE", 45 => "Script",
+    }.freeze
+    STEP_CODES = STEPS.invert.freeze
+
+    # Commands that end a block. RMXP puts an empty command, one level deeper, before each, except
+    # before a choice's first branch.
+    BLOCK_ENDS = [402, 403, 404, 411, 412, 413, 602, 603, 604].freeze
+    CHOICES = 102
+    MOVE_ROUTE = 209
+    MOVE_STEP = 509
+
+    MAP_IVARS = [:@tileset_id, :@width, :@height, :@autoplay_bgm, :@bgm, :@autoplay_bgs, :@bgs, :@encounter_list,
+                 :@encounter_step, :@data, :@events].freeze
+    # Map fields in text order. Width and height come from the tiles.
+    MAP_FIELDS = ["tileset_id", "autoplay_bgm", "bgm", "autoplay_bgs", "bgs", "encounter_list", "encounter_step"].freeze
+    EVENT_IVARS = [:@id, :@name, :@x, :@y, :@pages].freeze
+    PAGE_IVARS = [:@condition, :@graphic, :@move_type, :@move_speed, :@move_frequency, :@move_route, :@walk_anime,
+                  :@step_anime, :@direction_fix, :@through, :@always_on_top, :@trigger, :@list].freeze
+    ROUTE_IVARS = [:@repeat, :@skippable, :@list].freeze
+    STEP_IVARS = [:@code, :@parameters].freeze
+    COMMAND_IVARS = [:@code, :@indent, :@parameters].freeze
+    AUDIO_IVARS = [:@name, :@volume, :@pitch].freeze
+
+    # A new RMXP page's values, in text order. A field with this value is left out.
+    CONDITION_DEFAULTS = {
+        "switch1_valid" => false, "switch2_valid" => false, "variable_valid" => false, "self_switch_valid" => false,
+        "switch1_id" => 1, "switch2_id" => 1, "variable_id" => 1, "variable_value" => 0, "self_switch_ch" => "A",
+    }.freeze
+    GRAPHIC_DEFAULTS = {
+        "tile_id" => 0, "character_name" => "", "character_hue" => 0, "direction" => 2, "pattern" => 0,
+        "opacity" => 255, "blend_type" => 0,
+    }.freeze
+    # move_route, between move_frequency and walk_anime, is written by itself.
+    PAGE_DEFAULTS = {
+        "move_type" => 0, "move_speed" => 3, "move_frequency" => 3, "walk_anime" => true, "step_anime" => false,
+        "direction_fix" => false, "through" => false, "always_on_top" => false, "trigger" => 0,
+    }.freeze
+    PAGE_FIELDS_BEFORE_ROUTE = ["move_type", "move_speed", "move_frequency"].freeze
+
+    def self.to_text(data)
+        begin
+            map = Marshal.load(data) # rubocop:disable Security/MarshalLoad -- a map from the user's own checkout
+        rescue ArgumentError, TypeError => e
+            raise Error, "not a map: #{e.message}"
+        end
+        return Encoder.new.map_text(map)
+    end
+
+    def self.to_map(text)
+        return Marshal.dump(Decoder.new(text).map)
+    end
+
+    # The instance variables an object must have exactly, as a hash from each to its value
+    def self.fields(object, klass, ivars)
+        raise Error, "expected #{klass}, found #{object.class}" unless object.is_a?(klass)
+        extra = object.instance_variables - ivars
+        raise Error, "#{object.class} has unexpected #{extra.join(', ')}" unless extra.empty?
+        missing = ivars - object.instance_variables
+        raise Error, "#{object.class} lacks #{missing.join(', ')}" unless missing.empty?
+        values = {}
+        ivars.each { |ivar| values[ivar] = object.instance_variable_get(ivar) }
+        return values
+    end
+
+    def self.build(klass, ivars, values)
+        object = klass.allocate
+        ivars.each_with_index { |ivar, index| object.instance_variable_set(ivar, values[index]) }
+        return object
+    end
+
+    # Whether a block end follows its choice command directly, with no empty command between
+    def self.first_choice?(previous, code, indent)
+        return previous && previous[0] == CHOICES && previous[1] == indent && [402, 403].include?(code)
+    end
+
+    class Encoder
+        ESCAPED = /["\\\x00-\x1f\x7f]/
+
+        def map_text(map)
+            values = RxMap.fields(map, ::RPG::Map, MAP_IVARS)
+            lines = ["rxmap #{VERSION}"]
+            MAP_FIELDS.each do |name|
+                value = values[:"@#{name}"]
+                next if name == "encounter_list" && value == []
+                lines << "#{name} #{value_text(value)}"
+            end
+            events = values[:@events]
+            raise Error, "events aren't a hash" unless events.is_a?(Hash)
+            raise Error, "an event key isn't an integer" unless events.keys.all?(Integer)
+            events.keys.sort.each do |id|
+                lines << ""
+                event_lines(id, events[id], lines)
+            end
+            tile_lines(values, lines)
+            return lines.join("\n") << "\n"
+        end
+
+        def tile_lines(values, lines)
+            table = values[:@data]
+            raise Error, "the tiles aren't a Table" unless table.is_a?(::Table)
+            data = table._dump(0)
+            dimensions, width, height, depth, size = data.unpack("V5")
+            fits = data.bytesize >= 20 && dimensions == 3 && size == width * height * depth && data.bytesize == 20 + (2 * size)
+            raise Error, "the tiles aren't a three-dimensional table" unless fits
+            raise Error, "the map has no tiles" if size == 0
+            raise Error, "the map's width and height differ from its tiles'" unless values[:@width] == width && values[:@height] == height
+            tiles = data.unpack("@20v*")
+            depth.times do |layer|
+                lines << "" << "Layer #{layer}"
+                height.times { |row| lines << "  #{tiles[((layer * height) + row) * width, width].join(' ')}" }
+            end
+        end
+
+        def event_lines(id, event, lines)
+            values = RxMap.fields(event, ::RPG::Event, EVENT_IVARS)
+            raise Error, "event #{id} has ID #{values[:@id].inspect}" unless values[:@id] == id
+            name = values[:@name]
+            x = values[:@x]
+            y = values[:@y]
+            raise Error, "event #{id}'s name isn't a string" unless name.is_a?(String)
+            raise Error, "event #{id}'s position isn't integers" unless x.is_a?(Integer) && y.is_a?(Integer)
+            lines << "Event #{id} #{quote(name)} at #{x},#{y}"
+            raise Error, "event #{id}'s pages aren't an array" unless values[:@pages].is_a?(Array)
+            values[:@pages].each_with_index do |page, index|
+                page_lines(page, lines)
+            rescue Error => e
+                raise Error, "event #{id}, page #{index + 1}: #{e.message}"
+            end
+        end
+
+        def page_lines(page, lines)
+            values = RxMap.fields(page, ::RPG::Event::Page, PAGE_IVARS)
+            lines << "  Page"
+            condition = RxMap.fields(values[:@condition], ::RPG::Event::Page::Condition,
+                                     CONDITION_DEFAULTS.keys.map { |name| :"@#{name}" })
+            field_lines("condition.", condition, CONDITION_DEFAULTS, lines)
+            graphic = RxMap.fields(values[:@graphic], ::RPG::Event::Page::Graphic,
+                                   GRAPHIC_DEFAULTS.keys.map { |name| :"@#{name}" })
+            field_lines("graphic.", graphic, GRAPHIC_DEFAULTS, lines)
+            PAGE_DEFAULTS.each_key do |name|
+                field_lines("", values, { name => PAGE_DEFAULTS[name] }, lines)
+                next unless name == PAGE_FIELDS_BEFORE_ROUTE.last
+                repeat, skippable, steps = route_parts(values[:@move_route])
+                next if repeat == true && skippable == false && steps.empty?
+                lines << "    move_route repeat #{repeat}, skippable #{skippable}"
+                steps.each { |step| lines << "      #{step}" }
+            end
+            list_lines(values[:@list], lines)
+        end
+
+        def field_lines(prefix, values, defaults, lines)
+            defaults.each do |name, default|
+                value = values[:"@#{name}"]
+                next if value.instance_of?(default.class) && value == default
+                lines << "    #{prefix}#{name} #{value_text(value)}"
+            end
+        end
+
+        # A move route's repeat and skippable flags and its steps' text
+        def route_parts(route)
+            values = RxMap.fields(route, ::RPG::MoveRoute, ROUTE_IVARS)
+            repeat = values[:@repeat]
+            skippable = values[:@skippable]
+            raise Error, "a move route's flags aren't true or false" unless [true, false].include?(repeat) && [true, false].include?(skippable)
+            steps = values[:@list]
+            raise Error, "a move route's steps aren't an array" unless steps.is_a?(Array)
+            *steps, last = steps
+            raise Error, "a move route doesn't end with an empty step" unless last && step_text(last) == "Step 0"
+            return repeat, skippable, steps.map { |step| step_text(step) }
+        end
+
+        # A step's line, or "Step 0" for the empty step that ends a route
+        def step_text(step)
+            values = RxMap.fields(step, ::RPG::MoveCommand, STEP_IVARS)
+            code = values[:@code]
+            parameters = values[:@parameters]
+            raise Error, "a move step's code isn't an integer" unless code.is_a?(Integer)
+            raise Error, "a move step's parameters aren't an array" unless parameters.is_a?(Array)
+            return "Step 0" if code == 0 && parameters.empty?
+            raise Error, "an empty move step has parameters, or is mid-route" if code == 0
+            raise Error, "a move step has a negative code" if code < 0
+            return "Step #{STEPS[code] || code}#{parameters_text(parameters)}"
+        end
+
+        def list_lines(list, lines)
+            raise Error, "the command list isn't an array" unless list.is_a?(Array)
+            commands = list.map do |command|
+                values = RxMap.fields(command, ::RPG::EventCommand, COMMAND_IVARS)
+                code, indent, parameters = values.values
+                raise Error, "a command's code isn't an integer" unless code.is_a?(Integer)
+                raise Error, "command #{code}'s indent isn't a whole number" unless indent.is_a?(Integer) && indent >= 0
+                raise Error, "command #{code}'s parameters aren't an array" unless parameters.is_a?(Array)
+                [code, indent, parameters]
+            end
+            raise Error, "the command list doesn't end with an empty command" unless commands.pop == [0, 0, []]
+            index = 0
+            while index < commands.size
+                code, indent, parameters = commands[index]
+                if code == 0
+                    following = commands[index + 1]
+                    fits = parameters.empty? && following && BLOCK_ENDS.include?(following[0]) && following[1] == indent - 1
+                    raise Error, "command #{index + 1} is an empty command that doesn't end a block" unless fits
+                elsif code < 0
+                    raise Error, "command #{index + 1} has a negative code"
+                elsif BLOCK_ENDS.include?(code)
+                    # Decoding puts an empty command back unless the command written before is the choice opening this branch
+                    empty = index > 0 && commands[index - 1] == [0, indent + 1, []]
+                    written = commands[index - (empty ? 2 : 1)] if index >= (empty ? 2 : 1)
+                    if empty == RxMap.first_choice?(written, code, indent)
+                        raise Error, "command #{index + 1} ends a block #{empty ? 'with' : 'without'} an empty command before it"
+                    end
+                end
+                if code == MOVE_ROUTE
+                    index += route_command_lines(commands, index, lines)
+                elsif code == MOVE_STEP
+                    raise Error, "command #{index + 1} is a move step that doesn't follow its move route"
+                elsif code != 0
+                    lines << "#{'  ' * (indent + 2)}#{COMMANDS[code] || code}#{parameters_text(parameters)}"
+                end
+                index += 1
+            end
+        end
+
+        # Writes a MoveRoute command and checks the step commands after it. Returns their count.
+        def route_command_lines(commands, index, lines)
+            _code, indent, parameters = commands[index]
+            raise Error, "command #{index + 1} isn't a character and a move route" unless parameters.size == 2
+            repeat, skippable, steps = route_parts(parameters[1])
+            pad = "  " * (indent + 2)
+            lines << "#{pad}MoveRoute #{value_text(parameters[0])}, repeat #{repeat}, skippable #{skippable}"
+            steps.each_with_index do |step, offset|
+                lines << "#{pad}  #{step}"
+                following = commands[index + 1 + offset]
+                fits = following && following[0] == MOVE_STEP && following[1] == indent && following[2].size == 1 &&
+                       step_text(following[2][0]) == step
+                raise Error, "command #{index + 1}'s step commands don't match its route" unless fits
+            end
+            return steps.size
+        end
+
+        def parameters_text(parameters)
+            return "" if parameters.empty?
+            return " #{list_text(parameters)}"
+        end
+
+        def list_text(values)
+            return values.map { |value| value_text(value) }.join(", ")
+        end
+
+        def value_text(value)
+            case value
+            when String
+                return quote(value)
+            when Integer, true, false, nil
+                return value.inspect
+            when Float
+                raise Error, "#{value} can't be written" unless value.finite?
+                return value.to_s
+            when Array
+                return "[#{list_text(value)}]"
+            when ::RPG::AudioFile
+                audio = RxMap.fields(value, ::RPG::AudioFile, AUDIO_IVARS)
+                return "Audio(#{list_text(audio.values)})"
+            when ::Tone
+                return "Tone(#{doubles_text(value)})"
+            when ::Color
+                return "Color(#{doubles_text(value)})"
+            else
+                raise Error, "a #{value.class} can't be written"
+            end
+        end
+
+        # Four doubles. Each is written exactly, as a whole number where it is one.
+        def doubles_text(value)
+            data = value._dump(0)
+            raise Error, "a #{value.class} isn't four doubles" unless data.bytesize == 32
+            return data.unpack("E4").map { |double|
+                raise Error, "#{double} can't be written" unless double.finite?
+                double.to_s.sub(/\.0\z/, "")
+            }.join(", ")
+        end
+
+        # Quoted, escaping only quotes, backslashes, control characters and invalid UTF-8 bytes
+        def quote(string)
+            text = string.dup.force_encoding(Encoding::UTF_8)
+            return "\"#{escape(text)}\"" if text.valid_encoding?
+            parts = text.each_char.map { |char| char.valid_encoding? ? escape(char) : hex(char) }
+            return "\"#{parts.join}\""
+        end
+
+        def escape(text)
+            return text.gsub(ESCAPED) { |char|
+                if char == "\n"
+                    "\\n"
+                elsif ["\"", "\\"].include?(char)
+                    "\\#{char}"
+                else
+                    hex(char)
+                end
+            }
+        end
+
+        def hex(char)
+            return char.bytes.map { |byte| format("\\x%02X", byte) }.join
+        end
+    end
+
+    # Reads a text a line at a time. Lines are kept as bytes, since indexing UTF-8 is slow.
+    class Decoder
+        NAME = /\G([A-Z][A-Za-z0-9]*\+?|\d+)/n
+        TOKEN = /\G[-+.\w]+/n
+        INTEGER = /\A-?\d+\z/n
+        FLOAT = /\A-?\d+\.\d+(e[-+]\d+)?\z/n
+        DOUBLE = /\A-?\d+(\.\d+)?(e[-+]\d+)?\z/n
+        STRING_RUN = /\G[^"\\]*/n
+        HEX_ESCAPE = /\G\\x(\h\h)/n
+
+        def initialize(text)
+            @text = text.b
+        end
+
+        def map
+            @fields = {}
+            @events = {}
+            @layers = []
+            @event = nil
+            @page = nil
+            @layer = nil
+            header = false
+            @text.split("\n", -1).each_with_index do |line, index|
+                line = line.chomp("\r")
+                next if line.empty?
+                begin
+                    if header
+                        read_line(line)
+                    else
+                        version = line[/\Arxmap (\d+)\z/n, 1]
+                        raise Error, "not a map text" unless version
+                        raise Error, "written by rxmap #{version}, but this is rxmap #{VERSION}" unless version.to_i == VERSION
+                        header = true
+                    end
+                rescue Error => e
+                    raise Error, "line #{index + 1}: #{e.message}"
+                end
+            end
+            raise Error, "not a map text" unless header
+            finish_page
+            return build_map
+        end
+
+        def read_line(line)
+            spaces = line[/\A */n].size
+            if spaces == 0
+                finish_page
+                @event = nil
+                @layer = nil
+                read_top_line(line)
+            elsif spaces == 2 && @layer
+                raise Error, "a tile row isn't numbers" unless line =~ /\A  \d+( \d+)*\z/n
+                @layer << line.split.map { |tile|
+                    raise Error, "tile #{tile} doesn't fit 16 bits" unless tile.size <= 5 && tile.to_i <= 0xFFFF
+                    tile.to_i
+                }
+            elsif spaces == 2 && line == "  Page" && @event
+                finish_page
+                @page = { fields: {}, commands: [], route: nil }
+            elsif spaces >= 4 && @page
+                read_page_line(line, spaces)
+            else
+                raise Error, "unexpected line"
+            end
+        end
+
+        def read_top_line(line)
+            if line.start_with?("Event ")
+                parser = Parser.new(line, 6)
+                id = parser.integer
+                parser.expect(" ")
+                name = parser.string
+                parser.expect(" at ")
+                x = parser.integer
+                parser.expect(",")
+                y = parser.integer
+                parser.finish
+                raise Error, "event #{id} appears twice" if @events.key?(id)
+                @event = [id, name, x, y, []]
+                @events[id] = @event
+            elsif (number = line[/\ALayer (\d+)\z/n, 1])
+                raise Error, "layer #{number} should be layer #{@layers.size}" unless number.to_i == @layers.size
+                @layer = []
+                @layers << @layer
+            elsif (name = line[/\A[a-z_]+(?= )/n]) && MAP_FIELDS.include?(name)
+                raise Error, "#{name} appears twice" if @fields.key?(name)
+                @fields[name] = Parser.new(line, name.size + 1).only_value
+            else
+                raise Error, "unexpected line"
+            end
+        end
+
+        def read_page_line(line, spaces)
+            page = @page
+            if line[spaces, 5] == "Step " || (line.bytesize == spaces + 4 && line[spaces, 4] == "Step")
+                route = page[:route]
+                raise Error, "a step without a move route above it" unless route && route[:spaces] == spaces
+                route[:steps] << read_step(Parser.new(line, spaces + 5))
+                return
+            end
+            page[:route] = nil
+            if spaces == 4 && line =~ /\A    ([a-z][a-z0-9_.]*)(?: |\z)/n
+                read_page_field(line, Regexp.last_match(1))
+            else
+                raise Error, "an indent that isn't a whole level" if spaces.odd?
+                read_command(line, spaces)
+            end
+        end
+
+        def read_page_field(line, name)
+            page = @page
+            raise Error, "#{name} after a command" unless page[:commands].empty?
+            raise Error, "#{name} appears twice" if page[:fields].key?(name)
+            parser = Parser.new(line, 4 + name.size)
+            if name == "move_route"
+                parser.expect(" ")
+                value = read_route_flags(parser)
+                page[:route] = { spaces: 6, steps: value[2] }
+            elsif known_page_field?(name)
+                parser.expect(" ")
+                value = parser.only_value
+            else
+                raise Error, "unknown field #{name}"
+            end
+            page[:fields][name] = value
+        end
+
+        def known_page_field?(name)
+            prefix, field = name.split(".", 2)
+            return CONDITION_DEFAULTS.key?(field) if prefix == "condition" && field
+            return GRAPHIC_DEFAULTS.key?(field) if prefix == "graphic" && field
+            return !field && PAGE_DEFAULTS.key?(name)
+        end
+
+        # "repeat true, skippable false", as the two flags and an empty list for the steps below
+        def read_route_flags(parser)
+            parser.expect("repeat ")
+            repeat = parser.boolean
+            parser.expect(", skippable ")
+            skippable = parser.boolean
+            parser.finish
+            return [repeat, skippable, []]
+        end
+
+        def read_step(parser)
+            name = parser.name
+            code = STEP_CODES[name]
+            unless code
+                raise Error, "unknown step #{name}" unless name =~ INTEGER
+                code = name.to_i
+                raise Error, "step #{code} should be written as #{STEPS[code]}" if STEPS.key?(code)
+                raise Error, "the empty step is never written" if code == 0
+            end
+            return RxMap.build(::RPG::MoveCommand, STEP_IVARS, [code, parser.parameters])
+        end
+
+        def read_command(line, spaces)
+            commands = @page[:commands]
+            indent = (spaces - 4) / 2
+            parser = Parser.new(line, spaces)
+            name = parser.name
+            code = COMMAND_CODES[name]
+            unless code
+                raise Error, "unknown command #{name}" unless name =~ INTEGER
+                code = name.to_i
+                raise Error, "command #{code} should be written as #{COMMANDS[code]}" if COMMANDS.key?(code)
+                raise Error, "command #{code} is never written" if [0, MOVE_STEP].include?(code)
+            end
+            if code == MOVE_ROUTE
+                parser.expect(" ")
+                character = parser.value
+                parser.expect(", ")
+                route = read_route_flags(parser)
+                @page[:route] = { spaces: spaces + 2, steps: route[2] }
+                commands << [code, indent, [character, route]]
+            else
+                commands << [code, indent, parser.parameters]
+            end
+        end
+
+        def finish_page
+            page = @page
+            return unless page
+            @page = nil
+            fields = page[:fields]
+            condition = CONDITION_DEFAULTS.map { |name, default| fields.fetch("condition.#{name}", default) }
+            graphic = GRAPHIC_DEFAULTS.map { |name, default| fields.fetch("graphic.#{name}", default) }
+            route = build_route(fields.fetch("move_route", [true, false, []]))
+            values = [
+                RxMap.build(::RPG::Event::Page::Condition, CONDITION_DEFAULTS.keys.map { |name| :"@#{name}" }, condition),
+                RxMap.build(::RPG::Event::Page::Graphic, GRAPHIC_DEFAULTS.keys.map { |name| :"@#{name}" }, graphic),
+            ]
+            PAGE_DEFAULTS.each do |name, default|
+                values << fields.fetch(name, default)
+                values << route if name == PAGE_FIELDS_BEFORE_ROUTE.last
+            end
+            values << build_list(page[:commands])
+            @event[4] << RxMap.build(::RPG::Event::Page, PAGE_IVARS, values)
+        end
+
+        def build_route(flags)
+            repeat, skippable, steps = flags
+            list = steps + [RxMap.build(::RPG::MoveCommand, STEP_IVARS, [0, []])]
+            return RxMap.build(::RPG::MoveRoute, ROUTE_IVARS, [repeat, skippable, list])
+        end
+
+        # The commands with the derived empty commands and move steps put back
+        def build_list(commands)
+            list = []
+            previous = nil
+            commands.each do |code, indent, parameters|
+                if BLOCK_ENDS.include?(code) && !RxMap.first_choice?(previous, code, indent)
+                    list << command(0, indent + 1, [])
+                end
+                previous = [code, indent]
+                if code == MOVE_ROUTE
+                    route = build_route(parameters[1])
+                    list << command(code, indent, [parameters[0], route])
+                    route.instance_variable_get(:@list)[0...-1].each { |step| list << command(MOVE_STEP, indent, [step]) }
+                else
+                    list << command(code, indent, parameters)
+                end
+            end
+            list << command(0, 0, [])
+            return list
+        end
+
+        def command(code, indent, parameters)
+            return RxMap.build(::RPG::EventCommand, COMMAND_IVARS, [code, indent, parameters])
+        end
+
+        def build_map
+            MAP_FIELDS.each do |name|
+                raise Error, "the map lacks #{name}" unless @fields.key?(name) || name == "encounter_list"
+            end
+            raise Error, "the map has no tiles" if @layers.empty? || @layers[0].empty?
+            height = @layers[0].size
+            width = @layers[0][0].size
+            same = @layers.all? { |layer| layer.size == height && layer.all? { |row| row.size == width } }
+            raise Error, "the layers' rows differ in length or number" unless same
+            tiles = [3, width, height, @layers.size, width * height * @layers.size].pack("V5") + @layers.flatten.pack("v*")
+            events = {}
+            @events.keys.sort.each { |id| events[id] = RxMap.build(::RPG::Event, EVENT_IVARS, @events[id]) }
+            f = @fields
+            values = [f["tileset_id"], width, height, f["autoplay_bgm"], f["bgm"], f["autoplay_bgs"], f["bgs"],
+                      f.fetch("encounter_list", []), f["encounter_step"], ::Table._load(tiles), events]
+            return RxMap.build(::RPG::Map, MAP_IVARS, values)
+        end
+    end
+
+    # Reads values from one line, as bytes, from a position on
+    class Parser
+        def initialize(line, position)
+            @line = line
+            @position = position
+        end
+
+        def finish
+            raise Error, "unexpected #{@line[@position..].inspect}" unless @position == @line.bytesize
+        end
+
+        def expect(literal)
+            raise Error, "expected #{literal.inspect} at column #{@position + 1}" unless @line[@position, literal.bytesize] == literal
+            @position += literal.bytesize
+        end
+
+        def scan(regex)
+            match = regex.match(@line, @position)
+            return nil unless match
+            @position = match.end(0)
+            return match[0]
+        end
+
+        def name
+            return scan(Decoder::NAME) || raise(Error, "expected a name at column #{@position + 1}")
+        end
+
+        # A line's remaining values, after a space, or none
+        def parameters
+            return [] if @position == @line.bytesize
+            expect(" ")
+            values = [value]
+            until @position == @line.bytesize
+                expect(", ")
+                values << value
+            end
+            return values
+        end
+
+        def only_value
+            result = value
+            finish
+            return result
+        end
+
+        def integer
+            result = value
+            raise Error, "expected an integer" unless result.is_a?(Integer)
+            return result
+        end
+
+        def boolean
+            result = value
+            raise Error, "expected true or false" unless [true, false].include?(result)
+            return result
+        end
+
+        def value
+            case @line.getbyte(@position)
+            when 34 # "
+                return string
+            when 91 # [
+                return array
+            end
+            token = scan(Decoder::TOKEN) || raise(Error, "expected a value at column #{@position + 1}")
+            case token
+            when "true" then return true
+            when "false" then return false
+            when "nil" then return nil
+            when "Audio" then return audio
+            when "Tone" then return ::Tone._load(doubles.pack("E4"))
+            when "Color" then return ::Color._load(doubles.pack("E4"))
+            when Decoder::INTEGER then return token.to_i
+            when Decoder::FLOAT then return token.to_f
+            end
+            raise Error, "unknown value #{token}"
+        end
+
+        def string
+            expect("\"")
+            result = "".b
+            loop do
+                result << scan(Decoder::STRING_RUN)
+                case @line.getbyte(@position)
+                when nil
+                    raise Error, "a string isn't closed"
+                when 34 # "
+                    @position += 1
+                    return result.force_encoding(Encoding::UTF_8)
+                end
+                if (byte = scan(Decoder::HEX_ESCAPE))
+                    result << byte[2, 2].hex.chr
+                else
+                    escaped = @line[@position + 1]
+                    raise Error, "unknown escape at column #{@position + 1}" unless ["n", "\"", "\\"].include?(escaped)
+                    result << (escaped == "n" ? "\n" : escaped)
+                    @position += 2
+                end
+            end
+        end
+
+        def array
+            expect("[")
+            values = []
+            until @line.getbyte(@position) == 93 # ]
+                expect(", ") unless values.empty?
+                values << value
+            end
+            @position += 1
+            return values
+        end
+
+        def audio
+            expect("(")
+            name = value
+            expect(", ")
+            volume = value
+            expect(", ")
+            pitch = value
+            expect(")")
+            return RxMap.build(::RPG::AudioFile, AUDIO_IVARS, [name, volume, pitch])
+        end
+
+        def doubles
+            expect("(")
+            values = Array.new(4) do |index|
+                expect(", ") if index > 0
+                token = scan(Decoder::TOKEN)
+                raise Error, "expected a number at column #{@position + 1}" unless token && token =~ Decoder::DOUBLE
+                token.to_f
+            end
+            expect(")")
+            return values
+        end
+    end
+end
+
+if $0 == __FILE__
+    begin
+        $stdin.binmode
+        $stdout.binmode
+        case ARGV
+        when ["text"] then $stdout.write(RxMap.to_text($stdin.read))
+        when ["map"] then $stdout.write(RxMap.to_map($stdin.read))
+        else
+            warn "usage: ruby rxmap.rb text|map < input > output"
+            exit 2
+        end
+    rescue RxMap::Error => e
+        warn "rxmap: #{e.message}"
+        exit 1
+    end
+end
