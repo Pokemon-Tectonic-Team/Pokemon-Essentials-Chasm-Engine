@@ -19,4 +19,5 @@ the minimum to set.
 
 The files shipped in the install zip are listed in `install_files.txt`. The
 patch zip ships whichever of those files changed since the last minor release's
-tag.
+tag. For a game's first release, which has no such tag, run
+`Zip-Release-No-Patch.bat` instead to skip the patch zip.
