@@ -14,7 +14,7 @@ from packaging.version import Version
 # This is the v19 version of the server. It is not compatible with earlier versions of the script
 
 HOST = r"0.0.0.0"
-PORT = 9998  # This is the port for dev. Change to 9999 before updating live server
+PORT = 9998  # Default dev port; deploy_cableclub.ps1 overrides this automatically when deploying with -Live
 PBS_DIR = r"./PBS"
 LOG_DIR = r"."
 RULES_DIR = "./OnlinePresets"
@@ -89,7 +89,9 @@ class Server:
             )
             if reload_rules:
                 self.rules_files = rule_files
-                self.rules = load_rules_files(self.rules_dir, self.rules_files)
+                self.rules = load_rules_files(
+                    self.rules_dir, self.rules_files, self.rules
+                )
             self.loop_count = 0
         self.loop_count += 1
         reads = list(self.clients)
@@ -251,7 +253,7 @@ class Server:
 
     def write_server_rules(self, writer):
         writer.int(len(self.rules))
-        for r in self.rules:
+        for r in self.rules.values():
             writer.raw(r)
 
 
@@ -622,14 +624,20 @@ def make_party_validator(pbs_dir):
     return validate_party
 
 
+# Returns whether the directory's .rules files changed since old_files_hash,
+# and their current modification times keyed by file name. Other entries
+# (editor temp files, backups, subfolders) are ignored, as is a file deleted
+# while the directory is read.
 def find_changed_files(directory, old_files_hash):
     if os.path.isdir(directory):
-        new_files_hash = dict(
-            [
-                (f, os.stat(os.path.join(directory, f)).st_mtime)
-                for f in os.listdir(directory)
-            ]
-        )
+        new_files_hash = {}
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                try:
+                    if entry.name.endswith(".rules") and entry.is_file():
+                        new_files_hash[entry.name] = entry.stat().st_mtime
+                except OSError:
+                    continue
         changed = old_files_hash.keys() != new_files_hash.keys()
         if not changed:
             for k in old_files_hash.keys() & new_files_hash.keys():
@@ -642,18 +650,164 @@ def find_changed_files(directory, old_files_hash):
     return False, old_files_hash
 
 
-def load_rules_files(directory, files_hash):
-    rules = []
-    for f in iter(files_hash):
-        rule = []
-        with open(os.path.join(directory, f)) as rule_file:
-            for num, line in enumerate(rule_file):
-                line = line.strip()
-                if num == 3:
-                    rule.extend(line.split(","))
-                else:
-                    rule.append(line)
-        rules.append(rule)
+RULE_HEADER_RE = re.compile(r"^\[(.+)\]$")
+RULE_INT_ARG_RE = re.compile(r"^-?\d+$")
+RULE_UINT_RE = re.compile(r"^[0-9]+$")
+RULE_STR_ARG_RE = re.compile(r'^"(.*)"$')
+RULE_ESCAPE_RE = re.compile(r"\\(.?)", re.DOTALL)
+RULE_CATEGORY_KEYS = ["PokemonRules", "TeamRules"]
+
+
+# Reads the backslash escapes allowed in a ruleset's name, description and
+# quoted string arguments: \\ for a backslash and \" for a quote. Any other
+# backslash is an error. Mirrors the client's CableClub.unescape_rule_text.
+def unescape_rule_text(text):
+    def unescape(match):
+        escaped = match.group(1)
+        if escaped not in ("\\", '"'):
+            raise ValueError(f"invalid escape \"\\{escaped}\" in \"{text}\"")
+        return escaped
+    return RULE_ESCAPE_RE.sub(unescape, text)
+
+
+# Splits a single rule clause's comma-separated fields (its class name
+# followed by any arguments) from the PBS-style rule file format, respecting
+# quotes so that a quoted string argument can itself contain a comma (e.g.
+# 'Foo,"a,b"' splits into ["Foo", '"a,b"']). Inside quotes, a backslash keeps
+# the next character from ending the string; the escapes themselves stay in
+# the field for infer_rule_arg to read.
+def split_rule_fields(value):
+    parts = []
+    current = ""
+    in_quotes = False
+    escaped = False
+    for c in value:
+        if escaped:
+            escaped = False
+        elif c == "\\" and in_quotes:
+            escaped = True
+        elif c == '"':
+            in_quotes = not in_quotes
+        elif c == "," and not in_quotes:
+            parts.append(current.strip())
+            current = ""
+            continue
+        current += c
+    if in_quotes:
+        raise ValueError(f"unterminated quote in \"{value}\"")
+    parts.append(current.strip())
+    return parts
+
+
+# Infers the wire type tag/value of a single rule clause argument as written
+# in a PBS-style rule file: bare digits become "int", "true"/"false" become
+# "bool", "quoted text" becomes "str" (escapes read), and anything else
+# becomes "sym" (the common case for species/move/item internal names).
+def infer_rule_arg(value):
+    value = value.strip()
+    if RULE_INT_ARG_RE.match(value):
+        return "int", value
+    if value in ("true", "false"):
+        return "bool", value
+    str_match = RULE_STR_ARG_RE.match(value)
+    if str_match:
+        return "str", unescape_rule_text(str_match.group(1))
+    return "sym", value
+
+
+# Encodes a single rule clause, e.g. "NoLegendaryRestriction" or
+# "FixedLevelAdjustment,70", into the "ClassName;type;value;..." string the
+# Ruby client's network parser expects.
+def encode_rule_clause(clause):
+    class_name, *args = split_rule_fields(clause.strip())
+    if not class_name or not re.match(r"^\w+$", class_name):
+        raise ValueError(f"invalid rule clause \"{clause}\"")
+    fields = [class_name]
+    for arg in args:
+        type_tag, value = infer_rule_arg(arg)
+        fields.append(type_tag)
+        fields.append(value)
+    return ";".join(fields)
+
+
+# Parses a PBS-style Cable Club rule file into a hash of its raw "Key =
+# Value" pairs, with the ruleset's display name taken from its "[Name]"
+# header. A key may be repeated to give it multiple values (used by the rule
+# clause categories below); every key's value is a list of one entry per
+# line it appeared on. Blank lines and "#" comments are ignored. Values are
+# raw: compile_rule reads their escapes.
+def parse_rule_file(path):
+    name = None
+    data = collections.defaultdict(list)
+    with open(path) as rule_file:
+        for raw_line in rule_file:
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            header_match = RULE_HEADER_RE.match(line)
+            if header_match:
+                if name:
+                    raise ValueError(f"{path}: multiple [Name] headers found")
+                name = header_match.group(1)
+                continue
+            key, sep, value = line.partition("=")
+            if not sep:
+                raise ValueError(f"{path}: invalid line \"{line}\"")
+            data[key.strip()].append(value.strip())
+    if not name:
+        raise ValueError(f"{path}: missing [Name] header")
+    data["Name"] = [name]
+    return data
+
+
+def required_rule_value(data, key):
+    if not data.get(key):
+        raise ValueError(f"missing {key}")
+    return data[key][0]
+
+
+# Compiles a parsed rule file's data into the flat field list the network
+# protocol expects: name, description, team preview, min/max party size,
+# level adjustment, battle mode, then each remaining rule category's count
+# followed by its clauses, in the order pokemon/team.
+def compile_rule(data):
+    description = unescape_rule_text(required_rule_value(data, "Description"))
+    rule = [unescape_rule_text(data["Name"][0]), description, data.get("TeamPreview", ["0"])[0]]
+    party_size = required_rule_value(data, "PartySize")
+    min_value, _, max_value = (v.strip() for v in party_size.partition(","))
+    if not (RULE_UINT_RE.match(min_value) and RULE_UINT_RE.match(max_value)
+            and 1 <= int(max_value) and int(min_value) <= int(max_value)):
+        raise ValueError(f"invalid PartySize \"{party_size}\", expected \"min,max\" with 0 <= min <= max, max >= 1")
+    rule.append(min_value)
+    rule.append(max_value)
+    level_adjustment = data.get("LevelAdjustment", [""])[0]
+    rule.append(encode_rule_clause(level_adjustment) if level_adjustment else "")
+    battle_mode = data.get("BattleMode", [""])[0]
+    rule.append(battle_mode.strip().lower() if battle_mode else "")
+    for key in RULE_CATEGORY_KEYS:
+        clauses = data.get(key, [])
+        rule.append(str(len(clauses)))
+        rule.extend(encode_rule_clause(c) for c in clauses)
+    return rule
+
+
+# Loads and compiles every rule file in the directory, keyed by file name. A
+# file that can't be read, parsed or compiled is logged and skipped; if it
+# compiled in a previous load (a hot reload after it was edited), its last
+# good rule is kept instead.
+def load_rules_files(directory, files_hash, previous_rules=None):
+    previous_rules = previous_rules or {}
+    rules = {}
+    for f in files_hash:
+        try:
+            data = parse_rule_file(os.path.join(directory, f))
+            rules[f] = compile_rule(data)
+        except (OSError, ValueError) as e:
+            if f in previous_rules:
+                logging.error("Rule file %s is invalid, keeping its previous version: %s", f, e)
+                rules[f] = previous_rules[f]
+            else:
+                logging.error("Rule file %s is invalid, skipping it: %s", f, e)
     return rules
 
 
