@@ -42,10 +42,10 @@ module MapFilter
     # load the converter
     MARSHAL_HEADER = "\x04\x08".b.freeze
     # The tracked data files, which the filter stores as text: every .rxdata in Data that git tracks
-    # and the game doesn't build from other sources. Maps, CommonEvents, MapInfos and Tilesets so
-    # far. The post-commit hook's loop, Zip-Release.ps1's Get-TextMaps and rxmap_roundtrip.rb's
-    # glob list the same files.
-    FILTERED_NAME = /\A(?:Map\d+|CommonEvents|MapInfos|Tilesets)\.rxdata\z/i
+    # and the game doesn't build from other sources. Maps, CommonEvents, MapInfos, Tilesets and
+    # System so far. The post-commit hook's loop, Zip-Release.ps1's Get-TextMaps and
+    # rxmap_roundtrip.rb's glob list the same files.
+    FILTERED_NAME = /\A(?:Map\d+|CommonEvents|MapInfos|Tilesets|System)\.rxdata\z/i
 
     # The LAUNCHER_FILES key for the platform System.platform names, or nil where there's no
     # launcher. None in Wine, which reports Windows, though git there runs natively and can't run

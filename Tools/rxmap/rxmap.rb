@@ -51,6 +51,9 @@ module RxMap
     define_class(::RPG, :CommonEvent)
     define_class(::RPG, :MapInfo)
     define_class(::RPG, :Tileset)
+    define_class(::RPG, :System)
+    define_class(::RPG::System, :Words)
+    define_class(::RPG::System, :TestBattler)
 
     # Every RMXP event command but the derived 0 and 509
     COMMANDS = {
@@ -151,6 +154,28 @@ module RxMap
     TILES_START = AUTOTILE_BLOCK * (AUTOTILES + 1)
     TILESET_ROW = 8
     BLANK_TILE_PRIORITY = 5
+    # In the order RMXP writes them. @_ is in every project, its use unknown.
+    SYSTEM_IVARS = [:@variables, :@cancel_se, :@magic_number, :@escape_se, :@battle_end_me, :@start_map_id, :@shop_se,
+                    :@gameover_name, :@words, :@switches, :@decision_se, :@edit_map_id, :@battle_start_se, :@battle_bgm,
+                    :@test_troop_id, :@equip_se, :@title_name, :@enemy_collapse_se, :@cursor_se, :@elements, :@start_y,
+                    :@battler_hue, :@load_se, :@title_bgm, :@buzzer_se, :@windowskin_name, :@test_battlers, :@_,
+                    :@battleback_name, :@party_members, :@actor_collapse_se, :@gameover_me, :@battler_name, :@save_se,
+                    :@battle_transition, :@start_x].freeze
+    # System fields in text order, all always written. magic_number and edit_map_id aren't: RMXP
+    # changes both on every save, so they would conflict on almost every merge.
+    SYSTEM_FIELDS = ["start_map_id", "start_x", "start_y", "party_members", "title_name", "title_bgm", "gameover_name",
+                     "gameover_me", "windowskin_name", "battle_transition", "battleback_name", "battler_name",
+                     "battler_hue", "battle_bgm", "battle_end_me", "cursor_se", "decision_se", "cancel_se", "buzzer_se",
+                     "equip_se", "shop_se", "save_se", "load_se", "battle_start_se", "escape_se", "actor_collapse_se",
+                     "enemy_collapse_se", "elements", "test_troop_id", "test_battlers", "_"].freeze
+    # In RMXP's database order, written as words.<name>
+    WORDS_FIELDS = ["gold", "hp", "sp", "str", "dex", "agi", "int", "atk", "pdef", "mdef", "weapon", "armor1", "armor2",
+                    "armor3", "armor4", "attack", "skill", "guard", "item", "equip"].freeze
+    WORDS_IVARS = WORDS_FIELDS.map { |name| :"@#{name}" }.freeze
+    # Written as one array per battler, in this order
+    TEST_BATTLER_IVARS = [:@actor_id, :@level, :@weapon_id, :@armor1_id, :@armor2_id, :@armor3_id, :@armor4_id].freeze
+    # Switch and variable names by their block's name in the text
+    SYSTEM_NAMES = { "Switches" => :@switches, "Variables" => :@variables }.freeze
 
     # A tracked data file's text: the data's class tells the files apart
     def self.to_text(data)
@@ -162,6 +187,7 @@ module RxMap
         return Encoder.new.tileset_text(object) if object.is_a?(Array) && object.any?(::RPG::Tileset)
         return Encoder.new.common_text(object) if object.is_a?(Array)
         return Encoder.new.info_text(object) if object.is_a?(Hash)
+        return Encoder.new.system_text(object) if object.is_a?(::RPG::System)
         return Encoder.new.map_text(object)
     end
 
@@ -315,6 +341,37 @@ module RxMap
             lines << "    autotiles #{autotiles.join(' ')}" unless autotiles.all?(0)
             rows.each_with_index { |row, index| lines << "    #{index}: #{row.join(' ')}" }
             return size
+        end
+
+        # System.rxdata: the project's settings, then its switch and variable names. Each name is a
+        # numbered line, and an empty one is left out: names are looked up by number.
+        def system_text(system)
+            values = RxMap.fields(system, ::RPG::System, SYSTEM_IVARS)
+            lines = ["rxsystem #{VERSION}"]
+            SYSTEM_FIELDS.each do |name|
+                value = values[:"@#{name}"]
+                value = test_battler_values(value) if name == "test_battlers"
+                lines << "#{name} #{value_text(value)}"
+            end
+            words = RxMap.fields(values[:@words], ::RPG::System::Words, WORDS_IVARS)
+            WORDS_FIELDS.each { |name| lines << "words.#{name} #{value_text(words[:"@#{name}"])}" }
+            SYSTEM_NAMES.each do |block, ivar|
+                names = values[ivar]
+                valid = names.is_a?(Array) && !names.empty? && names[0].nil? && names[1..].all?(String)
+                raise Error, "#{block.downcase} aren't names after an empty first entry" unless valid
+                lines << "" << "#{block} #{names.size - 1}"
+                names.each_with_index { |name, id| lines << "  #{id} #{quote(name)}" if id > 0 && !name.empty? }
+            end
+            return lines.join("\n") << "\n"
+        end
+
+        def test_battler_values(battlers)
+            raise Error, "test_battlers isn't an array" unless battlers.is_a?(Array)
+            return battlers.map do |battler|
+                values = RxMap.fields(battler, ::RPG::System::TestBattler, TEST_BATTLER_IVARS).values
+                raise Error, "a test battler's value isn't an integer" unless values.all?(Integer)
+                values
+            end
         end
 
         def tile_lines(values, lines)
@@ -552,6 +609,8 @@ module RxMap
             @ancestors = []
             @tilesets = [nil]
             @tileset = nil
+            @system_names = {}
+            @names = nil
             @event = nil
             @page = nil
             @layer = nil
@@ -565,8 +624,9 @@ module RxMap
                     when "rxcommon" then read_common_line(line)
                     when "rxinfos" then read_info_line(line)
                     when "rxtiles" then read_tileset_line(line)
+                    when "rxsystem" then read_system_line(line)
                     else
-                        kind, version = line.match(/\A(rxmap|rxcommon|rxinfos|rxtiles) (\d+)\z/n)&.captures
+                        kind, version = line.match(/\A(rxmap|rxcommon|rxinfos|rxtiles|rxsystem) (\d+)\z/n)&.captures
                         raise Error, "not a tracked data file's text" unless kind
                         raise Error, "written by #{kind} #{version}, but this is #{kind} #{VERSION}" unless version.to_i == VERSION
                     end
@@ -579,7 +639,76 @@ module RxMap
             return build_map if kind == "rxmap"
             return @commons if kind == "rxcommon"
             return build_tilesets if kind == "rxtiles"
+            return build_system if kind == "rxsystem"
             return @infos
+        end
+
+        # A System field, or a Switches or Variables block and its numbered names
+        def read_system_line(line)
+            if (match = line.match(/\A(#{SYSTEM_NAMES.keys.join('|')}) (\d+)\z/n))
+                block = match[1]
+                raise Error, "#{block} appears twice" if @system_names.key?(block)
+                @names = @system_names[block] = { size: match[2].to_i, names: {} }
+            elsif @names && line.start_with?("  ")
+                parser = Parser.new(line, 2)
+                id = parser.integer
+                parser.expect(" ")
+                name = parser.string
+                parser.finish
+                last = @names[:names].keys.last || 0
+                raise Error, "#{id} should come after #{last}" unless id > last
+                raise Error, "#{id} is beyond the #{@names[:size]} slots" unless id <= @names[:size]
+                @names[:names][id] = name
+            elsif (name = line[/\A([a-z_.0-9]+)(?= )/n, 1]) && system_field?(name)
+                raise Error, "#{name} after the names" if @names
+                raise Error, "#{name} appears twice" if @fields.key?(name)
+                @fields[name] = Parser.new(line, name.size + 1).only_value
+            else
+                raise Error, "unexpected line"
+            end
+        end
+
+        def system_field?(name)
+            return SYSTEM_FIELDS.include?(name) || (name.start_with?("words.") && WORDS_FIELDS.include?(name[6..]))
+        end
+
+        # magic_number, which the game compares with a save's to tell whether the data changed, is
+        # taken from the text; edit_map_id, the map RMXP opens on, is the start map.
+        def build_system
+            missing = SYSTEM_FIELDS + WORDS_FIELDS.map { |name| "words.#{name}" } - @fields.keys
+            raise Error, "System lacks #{missing.join(', ')}" unless missing.empty?
+            names = SYSTEM_NAMES.keys.map do |block|
+                found = @system_names[block] || raise(Error, "System lacks #{block}")
+                [nil] + Array.new(found[:size]) { |index| found[:names].fetch(index + 1) { "" } }
+            end
+            battlers = @fields["test_battlers"]
+            raise Error, "test_battlers isn't an array" unless battlers.is_a?(Array)
+            battlers = battlers.map do |values|
+                fits = values.is_a?(Array) && values.size == TEST_BATTLER_IVARS.size && values.all?(Integer)
+                raise Error, "a test battler isn't #{TEST_BATTLER_IVARS.size} integers" unless fits
+                RxMap.build(::RPG::System::TestBattler, TEST_BATTLER_IVARS, values)
+            end
+            words = RxMap.build(::RPG::System::Words, WORDS_IVARS, WORDS_FIELDS.map { |name| @fields["words.#{name}"] })
+            values = SYSTEM_IVARS.map do |ivar|
+                case ivar
+                when :@variables then names[1]
+                when :@switches then names[0]
+                when :@words then words
+                when :@test_battlers then battlers
+                when :@magic_number then text_hash
+                when :@edit_map_id then @fields["start_map_id"]
+                else @fields.fetch(ivar.to_s[1..])
+                end
+            end
+            return RxMap.build(::RPG::System, SYSTEM_IVARS, values)
+        end
+
+        # FNV-1a over the text, kept to 30 bits so that Marshal writes it as a plain integer. Carriage
+        # returns, which a checkout may add, are skipped: a string holds one only escaped.
+        def text_hash
+            hash = 0x811C9DC5
+            @text.each_byte { |byte| hash = ((hash ^ byte) * 0x01000193) & 0xFFFFFFFF unless byte == 13 }
+            return hash & 0x3FFFFFFF
         end
 
         def read_tileset_line(line)

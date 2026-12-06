@@ -201,6 +201,8 @@ class MapFilterTest < Minitest::Test
           0 0
     TEXT
 
+    SYSTEM_TEXT = File.read(File.expand_path("../Tools/rxmap_system.txt", __dir__), encoding: "UTF-8").gsub("\r\n", "\n").freeze
+
     def with_real_converter
         write("Tools/rxmap/rxmap.rb", File.binread(File.expand_path("../../Tools/rxmap/rxmap.rb", __dir__)))
     end
@@ -213,14 +215,16 @@ class MapFilterTest < Minitest::Test
         assert_equal MAP_TEXT, RxMap.to_text(read("Data/Map001.rxdata"))
     end
 
-    def test_convert_text_maps_converts_common_events_map_infos_and_tilesets_too
+    def test_convert_text_maps_converts_every_tracked_data_file
         with_real_converter
         write("Data/CommonEvents.rxdata", "rxcommon 1\n\nCommonEvent 1 \"\"\n")
         write("Data/MapInfos.rxdata", "rxinfos 1\n\nMap 1 \"Intro\" scroll 320 240\n")
         write("Data/Tilesets.rxdata", "rxtiles 1\n\nTileset 1 \"\"\n")
+        write("Data/System.rxdata", SYSTEM_TEXT)
         converted, left = MapFilter.convert_text_maps(@root)
 
-        assert_equal [["CommonEvents.rxdata", "MapInfos.rxdata", "Tilesets.rxdata"], {}], [converted.sort, left]
+        assert_equal [["CommonEvents.rxdata", "MapInfos.rxdata", "System.rxdata", "Tilesets.rxdata"], {}],
+                     [converted.sort, left]
         assert(converted.all? { |name| read("Data/#{name}").start_with?(MapFilter::MARSHAL_HEADER) })
     end
 
@@ -415,6 +419,12 @@ class MapFilterTest < Minitest::Test
         commit_with_hook(tilesets, tilesets, "Data/Tilesets.rxdata")
 
         assert read("Data/Tilesets.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
+    end
+
+    def test_hook_converts_committed_text_system
+        commit_with_hook(SYSTEM_TEXT, SYSTEM_TEXT, "Data/System.rxdata")
+
+        assert read("Data/System.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
     end
 
     def test_hook_leaves_a_text_map_with_other_changes

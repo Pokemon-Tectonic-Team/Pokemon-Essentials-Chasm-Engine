@@ -9,6 +9,9 @@
 # RMXP's classes rather than the test harness's.
 require_relative "../../Tools/rxmap/rxmap"
 
+# Left out of System's text on purpose, so they come back different
+NOT_KEPT = [:@magic_number, :@edit_map_id].freeze
+
 # A map's values as plain arrays, ignoring instance variable order, hash order, string encodings
 # and which objects are shared
 def comparable(value)
@@ -20,13 +23,15 @@ def comparable(value)
     when Hash then [:hash, value.keys.sort.map { |key| [key, comparable(value[key])] }]
     when Table, Color, Tone then [value.class.name, value._dump(0)]
     else
-        ivars = value.instance_variables.sort.map { |ivar| [ivar, comparable(value.instance_variable_get(ivar))] }
+        ivars = value.instance_variables.sort
+        ivars -= NOT_KEPT if value.is_a?(RPG::System)
+        ivars = ivars.map { |ivar| [ivar, comparable(value.instance_variable_get(ivar))] }
         [value.class.name, ivars]
     end
 end
 
 folder = ARGV.fetch(0)
-maps = Dir.glob("#{folder.tr('\\', '/')}/{Map[0-9]*,CommonEvents,MapInfos,Tilesets}.rxdata")
+maps = Dir.glob("#{folder.tr('\\', '/')}/{Map[0-9]*,CommonEvents,MapInfos,Tilesets,System}.rxdata")
 puts "checked #{maps.size}"
 maps.each do |path|
     data = File.binread(path)

@@ -310,6 +310,50 @@ class RxMapTest < Minitest::Test
         assert_includes error, "tileset 2: TerrainTags differs within autotile 1"
     end
 
+    # Shared with MapFilter_test.rb. Read without carriage returns, which a checkout may add.
+    SYSTEM_TEXT = File.read(File.join(__dir__, "rxmap_system.txt"), encoding: "UTF-8").gsub("\r\n", "\n").freeze
+
+    def test_system_round_trips
+        assert_equal SYSTEM_TEXT, round_trip(SYSTEM_TEXT)
+    end
+
+    def test_system_names_fill_their_empty_slots
+        ruby = "p decoded.instance_variable_get(:@switches)\np decoded.instance_variable_get(:@variables)"
+        output, error, success = decoded_script(SYSTEM_TEXT, ruby)
+        raise error unless success
+
+        assert_equal ['[nil, "Starting over", "", "", "s:tsOn?(\"A\")", ""]', '[nil, "", "Temp Move Choice", ""]'],
+                     output.lines(chomp: true)
+    end
+
+    def test_system_magic_number_follows_the_text_and_edit_map_id_is_the_start_map
+        ruby = "p decoded.instance_variable_get(:@magic_number)\np decoded.instance_variable_get(:@edit_map_id)"
+        first, error, success = decoded_script(SYSTEM_TEXT, ruby)
+        raise error unless success
+        again, = decoded_script(SYSTEM_TEXT.gsub("\n", "\r\n"), ruby)
+        renamed, = decoded_script(SYSTEM_TEXT.sub("Starting over", "Starting again"), ruby)
+
+        assert_equal first, again
+        refute_equal first.lines[0], renamed.lines[0]
+        assert_equal "3", first.lines(chomp: true)[1]
+    end
+
+    def test_a_system_name_out_of_order_is_rejected
+        assert_includes decode_error(SYSTEM_TEXT.sub("  4 \"s:", "  1 \"s:")), "line 56: 1 should come after 1"
+    end
+
+    def test_a_system_name_beyond_its_slots_is_rejected
+        assert_includes decode_error(SYSTEM_TEXT.sub("  2 \"Temp", "  4 \"Temp")), "4 is beyond the 3 slots"
+    end
+
+    def test_a_system_missing_a_field_is_rejected
+        assert_includes decode_error(SYSTEM_TEXT.sub("battler_hue 0\n", "")), "System lacks battler_hue"
+    end
+
+    def test_a_system_field_after_the_names_is_rejected
+        assert_includes decode_error("#{SYSTEM_TEXT}battler_hue 0\n"), "battler_hue after the names"
+    end
+
     # The error from encoding the text's map after a change to its one page, given as Ruby on `page`
     def encode_error(text, change)
         script = <<~RUBY
