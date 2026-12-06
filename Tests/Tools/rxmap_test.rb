@@ -1,4 +1,5 @@
 require_relative "../support/test_helper"
+require "fileutils"
 require "open3"
 require "rbconfig"
 require "tmpdir"
@@ -292,11 +293,11 @@ class RxMapTest < Minitest::Test
 
     # A temporary repository with the filter configured and this map added, and the error text of
     # adding it
-    def in_git_repository(map)
+    def in_git_repository(map, filter: "\"#{RbConfig.ruby}\" \"#{RXMAP}\" process")
         skip "git isn't installed" unless system("git", "--version", out: File::NULL, err: File::NULL)
         Dir.mktmpdir do |dir|
             git(dir, "init", "-q")
-            git(dir, "config", "filter.rxmap.process", "\"#{RbConfig.ruby}\" \"#{RXMAP}\" process")
+            git(dir, "config", "filter.rxmap.process", filter)
             git(dir, "config", "filter.rxmap.required", "true")
             # As on Windows, under the repository's text=auto: without -text git warns that it will
             # turn the map text's line endings to CRLF
@@ -329,6 +330,57 @@ class RxMapTest < Minitest::Test
             _output, _error, status = git(dir, "diff", "--quiet", allowed: [0, 1])
 
             assert_equal 1, status
+        end
+    end
+
+    # A folder holding only the launcher, the converter and the game's Ruby DLL, as the filter's
+    # installed copy does, and the launcher's path there
+    def with_launcher
+        skip "the launcher runs only on Windows" unless Gem.win_platform?
+        Dir.mktmpdir do |dir|
+            ["Tools/rxmap/rxmap.exe", "Tools/rxmap/rxmap.rb", "x64-msvcrt-ruby310.dll"].each do |file|
+                FileUtils.cp(File.join(REPO, file), dir)
+            end
+            yield File.join(dir, "rxmap.exe")
+        end
+    end
+
+    def test_the_launcher_converts_a_map_as_the_converter_does
+        text = map_text("Wait 4")
+        map, = rxmap("map", text)
+
+        with_launcher do |launcher|
+            output, error, status = Open3.capture3(launcher, "text", stdin_data: map, binmode: true)
+
+            assert_equal "", error
+            assert_predicate status, :success?
+            assert_equal text.b, output
+        end
+    end
+
+    def test_the_launcher_passes_on_a_failed_conversion
+        with_launcher do |launcher|
+            _output, error, status = Open3.capture3(launcher, "map", stdin_data: "not a map", binmode: true)
+
+            refute_predicate status, :success?
+            refute_empty error
+        end
+    end
+
+    def test_git_runs_the_filter_through_the_launcher
+        text = map_text("Wait 4")
+        map, = rxmap("map", text)
+
+        with_launcher do |launcher|
+            in_git_repository(map, filter: "\"#{launcher}\" process") do |dir, path, error|
+                stored, = git(dir, "show", ":Map001.rxdata")
+                File.delete(path)
+                git(dir, "checkout", "--", "Map001.rxdata")
+
+                assert_equal "", error
+                assert_equal text.b, stored
+                assert_equal map, File.binread(path)
+            end
         end
     end
 end
