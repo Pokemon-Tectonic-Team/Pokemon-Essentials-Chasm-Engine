@@ -6,13 +6,26 @@
 module MapFilter
     module_function
 
-    # Each file the filter and its hook run, by its source relative to the game's folder. The
-    # launcher finds the converter and the DLL beside itself.
-    FILES = {
-        "rxmap.exe"              => "Tools/rxmap/rxmap.exe",
-        "rxmap.rb"               => "Tools/rxmap/rxmap.rb",
-        "x64-msvcrt-ruby310.dll" => "x64-msvcrt-ruby310.dll",
-        "rxmap-post-commit"      => "Tools/rxmap/post-commit",
+    CONVERTER = "Tools/rxmap/rxmap.rb".freeze
+
+    # Each file the filter and its hook run on any platform, by its source relative to the game's
+    # folder
+    SHARED_FILES = {
+        "rxmap.rb"          => CONVERTER,
+        "rxmap-post-commit" => "Tools/rxmap/post-commit",
+    }.freeze
+
+    # Each platform's launcher, first, and the game's Ruby libraries it finds beside itself
+    LAUNCHER_FILES = {
+        windows: {
+            "rxmap.exe"              => "Tools/rxmap/rxmap.exe",
+            "x64-msvcrt-ruby310.dll" => "x64-msvcrt-ruby310.dll",
+        }.freeze,
+        linux: {
+            "rxmap"          => "Tools/rxmap/rxmap",
+            "libruby.so.3.1" => "lib64/libruby.so.3.1",
+            "libcrypt.so.1"  => "lib64/libcrypt.so.1",
+        }.freeze,
     }.freeze
 
     # The line the post-commit hook gets, which runs the copied hook. Through the common git folder
@@ -29,21 +42,39 @@ module MapFilter
     MARSHAL_HEADER = "\x04\x08".b.freeze
     MAP_NAME = /\AMap\d+\.rxdata\z/i
 
-    # Copies the filter into the git folder of the checkout at root, points git's config at it, and
-    # has the post-commit hook run the copied hook.
+    # The LAUNCHER_FILES key for the platform System.platform names, or nil where there's no
+    # launcher. A game in Wine reports Windows, though git there runs natively and can't run the
+    # Windows launcher.
+    def launcher_platform(name)
+        return :windows if name[/Windows/]
+        return :linux if name[/Linux/]
+    end
+
+    # Copies the filter, with platform's launcher, into the git folder of the checkout at root,
+    # points git's config at it, and has the post-commit hook run the copied hook.
     # Run from the working tree, the files would be missing mid-checkout, and another branch's
     # checkout would replace the code the filter runs. Does nothing outside a checkout, or where
     # the files are missing, as in a release.
-    def install(root)
+    def install(root, platform)
         git_dir = config_dir(root)
         return if git_dir.nil? || !File.file?(File.join(git_dir, "config"))
 
-        sources = FILES.transform_values { |source| File.join(root, source) }
+        files = LAUNCHER_FILES.fetch(platform).merge(SHARED_FILES)
+        sources = files.transform_values { |source| File.join(root, source) }
         return unless sources.values.all? { |source| File.file?(source) }
 
         sources.each { |name, source| copy_if_changed(source, File.join(git_dir, name)) }
-        write_config(File.join(git_dir, "config"), section(File.join(git_dir, "rxmap.exe")))
+        launcher = File.join(git_dir, files.keys.first)
+        make_executable(launcher)
+        write_config(File.join(git_dir, "config"), section(launcher))
         install_hook(root)
+    end
+
+    # Git can't run a launcher that isn't executable, though Windows has no such bit
+    def make_executable(path)
+        File.chmod(0o755, path) if File.file?(path)
+    rescue SystemCallError => e
+        echoln("Couldn't make the map filter's #{File.basename(path)} executable: #{e.message}")
     end
 
     # Adds HOOK_LINE to the post-commit hook, writing it if missing or empty, and keeps any hook already
@@ -132,7 +163,7 @@ module MapFilter
         data = File.join(root, "Data")
         return [], {} unless File.directory?(data)
 
-        converter = File.join(root, FILES["rxmap.rb"])
+        converter = File.join(root, CONVERTER)
         converted = []
         unconverted = {}
         Dir.children(data).grep(MAP_NAME).sort.each do |name|
@@ -150,7 +181,7 @@ module MapFilter
     # conflicted map stays text, since converting it would keep only what parses. A converter that
     # doesn't load, such as one left conflicted, raises a ScriptError.
     def convert(path, converter)
-        return "the converter #{FILES['rxmap.rb']} is missing" unless File.file?(converter)
+        return "the converter #{CONVERTER} is missing" unless File.file?(converter)
 
         load(converter) unless defined?(::RxMap)
         text = File.binread(path)
@@ -344,11 +375,10 @@ module MapFilter
 end
 
 if $DEBUG
-    # Windows only, as the launcher is. A game in Wine reports Windows too, though git there runs
-    # natively and can't run the launcher.
-    if System.platform[/Windows/]
+    platform = MapFilter.launcher_platform(System.platform)
+    if platform
         begin
-            MapFilter.install(Dir.pwd)
+            MapFilter.install(Dir.pwd, platform)
         rescue StandardError => e
             echoln("Couldn't install the map filter: #{e.message}")
         end

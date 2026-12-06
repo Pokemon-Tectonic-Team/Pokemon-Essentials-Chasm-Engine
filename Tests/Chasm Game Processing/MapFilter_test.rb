@@ -11,6 +11,9 @@ class MapFilterTest < Minitest::Test
         write("Tools/rxmap/rxmap.exe", "launcher")
         write("Tools/rxmap/rxmap.rb", "converter")
         write("x64-msvcrt-ruby310.dll", "ruby")
+        write("Tools/rxmap/rxmap", "linux launcher")
+        write("lib64/libruby.so.3.1", "linux ruby")
+        write("lib64/libcrypt.so.1", "libcrypt")
         write("Tools/rxmap/post-commit", "hook")
         write(".git/config", CORE)
     end
@@ -41,15 +44,52 @@ class MapFilterTest < Minitest::Test
     end
 
     def test_install_copies_the_filter_into_the_git_folder
-        MapFilter.install(@root)
+        MapFilter.install(@root, :windows)
 
         copies = ["rxmap.exe", "rxmap.rb", "x64-msvcrt-ruby310.dll", "rxmap-post-commit"].map { |name| read(".git/#{name}") }
 
         assert_equal ["launcher", "converter", "ruby", "hook"], copies
     end
 
+    def test_install_on_linux_copies_its_launcher_and_libraries
+        MapFilter.install(@root, :linux)
+
+        copies = ["rxmap", "libruby.so.3.1", "libcrypt.so.1", "rxmap.rb", "rxmap-post-commit"].map { |name| read(".git/#{name}") }
+
+        assert_equal ["linux launcher", "linux ruby", "libcrypt", "converter", "hook"], copies
+        refute_path_exists File.join(@root, ".git", "rxmap.exe")
+    end
+
+    def test_install_on_linux_points_git_at_the_copied_launcher
+        MapFilter.install(@root, :linux)
+
+        assert_equal "'#{File.join(@root, '.git', 'rxmap')}' process", git_config("filter.rxmap.process")
+    end
+
+    def test_install_on_linux_makes_the_launcher_executable
+        skip("Windows has no executable bit") if Gem.win_platform?
+        File.chmod(0o644, File.join(@root, "Tools/rxmap/rxmap"))
+        MapFilter.install(@root, :linux)
+
+        assert File.executable?(File.join(@root, ".git", "rxmap"))
+    end
+
+    def test_install_on_linux_does_nothing_without_a_library
+        File.delete(File.join(@root, "lib64", "libcrypt.so.1"))
+        MapFilter.install(@root, :linux)
+
+        assert_equal CORE, read(".git/config")
+        refute_path_exists File.join(@root, ".git", "rxmap")
+    end
+
+    def test_launcher_platform_reads_system_platform
+        platforms = ["Windows", "Linux", "macOS", "Android"].map { |name| MapFilter.launcher_platform(name) }
+
+        assert_equal [:windows, :linux, nil, nil], platforms
+    end
+
     def test_install_points_git_at_the_copied_launcher
-        MapFilter.install(@root)
+        MapFilter.install(@root, :windows)
 
         assert_equal launcher_command, git_config("filter.rxmap.process")
         assert_equal "true", git_config("filter.rxmap.required")
@@ -59,7 +99,7 @@ class MapFilterTest < Minitest::Test
     def test_install_quotes_a_path_for_both_git_and_its_shell
         FileUtils.mv(@root, "#{@root} it's #1; ok")
         @root = "#{@root} it's #1; ok"
-        MapFilter.install(@root)
+        MapFilter.install(@root, :windows)
 
         quoted = @root.gsub("'") { "'\\''" }
 
@@ -68,7 +108,7 @@ class MapFilterTest < Minitest::Test
 
     def test_install_replaces_an_old_filter_section_and_keeps_the_rest
         write(".git/config", "#{CORE}[filter \"rxmap\"]\n\tclean = old\n[user]\n\tname = someone")
-        MapFilter.install(@root)
+        MapFilter.install(@root, :windows)
 
         expected = "#{CORE}[user]\n\tname = someone\n#{MapFilter.section(File.join(@root, '.git', 'rxmap.exe'))}"
 
@@ -76,18 +116,18 @@ class MapFilterTest < Minitest::Test
     end
 
     def test_install_leaves_an_installed_filter_untouched
-        MapFilter.install(@root)
+        MapFilter.install(@root, :windows)
         config = File.join(@root, ".git", "config")
         File.utime(Time.at(0), Time.at(0), config)
-        MapFilter.install(@root)
+        MapFilter.install(@root, :windows)
 
         assert_equal Time.at(0), File.mtime(config)
     end
 
     def test_install_replaces_a_copy_when_its_source_changes
-        MapFilter.install(@root)
+        MapFilter.install(@root, :windows)
         write("Tools/rxmap/rxmap.rb", "newer converter")
-        MapFilter.install(@root)
+        MapFilter.install(@root, :windows)
 
         assert_equal "newer converter", read(".git/rxmap.rb")
     end
@@ -97,7 +137,7 @@ class MapFilterTest < Minitest::Test
         write("main/.git/worktrees/side/commondir", "../..\n")
         FileUtils.remove_entry(File.join(@root, ".git"))
         write(".git", "gitdir: main/.git/worktrees/side\n")
-        MapFilter.install(@root)
+        MapFilter.install(@root, :windows)
 
         assert_equal launcher_command("main/.git"), git_config("filter.rxmap.process", "main/.git")
         assert_equal "converter", read("main/.git/rxmap.rb")
@@ -107,7 +147,7 @@ class MapFilterTest < Minitest::Test
         write("parent/.git/modules/game/config", CORE)
         FileUtils.remove_entry(File.join(@root, ".git"))
         write(".git", "gitdir: parent/.git/modules/game\n")
-        MapFilter.install(@root)
+        MapFilter.install(@root, :windows)
 
         assert_equal launcher_command("parent/.git/modules/game"),
                      git_config("filter.rxmap.process", "parent/.git/modules/game")
@@ -115,14 +155,14 @@ class MapFilterTest < Minitest::Test
 
     def test_install_keeps_a_configs_crlf_lines
         write(".git/config", "[core]\r\n\tbare = false\r\n")
-        MapFilter.install(@root)
+        MapFilter.install(@root, :windows)
 
         assert read(".git/config").start_with?("[core]\r\n\tbare = false\r\n[filter")
     end
 
     def test_install_does_nothing_without_the_converter
         File.delete(File.join(@root, "Tools", "rxmap", "rxmap.rb"))
-        MapFilter.install(@root)
+        MapFilter.install(@root, :windows)
 
         assert_equal CORE, read(".git/config")
         refute_path_exists File.join(@root, ".git", "rxmap.exe")
@@ -130,7 +170,7 @@ class MapFilterTest < Minitest::Test
 
     def test_install_leaves_a_config_git_has_locked
         write(".git/config.lock", "git's")
-        MapFilter.install(@root)
+        MapFilter.install(@root, :windows)
 
         assert_equal CORE, read(".git/config")
         assert_equal "git's", read(".git/config.lock")
