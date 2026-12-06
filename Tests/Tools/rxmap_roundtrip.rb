@@ -1,5 +1,6 @@
 # Round-trips every map in a folder through rxmap: map to text, back to a map, and to text again.
 # Each map must decode to the same values as the original, and its text must come back unchanged.
+# A map stored as text must be canonical, and is converted to a map first.
 # Prints "checked <count>", then a line for each map that failed.
 #
 #   ruby Tests/Tools/rxmap_roundtrip.rb <Data folder>
@@ -29,6 +30,12 @@ maps = Dir.glob("#{folder.tr('\\', '/')}/Map[0-9]*.rxdata")
 puts "checked #{maps.size}"
 maps.each do |path|
     data = File.binread(path)
+    # A map stored as text, as in a checkout without the filter, such as CI's: git stores it canonical
+    unless data.start_with?(RxMap::MARSHAL_HEADER)
+        stored = data
+        data = RxMap.to_map(stored)
+        next puts "#{File.basename(path)}: stored text isn't canonical" if RxMap.to_text(data) != stored
+    end
     text = RxMap.to_text(data)
     decoded = RxMap.to_map(text)
     # rubocop:disable Security/MarshalLoad -- maps from the checkout, and rxmap's own output

@@ -72,6 +72,29 @@ class RxMapTest < Minitest::Test
         assert_empty failures
     end
 
+    # The round trip script's output lines for one map file holding data
+    def round_trip_script(data)
+        Dir.mktmpdir do |dir|
+            File.binwrite(File.join(dir, "Map001.rxdata"), data)
+            output, error, status = Open3.capture3(RbConfig.ruby, File.join(__dir__, "rxmap_roundtrip.rb"), dir)
+            raise "round trip script failed: #{error}" unless status.success?
+
+            return output.lines(chomp: true)
+        end
+    end
+
+    def test_round_trip_reads_a_map_stored_as_text
+        canonical, = rxmap("text", rxmap("map", map_text).first)
+
+        assert_equal ["checked 1"], round_trip_script(canonical)
+    end
+
+    def test_round_trip_reports_stored_text_that_isnt_canonical
+        canonical, = rxmap("text", rxmap("map", map_text).first)
+
+        assert_equal ["checked 1", "Map001.rxdata: stored text isn't canonical"], round_trip_script(canonical.sub("\nEvent", "\n\nEvent"))
+    end
+
     def test_commands_blocks_and_move_routes_round_trip
         text = map_text(
             "move_route repeat false, skippable true",
