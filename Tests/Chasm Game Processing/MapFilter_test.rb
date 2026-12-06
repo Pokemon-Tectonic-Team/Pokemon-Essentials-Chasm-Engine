@@ -83,9 +83,13 @@ class MapFilterTest < Minitest::Test
     end
 
     def test_launcher_platform_reads_system_platform
-        platforms = ["Windows", "Linux", "macOS", "Android"].map { |name| MapFilter.launcher_platform(name) }
+        platforms = ["Windows", "Linux", "macOS", "Android"].map { |name| MapFilter.launcher_platform(name, false) }
 
         assert_equal [:windows, :linux, nil, nil], platforms
+    end
+
+    def test_launcher_platform_is_none_in_wine
+        assert_nil MapFilter.launcher_platform("Windows", true)
     end
 
     def test_install_points_git_at_the_copied_launcher

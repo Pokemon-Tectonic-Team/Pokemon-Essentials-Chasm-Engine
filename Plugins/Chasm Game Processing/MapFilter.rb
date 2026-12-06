@@ -43,9 +43,10 @@ module MapFilter
     MAP_NAME = /\AMap\d+\.rxdata\z/i
 
     # The LAUNCHER_FILES key for the platform System.platform names, or nil where there's no
-    # launcher. A game in Wine reports Windows, though git there runs natively and can't run the
-    # Windows launcher.
-    def launcher_platform(name)
+    # launcher. None in Wine, which reports Windows, though git there runs natively and can't run
+    # the Windows launcher; a contributor there sets the filter up by hand.
+    def launcher_platform(name, wine)
+        return if wine
         return :windows if name[/Windows/]
         return :linux if name[/Linux/]
     end
@@ -375,7 +376,9 @@ module MapFilter
 end
 
 if $DEBUG
-    platform = MapFilter.launcher_platform(System.platform)
+    # is_wine? is mkxp-z's, missing from some builds
+    wine = System.respond_to?(:is_wine?) && System.is_wine?
+    platform = MapFilter.launcher_platform(System.platform, wine)
     if platform
         begin
             MapFilter.install(Dir.pwd, platform)
