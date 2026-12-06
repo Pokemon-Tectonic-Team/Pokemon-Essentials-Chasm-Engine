@@ -213,6 +213,14 @@ class MapFilterTest < Minitest::Test
         assert_equal MAP_TEXT, RxMap.to_text(read("Data/Map001.rxdata"))
     end
 
+    def test_convert_text_maps_converts_common_events_too
+        with_real_converter
+        write("Data/CommonEvents.rxdata", "rxcommon 1\n\nCommonEvent 1 \"\"\n")
+
+        assert_equal [["CommonEvents.rxdata"], {}], MapFilter.convert_text_maps(@root)
+        assert read("Data/CommonEvents.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
+    end
+
     def test_convert_text_maps_leaves_a_conflicted_map_as_text
         with_real_converter
         conflicted = MAP_TEXT.sub("tileset_id 1\n", "<<<<<<< ours\ntileset_id 1\n=======\ntileset_id 2\n>>>>>>> theirs\n")
@@ -366,15 +374,15 @@ class MapFilterTest < Minitest::Test
         assert_equal "#!/usr/bin/env python\n", hook
     end
 
-    # Commits index_text as Data/Map001.rxdata, with map left in the working tree, from a repository
-    # with the hook installed
-    def commit_with_hook(index_text, map)
+    # Commits index_text as path, with map left in the working tree, from a repository with the hook
+    # installed
+    def commit_with_hook(index_text, map, path = "Data/Map001.rxdata")
         init_repository
         write(".git/rxmap-post-commit", File.binread(File.expand_path("../../Tools/rxmap/post-commit", __dir__)))
         MapFilter.install_hook(@root)
-        write("Data/Map001.rxdata", index_text)
-        git("add", "Data/Map001.rxdata")
-        write("Data/Map001.rxdata", map)
+        write(path, index_text)
+        git("add", path)
+        write(path, map)
         git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "Map")
     end
 
@@ -383,6 +391,13 @@ class MapFilterTest < Minitest::Test
 
         assert read("Data/Map001.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
         assert_empty git("status", "--porcelain", "--", "Data")
+    end
+
+    def test_hook_converts_committed_text_common_events
+        common = "rxcommon 1\n\nCommonEvent 1 \"\"\n"
+        commit_with_hook(common, common, "Data/CommonEvents.rxdata")
+
+        assert read("Data/CommonEvents.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
     end
 
     def test_hook_leaves_a_text_map_with_other_changes

@@ -100,13 +100,14 @@ function Write-DryRun($msg) { Write-Host "[DryRun] $msg" -ForegroundColor Yellow
 
 function Test-ZipStepEnabled { (Test-StepEnabled 'InstallZip') -or (Test-StepEnabled 'PatchZip') }
 
-# Git stores maps as text (see MapFilter.rb). A debug boot converts any the
-# checkout left as text, but the zips take Data/ as it is on disk, so they must
-# not be built while a map still lacks the Marshal header.
+# Git stores maps and common events as text (see MapFilter.rb). A debug boot
+# converts any the checkout left as text, but the zips take Data/ as it is on
+# disk, so they must not be built while one still lacks the Marshal header.
 function Get-TextMaps {
     $dataDir = Join-Path $RepoRoot "Data"
     if (-not (Test-Path $dataDir)) { return @() }
-    $maps = Get-ChildItem $dataDir -File | Where-Object { $_.Name -match '^Map\d+\.rxdata$' }
+    # The files MapFilter::FILTERED_NAME names: maps and common events
+    $maps = Get-ChildItem $dataDir -File | Where-Object { $_.Name -match '^(Map\d+|CommonEvents)\.rxdata$' }
     foreach ($map in $maps) {
         $stream = [System.IO.File]::OpenRead($map.FullName)
         try {
@@ -121,14 +122,14 @@ function Get-TextMaps {
 function Format-TextMaps([string[]]$Names) {
     $shown = ($Names | Select-Object -First 5) -join ', '
     if ($Names.Count -gt 5) { $shown += ", and $($Names.Count - 5) more" }
-    return "$($Names.Count) map(s) in Data/ are stored as text, not RMXP data: $shown."
+    return "$($Names.Count) file(s) in Data/ are stored as text, not RMXP data: $shown."
 }
 
 function Assert-MapsConverted {
     if (-not (Test-ZipStepEnabled)) { return }
     $textMaps = @(Get-TextMaps)
     if ($textMaps.Count -gt 0) {
-        throw "$(Format-TextMaps $textMaps) The compile's debug boot should have converted them; resolve any conflicted map it reported, then rerun with -OnlyInstallZip -OnlyPatchZip -OnlyTag."
+        throw "$(Format-TextMaps $textMaps) The compile's debug boot should have converted them; resolve any conflicted file it reported, then rerun with -OnlyInstallZip -OnlyPatchZip -OnlyTag."
     }
 }
 

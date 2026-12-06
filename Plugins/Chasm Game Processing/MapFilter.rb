@@ -40,7 +40,9 @@ module MapFilter
     # The converter's own RxMap::MARSHAL_HEADER, here so that a launch with no text maps needn't
     # load the converter
     MARSHAL_HEADER = "\x04\x08".b.freeze
-    MAP_NAME = /\AMap\d+\.rxdata\z/i
+    # The Data files the filter stores as text: maps and common events. The post-commit hook's loop
+    # and Zip-Release.ps1's Get-TextMaps list the same files.
+    FILTERED_NAME = /\A(?:Map\d+|CommonEvents)\.rxdata\z/i
 
     # The LAUNCHER_FILES key for the platform System.platform names, or nil where there's no
     # launcher. None in Wine, which reports Windows, though git there runs natively and can't run
@@ -156,7 +158,8 @@ module MapFilter
         raise
     end
 
-    # Converts each map in root's Data folder that git left as text back into the map RMXP reads.
+    # Converts each map, and the common events, in root's Data folder that git left as text back
+    # into what RMXP reads. "Map" below stands for either.
     # A map stays text after a conflict is resolved, as git sees no difference to smudge, and on a
     # checkout made before the filter was installed. Returns the file names of the maps converted,
     # and of those left as text, with why.
@@ -167,7 +170,7 @@ module MapFilter
         converter = File.join(root, CONVERTER)
         converted = []
         unconverted = {}
-        Dir.children(data).grep(MAP_NAME).sort.each do |name|
+        Dir.children(data).grep(FILTERED_NAME).sort.each do |name|
             path = File.join(data, name)
             next if File.open(path, "rb") { |file| file.read(MARSHAL_HEADER.size) } == MARSHAL_HEADER
 

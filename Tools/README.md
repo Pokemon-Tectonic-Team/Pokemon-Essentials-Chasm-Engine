@@ -4,7 +4,7 @@ Extra tools for developing the game.
   it while one of those boxes is open. See `extendtext.txt`.
 - `animmaker.exe` turns sprites into RPG Maker XP animations. See
   `animmaker.txt`.
-- `rxmap/` stores maps in git as text, explained below.
+- `rxmap/` stores maps and common events in git as text, explained below.
 
 # rxmap
 
@@ -13,7 +13,8 @@ Extra tools for developing the game.
 RPG Maker XP usually stores maps as binary files, which can't have their changes
 properly tracked and merged in git. rxmap automatically converts between this
 format and a more useful text one, so the maps are rxdata files when the game
-needs them, but text in git.
+needs them, but text in git. It does the same for common events
+(`CommonEvents.rxdata`), and everything below about maps applies to them too.
 
 Running the game in debug on Windows or Linux will automatically install rxmap
 into your copy of the git repo, as well as convert the maps which will have been
@@ -59,7 +60,8 @@ empty map, so resolve it in a text editor or merge tool:
 
 1. Resolve the markers as in any text file, and keep the text valid: each event
    is an `Event <id> "<name>" at <x>,<y>` block, and every tile row in a layer
-   is the same length.
+   is the same length. In common events, each is a `CommonEvent <id> "<name>"`
+   block, numbered from 1 with none skipped.
 2. Commit the resolution. The post-commit hook turns the map back into binary.
 
 If the map is still text after the commit, launch the game in debug mode, which
@@ -76,3 +78,7 @@ move routes, conditional branches and script calls in this map's events.
 
 Two branches each adding a new map with the same number is the same problem for
 the whole file. Move one branch's map to an unused number before merging.
+
+Two branches each filling the same common event slot conflict there too. Once
+resolved, the slots must still run 1, 2, 3 and so on: renumber one common event
+to the next free slot, and update the Call Common Event commands that use it.

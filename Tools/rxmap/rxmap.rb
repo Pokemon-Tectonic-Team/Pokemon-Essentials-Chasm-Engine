@@ -1,11 +1,12 @@
-# Converts RPG Maker XP maps (MapNNN.rxdata) to a line-based text and back, so that git can store,
-# diff and merge maps as text while RMXP and the game keep reading .rxdata.
+# Converts RPG Maker XP maps (MapNNN.rxdata) and common events (CommonEvents.rxdata) to a
+# line-based text and back, so that git can store, diff and merge them as text while RMXP and the
+# game keep reading .rxdata.
 #
 #   ruby rxmap.rb text < Map001.rxdata > Map001.txt
 #   ruby rxmap.rb map < Map001.txt > Map001.rxdata
 #   git config filter.rxmap.process "ruby rxmap.rb process"
 #
-# Every map has exactly one text, so encoding the decoded text gives the text back.
+# Every file has exactly one text, so encoding the decoded text gives the text back.
 #
 # It runs on the game's bundled Ruby 3.1, which has no standard library: core Ruby only, and
 # nothing newer than Ruby 3.1. It defines stand-ins for RMXP's classes only where the
@@ -46,6 +47,7 @@ module RxMap
     define_class(::RPG, :EventCommand)
     define_class(::RPG, :MoveRoute)
     define_class(::RPG, :MoveCommand)
+    define_class(::RPG, :CommonEvent)
 
     # Every RMXP event command but the derived 0 and 509
     COMMANDS = {
@@ -122,18 +124,24 @@ module RxMap
         "direction_fix" => false, "through" => false, "always_on_top" => false, "trigger" => 0,
     }.freeze
     PAGE_FIELDS_BEFORE_ROUTE = ["move_type", "move_speed", "move_frequency"].freeze
+    # In the order RMXP writes them
+    COMMON_IVARS = [:@name, :@list, :@trigger, :@switch_id, :@id].freeze
+    COMMON_DEFAULTS = { "trigger" => 0, "switch_id" => 1 }.freeze
 
+    # A map's text, or CommonEvents.rxdata's: the data's class tells them apart
     def self.to_text(data)
         begin
-            map = Marshal.load(data) # rubocop:disable Security/MarshalLoad -- a map from the user's own checkout
+            object = Marshal.load(data) # rubocop:disable Security/MarshalLoad -- data from the user's own checkout
         rescue ArgumentError, TypeError => e
-            raise Error, "not a map: #{e.message}"
+            raise Error, "not a map or common events: #{e.message}"
         end
-        return Encoder.new.map_text(map)
+        return Encoder.new.common_text(object) if object.is_a?(Array)
+        return Encoder.new.map_text(object)
     end
 
+    # The map or common events the text's first line names
     def self.to_map(text)
-        return Marshal.dump(Decoder.new(text).map)
+        return Marshal.dump(Decoder.new(text).decode)
     end
 
     # The instance variables an object must have exactly, as a hash from each to its value
@@ -178,6 +186,25 @@ module RxMap
                 event_lines(id, events[id], lines)
             end
             tile_lines(values, lines)
+            return lines.join("\n") << "\n"
+        end
+
+        # CommonEvents.rxdata: an array of common events by ID, with nothing at 0. Commands sit one
+        # level below their common event, level with its fields.
+        def common_text(events)
+            raise Error, "the common events lack their empty first entry" unless !events.empty? && events[0].nil?
+            lines = ["rxcommon #{VERSION}"]
+            events.each_with_index do |event, id|
+                next if id == 0
+                values = RxMap.fields(event, ::RPG::CommonEvent, COMMON_IVARS)
+                raise Error, "it has ID #{values[:@id].inspect}" unless values[:@id] == id
+                raise Error, "its name isn't a string" unless values[:@name].is_a?(String)
+                lines << "" << "CommonEvent #{id} #{quote(values[:@name])}"
+                field_lines("", values, COMMON_DEFAULTS, lines, "  ")
+                list_lines(values[:@list], lines, 1)
+            rescue Error => e
+                raise Error, "common event #{id}: #{e.message}"
+            end
             return lines.join("\n") << "\n"
         end
 
@@ -234,11 +261,11 @@ module RxMap
             list_lines(values[:@list], lines)
         end
 
-        def field_lines(prefix, values, defaults, lines)
+        def field_lines(prefix, values, defaults, lines, pad = "    ")
             defaults.each do |name, default|
                 value = values[:"@#{name}"]
                 next if value.instance_of?(default.class) && value == default
-                lines << "    #{prefix}#{name} #{value_text(value)}"
+                lines << "#{pad}#{prefix}#{name} #{value_text(value)}"
             end
         end
 
@@ -268,7 +295,8 @@ module RxMap
             return "Step #{STEPS[code] || code}#{parameters_text(parameters)}"
         end
 
-        def list_lines(list, lines)
+        # Writes a command list whose indent 0 is depth levels in
+        def list_lines(list, lines, depth = 2)
             raise Error, "the command list isn't an array" unless list.is_a?(Array)
             commands = list.map do |command|
                 values = RxMap.fields(command, ::RPG::EventCommand, COMMAND_IVARS)
@@ -297,22 +325,22 @@ module RxMap
                     end
                 end
                 if code == MOVE_ROUTE
-                    index += route_command_lines(commands, index, lines)
+                    index += route_command_lines(commands, index, lines, depth)
                 elsif code == MOVE_STEP
                     raise Error, "command #{index + 1} is a move step that doesn't follow its move route"
                 elsif code != 0
-                    lines << "#{'  ' * (indent + 2)}#{COMMANDS[code] || code}#{parameters_text(parameters)}"
+                    lines << "#{'  ' * (indent + depth)}#{COMMANDS[code] || code}#{parameters_text(parameters)}"
                 end
                 index += 1
             end
         end
 
         # Writes a MoveRoute command and checks the step commands after it. Returns their count.
-        def route_command_lines(commands, index, lines)
+        def route_command_lines(commands, index, lines, depth)
             _code, indent, parameters = commands[index]
             raise Error, "command #{index + 1} isn't a character and a move route" unless parameters.size == 2
             repeat, skippable, steps = route_parts(parameters[1])
-            pad = "  " * (indent + 2)
+            pad = "  " * (indent + depth)
             lines << "#{pad}MoveRoute #{value_text(parameters[0])}, repeat #{repeat}, skippable #{skippable}"
             steps.each_with_index do |step, offset|
                 lines << "#{pad}  #{step}"
@@ -405,33 +433,54 @@ module RxMap
             @text = text.b
         end
 
-        def map
+        # The map, or the common events, that the first line names
+        def decode
             @fields = {}
             @events = {}
             @layers = []
+            @commons = [nil]
             @event = nil
             @page = nil
             @layer = nil
-            header = false
+            kind = nil
             @text.split("\n", -1).each_with_index do |line, index|
                 line = line.chomp("\r")
                 next if line.empty?
                 begin
-                    if header
+                    if kind == "rxmap"
                         read_line(line)
+                    elsif kind
+                        read_common_line(line)
                     else
-                        version = line[/\Arxmap (\d+)\z/n, 1]
-                        raise Error, "not a map text" unless version
-                        raise Error, "written by rxmap #{version}, but this is rxmap #{VERSION}" unless version.to_i == VERSION
-                        header = true
+                        kind, version = line.match(/\A(rxmap|rxcommon) (\d+)\z/n)&.captures
+                        raise Error, "not a map or common events text" unless kind
+                        raise Error, "written by #{kind} #{version}, but this is #{kind} #{VERSION}" unless version.to_i == VERSION
                     end
                 rescue Error => e
                     raise Error, "line #{index + 1}: #{e.message}"
                 end
             end
-            raise Error, "not a map text" unless header
+            raise Error, "not a map or common events text" unless kind
             finish_page
-            return build_map
+            return kind == "rxmap" ? build_map : @commons
+        end
+
+        def read_common_line(line)
+            spaces = line[/\A */n].size
+            if spaces == 0 && line.start_with?("CommonEvent ")
+                finish_page
+                parser = Parser.new(line, 12)
+                id = parser.integer
+                parser.expect(" ")
+                name = parser.string
+                parser.finish
+                raise Error, "common event #{id} should be common event #{@commons.size}" unless id == @commons.size
+                @page = { fields: {}, commands: [], route: nil, base: 2, common: [id, name] }
+            elsif spaces >= 2 && @page
+                read_page_line(line, spaces)
+            else
+                raise Error, "unexpected line"
+            end
         end
 
         def read_line(line)
@@ -449,7 +498,7 @@ module RxMap
                 }
             elsif spaces == 2 && line == "  Page" && @event
                 finish_page
-                @page = { fields: {}, commands: [], route: nil }
+                @page = { fields: {}, commands: [], route: nil, base: 4 }
             elsif spaces >= 4 && @page
                 read_page_line(line, spaces)
             else
@@ -483,6 +532,8 @@ module RxMap
             end
         end
 
+        # A line of a map's page, or of a common event, which is read as a page with only its own
+        # fields, whose fields and indent 0 are at its base spaces
         def read_page_line(line, spaces)
             page = @page
             if line[spaces, 5] == "Step " || (line.bytesize == spaces + 4 && line[spaces, 4] == "Step")
@@ -492,8 +543,8 @@ module RxMap
                 return
             end
             page[:route] = nil
-            if spaces == 4 && line =~ /\A    ([a-z][a-z0-9_.]*)(?: |\z)/n
-                read_page_field(line, Regexp.last_match(1))
+            if spaces == page[:base] && (name = line.byteslice(spaces..)[/\A[a-z][a-z0-9_.]*(?= |\z)/n])
+                read_page_field(line, name)
             else
                 raise Error, "an indent that isn't a whole level" if spaces.odd?
                 read_command(line, spaces)
@@ -504,12 +555,12 @@ module RxMap
             page = @page
             raise Error, "#{name} after a command" unless page[:commands].empty?
             raise Error, "#{name} appears twice" if page[:fields].key?(name)
-            parser = Parser.new(line, 4 + name.size)
-            if name == "move_route"
+            parser = Parser.new(line, page[:base] + name.size)
+            if name == "move_route" && !page[:common]
                 parser.expect(" ")
                 value = read_route_flags(parser)
-                page[:route] = { spaces: 6, steps: value[2] }
-            elsif known_page_field?(name)
+                page[:route] = { spaces: page[:base] + 2, steps: value[2] }
+            elsif page[:common] ? COMMON_DEFAULTS.key?(name) : known_page_field?(name)
                 parser.expect(" ")
                 value = parser.only_value
             else
@@ -549,7 +600,7 @@ module RxMap
 
         def read_command(line, spaces)
             commands = @page[:commands]
-            indent = (spaces - 4) / 2
+            indent = (spaces - @page[:base]) / 2
             parser = Parser.new(line, spaces)
             name = parser.name
             code = COMMAND_CODES[name]
@@ -575,6 +626,7 @@ module RxMap
             page = @page
             return unless page
             @page = nil
+            return finish_common(page) if page[:common]
             fields = page[:fields]
             condition = CONDITION_DEFAULTS.map { |name, default| fields.fetch("condition.#{name}", default) }
             graphic = GRAPHIC_DEFAULTS.map { |name, default| fields.fetch("graphic.#{name}", default) }
@@ -589,6 +641,14 @@ module RxMap
             end
             values << build_list(page[:commands])
             @event[4] << RxMap.build(::RPG::Event::Page, PAGE_IVARS, values)
+        end
+
+        def finish_common(page)
+            id, name = page[:common]
+            fields = page[:fields]
+            values = [name, build_list(page[:commands]), fields.fetch("trigger", COMMON_DEFAULTS["trigger"]),
+                      fields.fetch("switch_id", COMMON_DEFAULTS["switch_id"]), id]
+            @commons << RxMap.build(::RPG::CommonEvent, COMMON_IVARS, values)
         end
 
         def build_route(flags)

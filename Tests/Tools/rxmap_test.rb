@@ -158,6 +158,40 @@ class RxMapTest < Minitest::Test
         assert_includes decode_error(map_text.sub("rxmap 1", "rxmap 2")), "written by rxmap 2"
     end
 
+    COMMON_TEXT = <<~TEXT.freeze
+        rxcommon 1
+
+        CommonEvent 1 ""
+
+        CommonEvent 2 "Healing"
+          trigger 1
+          switch_id 154
+          If 12, "x"
+            MoveRoute -1, repeat false, skippable false
+              Step TurnDown
+            Exit
+          EndIf
+          Text "Done."
+    TEXT
+
+    def test_common_events_round_trip_with_their_empty_slots
+        assert_equal COMMON_TEXT, round_trip(COMMON_TEXT)
+    end
+
+    def test_common_event_defaults_are_left_out
+        text = COMMON_TEXT.sub("CommonEvent 1 \"\"\n", "CommonEvent 1 \"\"\n  trigger 0\n  switch_id 1\n")
+
+        assert_equal COMMON_TEXT, round_trip(text)
+    end
+
+    def test_a_common_event_out_of_order_is_rejected
+        assert_includes decode_error(COMMON_TEXT.sub("CommonEvent 2", "CommonEvent 3")), "common event 3 should be common event 2"
+    end
+
+    def test_a_map_field_in_a_common_event_is_rejected
+        assert_includes decode_error(COMMON_TEXT.sub("  trigger 1", "  move_route repeat true, skippable false")), "unknown field move_route"
+    end
+
     # The error from encoding the text's map after a change to its one page, given as Ruby on `page`
     def encode_error(text, change)
         script = <<~RUBY

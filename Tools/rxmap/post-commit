@@ -5,7 +5,8 @@
 # (MapFilter.install). Shell, as the hook can't reach the game's Ruby; the debug boot converts any
 # map this misses. GitHub Desktop's git has no od, so the binary test uses head.
 binary=$(printf '\004\010')
-for map in Data/Map[0-9]*.rxdata; do
+# The files MapFilter::FILTERED_NAME names
+for map in Data/Map[0-9]*.rxdata Data/CommonEvents.rxdata; do
 	[ -f "$map" ] || continue
 	[ "$(head -c 2 "$map")" = "$binary" ] && continue
 	# Never real work: only a tracked map with no markers whose text equals the index's
