@@ -7,8 +7,8 @@
 #
 # Every map has exactly one text, so encoding the decoded text gives the text back.
 #
-# It runs on the game's bundled Ruby, which has no standard library, and on macOS's own Ruby: core
-# Ruby only, and nothing newer than Ruby 2.6. It defines stand-ins for RMXP's classes only where the
+# It runs on the game's bundled Ruby 3.1, which has no standard library: core Ruby only, and
+# nothing newer than Ruby 3.1. It defines stand-ins for RMXP's classes only where the
 # game hasn't defined them, so it reads Table, Color and Tone only through _dump and _load.
 module RxMap
     VERSION = 1

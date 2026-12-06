@@ -1,5 +1,3 @@
-# Tools
-
 Extra tools for developing the game.
 
 - `extendtext.exe` makes RPG Maker XP's Show Text and Script boxes bigger. Run
@@ -8,18 +6,73 @@ Extra tools for developing the game.
   `animmaker.txt`.
 - `rxmap/` stores maps in git as text, explained below.
 
-## rxmap
+# rxmap
+
+## Setup
 
 RPG Maker XP usually stores maps as binary files, which can't have their changes
 properly tracked and merged in git. rxmap automatically converts between this
 format and a more useful text one, so the maps are rxdata files when the game
 needs them, but text in git.
 
-Running the game in debug will automatically install rxmap into your copy of the
-git repo. From then on, the conversion will happen automatically when you pull
-and push map files.
+Running the game in debug on Windows or Linux will automatically install rxmap
+into your copy of the git repo, as well as convert the maps which will have been
+originally cloned as text. From then on, the conversion will happen
+automatically when you pull and push map files. Make sure to perform a debug
+launch after your first clone before you try to edit maps in RPG Maker XP.
 
-It also adds one line to the repo's `post-commit` git hook, keeping anything
-already there. After a merge conflict in a map, the map stays text until you
-commit the resolution; the hook then turns it back into a map RPG Maker XP can
-open.
+### Mac
+
+The game runs on a Mac only in Wine, where git can't run the Windows launcher,
+so the debug launch doesn't install anything. Set the filter up by hand instead,
+from the root of the clone:
+
+1. Install Ruby 3.1 or newer, for example with `brew install ruby`. macOS's own
+   Ruby is too old.
+2. Copy the converter and the hook into the git folder. Repeat this step
+   whenever `Tools/rxmap/` changes (which shouldn't be often).
+
+    ```sh
+    cp Tools/rxmap/rxmap.rb .git/rxmap.rb
+    cp Tools/rxmap/post-commit .git/rxmap-post-commit
+    ```
+
+3. Point git at the converter, using the full path to your Ruby:
+
+    ```sh
+    git config filter.rxmap.process "/opt/homebrew/opt/ruby/bin/ruby --disable=all \"$PWD/.git/rxmap.rb\" process"
+    git config filter.rxmap.required true
+    ```
+
+4. Add this line to `.git/hooks/post-commit`. If you're creating that file,
+   start it with `#!/bin/sh` and make it executable:
+
+    ```sh
+    rxmap_hook="$(git rev-parse --git-common-dir)/rxmap-post-commit"; if [ -f "$rxmap_hook" ]; then sh "$rxmap_hook"; fi
+    ```
+
+## Resolving a conflict
+
+A map with a conflict is left on disk as text with conflict markers. RMXP shows
+it as a blank map. If you edit and save it there, it's overwritten with a nearly
+empty map, so resolve it in a text editor or merge tool:
+
+1. Resolve the markers as in any text file, and keep the text valid: each event
+   is an `Event <id> "<name>" at <x>,<y>` block, and every tile row in a layer
+   is the same length.
+2. Commit the resolution. The post-commit hook turns the map back into binary.
+
+If the map is still text after the commit, launch the game in debug mode, which
+converts it or shows a message box saying why it can't. Restoring the file with
+git also converts it: delete it, then discard the deletion.
+
+## Duplicate event and map IDs
+
+Text can't merge two branches that each add an event with the same ID to one
+map. Once the markers are resolved, the map has two `Event <id>` blocks, and the
+converter refuses it with "event <id> appears twice". Give one of the events an
+ID the map doesn't use. Then update anything that refers to the old ID, such as
+move routes, conditional branches and script calls in this map's events.
+
+Two branches each adding a new map with the same number is the same problem for
+the whole file. Move one branch's map to an unused number before merging.
