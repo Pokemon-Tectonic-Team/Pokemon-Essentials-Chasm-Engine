@@ -68,6 +68,7 @@ module PluginFiles
         "Chasm Battle/Items/BattleHandlers/Damage/DamageCalcUserItems.rb",
         "Chasm Battle/Abilities/Ability Event Handlers/Modify Move/MoveBaseTypeModifierAbilities.rb",
         "Chasm Game Processing/Scene_Map.rb",
+        "Chasm Game Processing/MapFilter.rb",
         "Chasm Other/Event Helpers/Misc.rb",
         "Chasm Other/SpeciesMetaHelper.rb",
         "Chasm Debug/Debug Menus/Debug_MenuExtraCode.rb",
