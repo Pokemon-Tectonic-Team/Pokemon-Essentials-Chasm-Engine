@@ -11,6 +11,7 @@ class MapFilterTest < Minitest::Test
         write("Tools/rxmap/rxmap.exe", "launcher")
         write("Tools/rxmap/rxmap.rb", "converter")
         write("x64-msvcrt-ruby310.dll", "ruby")
+        write("Tools/rxmap/post-commit", "hook")
         write(".git/config", CORE)
     end
 
@@ -42,9 +43,9 @@ class MapFilterTest < Minitest::Test
     def test_install_copies_the_filter_into_the_git_folder
         MapFilter.install(@root)
 
-        copies = ["rxmap.exe", "rxmap.rb", "x64-msvcrt-ruby310.dll"].map { |name| read(".git/#{name}") }
+        copies = ["rxmap.exe", "rxmap.rb", "x64-msvcrt-ruby310.dll", "rxmap-post-commit"].map { |name| read(".git/#{name}") }
 
-        assert_equal ["launcher", "converter", "ruby"], copies
+        assert_equal ["launcher", "converter", "ruby", "hook"], copies
     end
 
     def test_install_points_git_at_the_copied_launcher
@@ -207,16 +208,20 @@ class MapFilterTest < Minitest::Test
         return output
     end
 
-    # A repository whose index holds index_text for Data/Map001.rxdata at each of stages, and whose
-    # filter runs the converter on this Ruby, as rxmap.exe would on the game's. The working tree has
-    # the text map, converted.
-    def with_repository(index_text, stages: [0], map: MAP_TEXT)
+    # A repository whose filter runs the converter on this Ruby, as rxmap.exe would on the game's
+    def init_repository
         with_real_converter
         FileUtils.remove_entry(File.join(@root, ".git"))
         git("init", "--quiet")
         git("config", "filter.rxmap.process", "'#{RbConfig.ruby}' '#{File.join(@root, 'Tools/rxmap/rxmap.rb')}' process")
         git("config", "filter.rxmap.required", "true")
         write(".gitattributes", "*.rxdata filter=rxmap -text\n")
+    end
+
+    # A repository whose index holds index_text for Data/Map001.rxdata at each of stages. The
+    # working tree has the text map, converted.
+    def with_repository(index_text, stages: [0], map: MAP_TEXT)
+        init_repository
         id = git("hash-object", "-w", "--stdin", input: index_text).strip
         git("update-index", "--index-info", input: stages.map { |stage| "100644 #{id} #{stage}\tData/Map001.rxdata\n" }.join)
         write("Data/Map001.rxdata", map)
@@ -264,6 +269,90 @@ class MapFilterTest < Minitest::Test
         git("config", "--remove-section", "filter.rxmap")
 
         assert_empty MapFilter.stage_unchanged(@root, ["Map001.rxdata"])
+    end
+
+    def hook(relative = ".git/hooks/post-commit")
+        return read(relative)
+    end
+
+    def test_install_hook_creates_a_post_commit_hook
+        init_repository
+        MapFilter.install_hook(@root)
+
+        assert_equal "#!/bin/sh\n#{MapFilter::HOOK_LINE}", hook
+    end
+
+    def test_install_hook_adds_its_line_once_right_after_an_existing_hooks_shebang
+        init_repository
+        write(".git/hooks/post-commit", "#!/usr/bin/env bash\nexit 2\n")
+        2.times { MapFilter.install_hook(@root) }
+
+        assert_equal "#!/usr/bin/env bash\n#{MapFilter::HOOK_LINE}exit 2\n", hook
+    end
+
+    def test_install_hook_replaces_an_old_line
+        init_repository
+        write(".git/hooks/post-commit", "#!/bin/sh\nexit 2\nrxmap_hook=old\n")
+        MapFilter.install_hook(@root)
+
+        assert_equal "#!/bin/sh\n#{MapFilter::HOOK_LINE}exit 2\n", hook
+    end
+
+    def test_install_hook_fills_an_empty_hook
+        init_repository
+        write(".git/hooks/post-commit", "")
+        MapFilter.install_hook(@root)
+
+        assert_equal "#!/bin/sh\n#{MapFilter::HOOK_LINE}", hook
+    end
+
+    def test_install_hook_uses_core_hooks_path
+        init_repository
+        git("config", "core.hooksPath", "shared hooks")
+        MapFilter.install_hook(@root)
+
+        assert_equal "#!/bin/sh\n#{MapFilter::HOOK_LINE}", hook("shared hooks/post-commit")
+    end
+
+    def test_install_hook_leaves_another_languages_hook
+        init_repository
+        write(".git/hooks/post-commit", "#!/usr/bin/env python\n")
+        MapFilter.install_hook(@root)
+
+        assert_equal "#!/usr/bin/env python\n", hook
+    end
+
+    # Commits index_text as Data/Map001.rxdata, with map left in the working tree, from a repository
+    # with the hook installed
+    def commit_with_hook(index_text, map)
+        init_repository
+        write(".git/rxmap-post-commit", File.binread(File.expand_path("../../Tools/rxmap/post-commit", __dir__)))
+        MapFilter.install_hook(@root)
+        write("Data/Map001.rxdata", index_text)
+        git("add", "Data/Map001.rxdata")
+        write("Data/Map001.rxdata", map)
+        git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "Map")
+    end
+
+    def test_hook_converts_a_committed_text_map
+        commit_with_hook(MAP_TEXT, MAP_TEXT)
+
+        assert read("Data/Map001.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
+        assert_empty git("status", "--porcelain", "--", "Data")
+    end
+
+    def test_hook_leaves_a_text_map_with_other_changes
+        changed = MAP_TEXT.sub("tileset_id 1\n", "tileset_id 2\n")
+        commit_with_hook(MAP_TEXT, changed)
+
+        assert_equal changed, read("Data/Map001.rxdata")
+    end
+
+    def test_hook_leaves_a_map_with_conflict_markers
+        conflicted = MAP_TEXT.sub("tileset_id 1\n", "<<<<<<< ours\ntileset_id 1\n=======\ntileset_id 2\n>>>>>>> theirs\n")
+        commit_with_hook(conflicted, conflicted)
+
+        assert_equal conflicted, read("Data/Map001.rxdata")
     end
 
     def with_environment(changes)

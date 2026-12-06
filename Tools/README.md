@@ -18,3 +18,8 @@ needs them, but text in git.
 Running the game in debug will automatically install rxmap into your copy of the
 git repo. From then on, the conversion will happen automatically when you pull
 and push map files.
+
+It also adds one line to the repo's `post-commit` git hook, keeping anything
+already there. After a merge conflict in a map, the map stays text until you
+commit the resolution; the hook then turns it back into a map RPG Maker XP can
+open.

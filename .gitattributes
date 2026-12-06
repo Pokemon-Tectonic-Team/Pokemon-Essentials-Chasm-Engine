@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# Run by sh, which reads a carriage return as part of each line
+Tools/rxmap/post-commit text eol=lf

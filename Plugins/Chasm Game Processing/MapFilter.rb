@@ -1,17 +1,25 @@
 # Installs git's filter that stores maps as text (Tools/rxmap/rxmap.rb), on every debug launch, so
 # that a fresh clone gets it and a changed converter replaces the old copy. Git shares no config,
-# since a filter runs arbitrary code, so each checkout installs its own. Also converts the maps git
-# left as text, reports those it can't, and stages those whose text is unchanged.
+# since a filter runs arbitrary code, so each checkout installs its own, with a post-commit hook
+# converting maps a commit resolves. Also converts the maps git left as text, reports those it
+# can't, and stages those whose text is unchanged.
 module MapFilter
     module_function
 
-    # Each file the filter runs, by its source relative to the game's folder. The launcher finds the
-    # other two beside itself.
+    # Each file the filter and its hook run, by its source relative to the game's folder. The
+    # launcher finds the converter and the DLL beside itself.
     FILES = {
         "rxmap.exe"              => "Tools/rxmap/rxmap.exe",
         "rxmap.rb"               => "Tools/rxmap/rxmap.rb",
         "x64-msvcrt-ruby310.dll" => "x64-msvcrt-ruby310.dll",
+        "rxmap-post-commit"      => "Tools/rxmap/post-commit",
     }.freeze
+
+    # The line the post-commit hook gets, which runs the copied hook. Through the common git folder
+    # as a hooks folder may serve other repositories, where the copy is missing.
+    HOOK_LINE = "rxmap_hook=\"$(git rev-parse --git-common-dir)/rxmap-post-commit\"; " \
+                "if [ -f \"$rxmap_hook\" ]; then sh \"$rxmap_hook\"; fi\n".freeze
+    SHELL_SHEBANG = %r{\A#!\s*\S*/(?:env\s+)?(?:sh|bash|dash)(?:\s.*)?$}
 
     SECTION_HEADER = /\A\s*\[filter\s+"rxmap"\]/
     ANY_HEADER = /\A\s*\[[^\]]*\]/
@@ -21,7 +29,8 @@ module MapFilter
     MARSHAL_HEADER = "\x04\x08".b.freeze
     MAP_NAME = /\AMap\d+\.rxdata\z/i
 
-    # Copies the filter into the git folder of the checkout at root and points git's config at it.
+    # Copies the filter into the git folder of the checkout at root, points git's config at it, and
+    # has the post-commit hook run the copied hook.
     # Run from the working tree, the files would be missing mid-checkout, and another branch's
     # checkout would replace the code the filter runs. Does nothing outside a checkout, or where
     # the files are missing, as in a release.
@@ -34,6 +43,47 @@ module MapFilter
 
         sources.each { |name, source| copy_if_changed(source, File.join(git_dir, name)) }
         write_config(File.join(git_dir, "config"), section(File.join(git_dir, "rxmap.exe")))
+        install_hook(root)
+    end
+
+    # Adds HOOK_LINE to the post-commit hook, writing it if missing or empty, and keeps any hook already
+    # there, such as Git LFS's. Right after the shebang, so a hook that exits early still runs it.
+    # Git finds the hooks folder, as core.hooksPath may be set in any of its configs.
+    def install_hook(root)
+        git = find_git
+        if git.nil?
+            echoln("Couldn't install the map filter's hook, as git wasn't found")
+            return
+        end
+
+        hooks = File.expand_path(run_git(git, root, "rev-parse", "--git-path", "hooks").chomp, root)
+        path = File.join(hooks, "post-commit")
+        if !File.file?(path) || File.empty?(path)
+            Dir.mkdir(hooks) unless File.directory?(hooks)
+            write_whole(path, "#!/bin/sh\n#{HOOK_LINE}")
+            # Git skips a hook that isn't executable, though not on Windows
+            File.chmod(0o755, path)
+            return
+        end
+
+        lines = File.binread(path).lines
+        return if lines.include?(HOOK_LINE)
+
+        # Another language's hook can't run a shell line
+        unless lines[0]&.match?(SHELL_SHEBANG)
+            echoln("Couldn't add the map filter's line to #{path}, as it isn't a shell script: #{HOOK_LINE}")
+            return
+        end
+
+        # An older version of the line
+        lines.reject! { |line| line.start_with?("rxmap_hook=") }
+        lines[0] += "\n" unless lines[0].end_with?("\n")
+        lines.insert(1, HOOK_LINE)
+        mode = File.stat(path).mode
+        write_whole(path, lines.join)
+        File.chmod(mode, path)
+    rescue StandardError => e
+        echoln("Couldn't install the map filter's hook: #{e.message}")
     end
 
     # The folder holding the checkout's config. .git is a file in a linked worktree or submodule,

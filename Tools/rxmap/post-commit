@@ -1,0 +1,25 @@
+#!/bin/sh
+# Converts each map a resolved conflict left as text back into the map RMXP reads, as soon as the
+# merge, rebase or cherry-pick commits it: git sees no difference, so never smudges it itself. The
+# game's debug boot copies this into the git folder and calls it from the post-commit hook
+# (MapFilter.install). Shell, as the hook can't reach the game's Ruby; the debug boot converts any
+# map this misses. GitHub Desktop's git has no od, so the binary test uses head.
+binary=$(printf '\004\010')
+for map in Data/Map[0-9]*.rxdata; do
+	[ -f "$map" ] || continue
+	[ "$(head -c 2 "$map")" = "$binary" ] && continue
+	# Never real work: only a tracked map with no markers whose text equals the index's
+	grep -q -E '^(<<<<<<<|>>>>>>>)( |$)' "$map" && continue
+	git ls-files --error-unmatch -- "$map" >/dev/null 2>&1 || continue
+	git diff --quiet -- "$map" || continue
+	# checkout-index skips a file that matches the index, so the text moves aside first. -u
+	# refreshes the index's record of the file, or git would list it as modified.
+	mv -f "$map" "$map.rxmap-text" || continue
+	if git checkout-index -u -- "$map" && [ -f "$map" ]; then
+		rm -f "$map.rxmap-text"
+	else
+		mv -f "$map.rxmap-text" "$map"
+		echo "Couldn't convert $map from text. Launching the game in debug converts it." >&2
+	fi
+done
+exit 0
