@@ -164,7 +164,7 @@ class MapFilterTest < Minitest::Test
         with_real_converter
         write("Data/Map001.rxdata", MAP_TEXT)
 
-        assert_empty MapFilter.convert_text_maps(@root)
+        assert_equal [["Map001.rxdata"], {}], MapFilter.convert_text_maps(@root)
         assert_equal MAP_TEXT, RxMap.to_text(read("Data/Map001.rxdata"))
     end
 
@@ -173,7 +173,7 @@ class MapFilterTest < Minitest::Test
         conflicted = MAP_TEXT.sub("tileset_id 1\n", "<<<<<<< ours\ntileset_id 1\n=======\ntileset_id 2\n>>>>>>> theirs\n")
         write("Data/Map002.rxdata", conflicted)
 
-        assert_equal({ "Map002.rxdata" => "it has git's conflict markers" }, MapFilter.convert_text_maps(@root))
+        assert_equal [[], { "Map002.rxdata" => "it has git's conflict markers" }], MapFilter.convert_text_maps(@root)
         assert_equal conflicted, read("Data/Map002.rxdata")
     end
 
@@ -181,7 +181,7 @@ class MapFilterTest < Minitest::Test
         with_real_converter
         write("Data/Map003.rxdata", "not a map")
 
-        assert_equal ["Map003.rxdata"], MapFilter.convert_text_maps(@root).keys
+        assert_equal ["Map003.rxdata"], MapFilter.convert_text_maps(@root)[1].keys
         assert_equal "not a map", read("Data/Map003.rxdata")
     end
 
@@ -189,7 +189,7 @@ class MapFilterTest < Minitest::Test
         write("Data/Map004.rxdata", "#{MapFilter::MARSHAL_HEADER}rest")
         write("Data/MapInfos.rxdata", "text")
 
-        assert_empty MapFilter.convert_text_maps(@root)
+        assert_equal [[], {}], MapFilter.convert_text_maps(@root)
         assert_equal "#{MapFilter::MARSHAL_HEADER}rest".b, read("Data/Map004.rxdata")
     end
 
@@ -197,8 +197,101 @@ class MapFilterTest < Minitest::Test
         File.delete(File.join(@root, "Tools", "rxmap", "rxmap.rb"))
         write("Data/Map005.rxdata", MAP_TEXT)
 
-        assert_equal({ "Map005.rxdata" => "the converter Tools/rxmap/rxmap.rb is missing" },
-                     MapFilter.convert_text_maps(@root))
+        assert_equal [[], { "Map005.rxdata" => "the converter Tools/rxmap/rxmap.rb is missing" }],
+                     MapFilter.convert_text_maps(@root)
+    end
+
+    def git(*arguments, input: "")
+        output, status = Open3.capture2("git", "-C", @root, *arguments, stdin_data: input, binmode: true)
+        flunk("git #{arguments.join(' ')} failed") unless status.success?
+        return output
+    end
+
+    # A repository whose index holds index_text for Data/Map001.rxdata at each of stages, and whose
+    # filter runs the converter on this Ruby, as rxmap.exe would on the game's. The working tree has
+    # the text map, converted.
+    def with_repository(index_text, stages: [0], map: MAP_TEXT)
+        with_real_converter
+        FileUtils.remove_entry(File.join(@root, ".git"))
+        git("init", "--quiet")
+        git("config", "filter.rxmap.process", "'#{RbConfig.ruby}' '#{File.join(@root, 'Tools/rxmap/rxmap.rb')}' process")
+        git("config", "filter.rxmap.required", "true")
+        write(".gitattributes", "*.rxdata filter=rxmap -text\n")
+        id = git("hash-object", "-w", "--stdin", input: index_text).strip
+        git("update-index", "--index-info", input: stages.map { |stage| "100644 #{id} #{stage}\tData/Map001.rxdata\n" }.join)
+        write("Data/Map001.rxdata", map)
+
+        assert_equal ["Map001.rxdata"], MapFilter.convert_text_maps(@root)[0]
+    end
+
+    def index_text
+        return git("cat-file", "blob", ":Data/Map001.rxdata")
+    end
+
+    def test_stage_unchanged_stages_a_converted_map_whose_text_equals_the_index
+        with_repository(MAP_TEXT)
+
+        assert_equal ["Map001.rxdata"], MapFilter.stage_unchanged(@root, ["Map001.rxdata"])
+        # Added, as there's no commit yet, and with nothing left unstaged
+        assert_equal "A  Data/Map001.rxdata\n", git("status", "--porcelain", "--", "Data")
+        assert_equal MAP_TEXT, index_text
+    end
+
+    def test_stage_unchanged_compares_text_beyond_ascii
+        accented = MAP_TEXT.sub('bgm Audio(""', 'bgm Audio("Café"')
+        with_repository(accented, map: accented)
+
+        assert_equal ["Map001.rxdata"], MapFilter.stage_unchanged(@root, ["Map001.rxdata"])
+    end
+
+    def test_stage_unchanged_leaves_a_map_with_other_changes
+        changed = MAP_TEXT.sub("tileset_id 1\n", "tileset_id 2\n")
+        with_repository(changed)
+
+        assert_empty MapFilter.stage_unchanged(@root, ["Map001.rxdata"])
+        assert_equal changed, index_text
+    end
+
+    def test_stage_unchanged_leaves_an_unmerged_map
+        with_repository(MAP_TEXT, stages: [1, 2, 3])
+
+        assert_empty MapFilter.stage_unchanged(@root, ["Map001.rxdata"])
+        assert_equal 3, git("ls-files", "--stage", "--", "Data/Map001.rxdata").lines.size
+    end
+
+    def test_stage_unchanged_needs_the_filter_installed
+        with_repository(MAP_TEXT)
+        git("config", "--remove-section", "filter.rxmap")
+
+        assert_empty MapFilter.stage_unchanged(@root, ["Map001.rxdata"])
+    end
+
+    def with_environment(changes)
+        saved = changes.keys.to_h { |key| [key, ENV.fetch(key, nil)] }
+        changes.each { |key, value| ENV[key] = value }
+        yield
+    ensure
+        saved.each { |key, value| ENV[key] = value }
+    end
+
+    def test_find_git_prefers_path
+        write("bin/git.exe", "git")
+        File.chmod(0o755, File.join(@root, "bin/git.exe"))
+        write("local/GitHubDesktop/app-3.7.1/resources/app/git/cmd/git.exe", "desktop")
+
+        with_environment("PATH" => File.join(@root, "bin"), "LOCALAPPDATA" => File.join(@root, "local")) do
+            assert_equal File.join(@root, "bin", "git.exe"), MapFilter.find_git
+        end
+    end
+
+    def test_find_git_falls_back_to_the_newest_github_desktop
+        ["3.9.0", "3.10.1", "3.10.0"].each do |version|
+            write("local/GitHubDesktop/app-#{version}/resources/app/git/cmd/git.exe", "desktop")
+        end
+
+        with_environment("PATH" => File.join(@root, "empty"), "LOCALAPPDATA" => File.join(@root, "local")) do
+            assert_equal File.join(@root, "local/GitHubDesktop/app-3.10.1/resources/app/git/cmd/git.exe"), MapFilter.find_git
+        end
     end
 
     def test_report_lists_every_map_in_one_message_box

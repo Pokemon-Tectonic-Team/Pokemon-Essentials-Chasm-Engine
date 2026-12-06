@@ -1,7 +1,7 @@
 # Installs git's filter that stores maps as text (Tools/rxmap/rxmap.rb), on every debug launch, so
 # that a fresh clone gets it and a changed converter replaces the old copy. Git shares no config,
 # since a filter runs arbitrary code, so each checkout installs its own. Also converts the maps git
-# left as text, and reports those it can't.
+# left as text, reports those it can't, and stages those whose text is unchanged.
 module MapFilter
     module_function
 
@@ -75,27 +75,31 @@ module MapFilter
     end
 
     # Converts each map in root's Data folder that git left as text back into the map RMXP reads.
-    # A map stays text after a conflict is resolved, as git sees no difference to smudge. Returns
-    # each map left as text, by file name, with why.
+    # A map stays text after a conflict is resolved, as git sees no difference to smudge, and on a
+    # checkout made before the filter was installed. Returns the file names of the maps converted,
+    # and of those left as text, with why.
     def convert_text_maps(root)
         data = File.join(root, "Data")
-        return {} unless File.directory?(data)
+        return [], {} unless File.directory?(data)
 
         converter = File.join(root, FILES["rxmap.rb"])
+        converted = []
         unconverted = {}
         Dir.children(data).grep(MAP_NAME).sort.each do |name|
-            reason = convert(File.join(data, name), converter)
-            unconverted[name] = reason if reason
+            path = File.join(data, name)
+            next if File.open(path, "rb") { |file| file.read(MARSHAL_HEADER.size) } == MARSHAL_HEADER
+
+            reason = convert(path, converter)
+            reason ? unconverted[name] = reason : converted.push(name)
         end
-        return unconverted
+        return converted, unconverted
     end
 
-    # Why the map at path stays text, or nil if it's binary or now converted. In the game's own
-    # Ruby, as the converter defines its stand-ins for RMXP's classes only where the game hasn't. A
+    # Why the text map at path stays text, or nil once it's converted. In the game's own Ruby, as
+    # the converter defines its stand-ins for RMXP's classes only where the game hasn't. A
     # conflicted map stays text, since converting it would keep only what parses. A converter that
     # doesn't load, such as one left conflicted, raises a ScriptError.
     def convert(path, converter)
-        return if File.open(path, "rb") { |file| file.read(MARSHAL_HEADER.size) } == MARSHAL_HEADER
         return "the converter #{FILES['rxmap.rb']} is missing" unless File.file?(converter)
 
         load(converter) unless defined?(::RxMap)
@@ -117,6 +121,116 @@ module MapFilter
         lines.each { |line| echoln("Map left as text, #{line}") }
         print("These maps are still text, which RMXP shows as blank. Editing one there and saving " \
               "would empty it. Fix each in a text editor, then launch the game again.\n\n#{lines.join("\n")}")
+    end
+
+    # Stages each converted map, by file name, whose text equals the index's, as git would
+    # otherwise list it as modified, with an empty diff: it sees the size change and skips the
+    # filter. Never one with other changes or unmerged, so it never stages real work, and only where
+    # the filter is installed, as git add would otherwise store the map as binary. Returns the file
+    # names staged.
+    def stage_unchanged(root, converted)
+        return [] if converted.empty?
+
+        git_dir = config_dir(root)
+        return [] if git_dir.nil? || !filter_installed?(File.join(git_dir, "config"))
+
+        git = find_git
+        if git.nil?
+            echoln("Couldn't stage the converted maps, as git wasn't found")
+            return []
+        end
+
+        blobs = index_blobs(git, root, converted.map { |name| "Data/#{name}" })
+        unchanged = blobs.select { |path, blob| same_text?(File.join(root, path), blob) }.keys
+        run_git(git, root, "add", paths: unchanged) unless unchanged.empty?
+        return unchanged.map { |path| File.basename(path) }
+    end
+
+    # As bytes, as the blob is. A map the converter can't read back is left for git to show.
+    def same_text?(path, blob)
+        return ::RxMap.to_text(File.binread(path)).b == blob
+    rescue StandardError => e
+        echoln("Couldn't compare #{File.basename(path)} with git's copy: #{e.message}")
+        return false
+    end
+
+    def filter_installed?(config)
+        return File.file?(config) && File.binread(config).lines.any? { |line| line.match?(SECTION_HEADER) }
+    end
+
+    # git on PATH, else GitHub Desktop's own, which may be the only one and is never on PATH. Its
+    # cmd/git.exe sets up the PATH git needs to find its sh, which runs the filter. A game in Wine
+    # finds neither.
+    def find_git
+        ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).each do |folder|
+            ["git.exe", "git"].each do |name|
+                path = File.join(folder.delete('"'), name)
+                return path if File.file?(path) && File.executable?(path)
+            end
+        end
+
+        local = ENV.fetch("LOCALAPPDATA", nil)
+        return if local.nil?
+
+        # One app-<version> folder for each version installed and not yet cleaned up
+        desktop = Dir.glob(File.join(local.tr("\\", "/"), "GitHubDesktop", "app-*", "resources", "app", "git", "cmd", "git.exe"))
+        return desktop.max_by { |path| path[%r{/app-([\d.]+)/}, 1].to_s.split(".").map(&:to_i) }
+    end
+
+    # Each path's blob in the index, leaving out those untracked or unmerged
+    def index_blobs(git, root, paths)
+        wanted = paths.to_h { |path| [path, true] }
+        stages = Hash.new { |hash, path| hash[path] = [] }
+        # The whole folder, as ls-files can't read paths from stdin
+        run_git(git, root, "ls-files", "--stage", "-z", "--", "Data").split("\0").each do |entry|
+            info, path = entry.split("\t", 2)
+            next unless wanted[path]
+
+            _mode, id, stage = info.split
+            stages[path].push([id, stage])
+        end
+        ids = stages.filter_map { |path, entries| [path, entries[0][0]] if entries.map(&:last) == ["0"] }.to_h
+        return ids.keys.zip(read_blobs(git, root, ids.values)).to_h
+    end
+
+    # Through one git for every blob, since a fresh clone can have every map to stage. One at a
+    # time, as git flushes each, so neither side's pipe fills while the other waits.
+    def read_blobs(git, root, ids)
+        return [] if ids.empty?
+
+        blobs = IO.popen([git, "-C", root, "cat-file", "--batch"], "r+b") do |pipe|
+            ids.map do |id|
+                pipe.write("#{id}\n")
+                pipe.flush
+                header = pipe.gets
+                size = header && header[/\A\h+ blob (\d+)\n\z/, 1]
+                raise "git couldn't read blob #{id}" if size.nil?
+
+                blob = pipe.read(size.to_i)
+                raise "git stopped partway through blob #{id}" unless blob&.bytesize == size.to_i && pipe.read(1) == "\n"
+
+                blob
+            end
+        end
+        raise "git cat-file failed" unless $?.success?
+
+        return blobs
+    end
+
+    # Its error goes to the console, as git writes it. Any paths go through stdin, as every map
+    # could pass Windows' limit on a command line's length, and git reads them all before it
+    # writes. --literal-pathspecs keeps them from being read as patterns.
+    def run_git(git, root, *arguments, paths: nil)
+        command = [git, "-C", root, "--literal-pathspecs", *arguments]
+        command += ["--pathspec-from-file=-", "--pathspec-file-nul"] if paths
+        output = IO.popen(command, "r+b") do |pipe|
+            pipe.write(paths.map { |path| "#{path}\0" }.join) if paths
+            pipe.close_write
+            pipe.read
+        end
+        raise "git #{arguments[0]} failed" unless $?.success?
+
+        return output
     end
 
     # git's config for the filter. required, or a failed conversion would store the map as binary.
@@ -191,9 +305,17 @@ if $DEBUG
     end
 
     # Any platform, as the converter runs in the game's own Ruby
+    converted = []
     begin
-        MapFilter.report(MapFilter.convert_text_maps(Dir.pwd))
+        converted, unconverted = MapFilter.convert_text_maps(Dir.pwd)
+        MapFilter.report(unconverted)
     rescue StandardError => e
         echoln("Couldn't convert the maps left as text: #{e.message}")
+    end
+
+    begin
+        MapFilter.stage_unchanged(Dir.pwd, converted)
+    rescue StandardError => e
+        echoln("Couldn't stage the converted maps: #{e.message}")
     end
 end
