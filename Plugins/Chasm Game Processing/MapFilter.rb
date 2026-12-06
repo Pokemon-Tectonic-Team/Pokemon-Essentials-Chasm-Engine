@@ -1,6 +1,7 @@
 # Installs git's filter that stores maps as text (Tools/rxmap/rxmap.rb), on every debug launch, so
 # that a fresh clone gets it and a changed converter replaces the old copy. Git shares no config,
-# since a filter runs arbitrary code, so each checkout installs its own.
+# since a filter runs arbitrary code, so each checkout installs its own. Also converts the maps git
+# left as text, and reports those it can't.
 module MapFilter
     module_function
 
@@ -14,6 +15,11 @@ module MapFilter
 
     SECTION_HEADER = /\A\s*\[filter\s+"rxmap"\]/
     ANY_HEADER = /\A\s*\[[^\]]*\]/
+
+    # The converter's own RxMap::MARSHAL_HEADER, here so that a launch with no text maps needn't
+    # load the converter
+    MARSHAL_HEADER = "\x04\x08".b.freeze
+    MAP_NAME = /\AMap\d+\.rxdata\z/i
 
     # Copies the filter into the git folder of the checkout at root and points git's config at it.
     # Run from the working tree, the files would be missing mid-checkout, and another branch's
@@ -47,18 +53,70 @@ module MapFilter
         return File.expand_path(File.read(common).strip, git_dir)
     end
 
-    # Through a renamed temporary file, so a filter starting meanwhile never reads half a file.
     # Windows refuses to replace a running launcher; the next launch tries again.
     def copy_if_changed(source, destination)
         bytes = File.binread(source)
         return if File.file?(destination) && File.binread(destination) == bytes
 
-        temporary = "#{destination}.tmp"
-        File.binwrite(temporary, bytes)
-        File.rename(temporary, destination)
+        write_whole(destination, bytes)
     rescue SystemCallError => e
-        delete_if_present(temporary) if temporary
         echoln("Couldn't update the map filter's #{File.basename(destination)}: #{e.message}")
+    end
+
+    # Through a renamed temporary file, so nothing reading it meanwhile, such as a filter starting,
+    # sees half a file
+    def write_whole(path, bytes)
+        temporary = "#{path}.tmp"
+        File.binwrite(temporary, bytes)
+        File.rename(temporary, path)
+    rescue SystemCallError
+        delete_if_present(temporary)
+        raise
+    end
+
+    # Converts each map in root's Data folder that git left as text back into the map RMXP reads.
+    # A map stays text after a conflict is resolved, as git sees no difference to smudge. Returns
+    # each map left as text, by file name, with why.
+    def convert_text_maps(root)
+        data = File.join(root, "Data")
+        return {} unless File.directory?(data)
+
+        converter = File.join(root, FILES["rxmap.rb"])
+        unconverted = {}
+        Dir.children(data).grep(MAP_NAME).sort.each do |name|
+            reason = convert(File.join(data, name), converter)
+            unconverted[name] = reason if reason
+        end
+        return unconverted
+    end
+
+    # Why the map at path stays text, or nil if it's binary or now converted. In the game's own
+    # Ruby, as the converter defines its stand-ins for RMXP's classes only where the game hasn't. A
+    # conflicted map stays text, since converting it would keep only what parses. A converter that
+    # doesn't load, such as one left conflicted, raises a ScriptError.
+    def convert(path, converter)
+        return if File.open(path, "rb") { |file| file.read(MARSHAL_HEADER.size) } == MARSHAL_HEADER
+        return "the converter #{FILES['rxmap.rb']} is missing" unless File.file?(converter)
+
+        load(converter) unless defined?(::RxMap)
+        text = File.binread(path)
+        return "it has git's conflict markers" if text.match?(::RxMap::CONFLICT_MARKER)
+
+        write_whole(path, ::RxMap.to_map(text))
+        return nil
+    rescue StandardError, ScriptError => e
+        return e.message
+    end
+
+    # In a message box too, since a mapper may not watch the console: RMXP shows a text map as
+    # blank, and saving it after an edit there replaces it with an empty map.
+    def report(unconverted)
+        return if unconverted.empty?
+
+        lines = unconverted.map { |name, reason| "#{name}: #{reason}" }
+        lines.each { |line| echoln("Map left as text, #{line}") }
+        print("These maps are still text, which RMXP shows as blank. Editing one there and saving " \
+              "would empty it. Fix each in a text editor, then launch the game again.\n\n#{lines.join("\n")}")
     end
 
     # git's config for the filter. required, or a failed conversion would store the map as binary.
@@ -121,12 +179,21 @@ module MapFilter
     end
 end
 
-# Windows only, as the launcher is. A game in Wine reports Windows too, though git there runs
-# natively and can't run the launcher.
-if $DEBUG && System.platform[/Windows/]
+if $DEBUG
+    # Windows only, as the launcher is. A game in Wine reports Windows too, though git there runs
+    # natively and can't run the launcher.
+    if System.platform[/Windows/]
+        begin
+            MapFilter.install(Dir.pwd)
+        rescue StandardError => e
+            echoln("Couldn't install the map filter: #{e.message}")
+        end
+    end
+
+    # Any platform, as the converter runs in the game's own Ruby
     begin
-        MapFilter.install(Dir.pwd)
+        MapFilter.report(MapFilter.convert_text_maps(Dir.pwd))
     rescue StandardError => e
-        echoln("Couldn't install the map filter: #{e.message}")
+        echoln("Couldn't convert the maps left as text: #{e.message}")
     end
 end

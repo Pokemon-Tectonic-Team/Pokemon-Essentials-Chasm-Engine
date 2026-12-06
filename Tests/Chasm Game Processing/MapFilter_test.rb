@@ -134,4 +134,86 @@ class MapFilterTest < Minitest::Test
         assert_equal CORE, read(".git/config")
         assert_equal "git's", read(".git/config.lock")
     end
+
+    # A map of 2 by 1 tiles with no events. It has no Tone or Color, so the converter's stand-ins
+    # and the harness's classes are enough to load the converter in this process.
+    MAP_TEXT = <<~TEXT.freeze
+        rxmap 1
+        tileset_id 1
+        autoplay_bgm false
+        bgm Audio("", 100, 100)
+        autoplay_bgs false
+        bgs Audio("", 80, 100)
+        encounter_step 30
+
+        Layer 0
+          1 2
+
+        Layer 1
+          0 0
+
+        Layer 2
+          0 0
+    TEXT
+
+    def with_real_converter
+        write("Tools/rxmap/rxmap.rb", File.binread(File.expand_path("../../Tools/rxmap/rxmap.rb", __dir__)))
+    end
+
+    def test_convert_text_maps_turns_a_text_map_back_into_the_map_rmxp_reads
+        with_real_converter
+        write("Data/Map001.rxdata", MAP_TEXT)
+
+        assert_empty MapFilter.convert_text_maps(@root)
+        assert_equal MAP_TEXT, RxMap.to_text(read("Data/Map001.rxdata"))
+    end
+
+    def test_convert_text_maps_leaves_a_conflicted_map_as_text
+        with_real_converter
+        conflicted = MAP_TEXT.sub("tileset_id 1\n", "<<<<<<< ours\ntileset_id 1\n=======\ntileset_id 2\n>>>>>>> theirs\n")
+        write("Data/Map002.rxdata", conflicted)
+
+        assert_equal({ "Map002.rxdata" => "it has git's conflict markers" }, MapFilter.convert_text_maps(@root))
+        assert_equal conflicted, read("Data/Map002.rxdata")
+    end
+
+    def test_convert_text_maps_reports_text_that_is_not_a_map
+        with_real_converter
+        write("Data/Map003.rxdata", "not a map")
+
+        assert_equal ["Map003.rxdata"], MapFilter.convert_text_maps(@root).keys
+        assert_equal "not a map", read("Data/Map003.rxdata")
+    end
+
+    def test_convert_text_maps_leaves_binary_maps_and_other_data_alone
+        write("Data/Map004.rxdata", "#{MapFilter::MARSHAL_HEADER}rest")
+        write("Data/MapInfos.rxdata", "text")
+
+        assert_empty MapFilter.convert_text_maps(@root)
+        assert_equal "#{MapFilter::MARSHAL_HEADER}rest".b, read("Data/Map004.rxdata")
+    end
+
+    def test_convert_text_maps_reports_a_missing_converter
+        File.delete(File.join(@root, "Tools", "rxmap", "rxmap.rb"))
+        write("Data/Map005.rxdata", MAP_TEXT)
+
+        assert_equal({ "Map005.rxdata" => "the converter Tools/rxmap/rxmap.rb is missing" },
+                     MapFilter.convert_text_maps(@root))
+    end
+
+    def test_report_lists_every_map_in_one_message_box
+        shown = []
+        MapFilter.stub(:print, ->(text) { shown.push(text) }) do
+            MapFilter.report({ "Map001.rxdata" => "one", "Map002.rxdata" => "two" })
+        end
+
+        assert_equal 1, shown.size
+        assert shown[0].end_with?("\n\nMap001.rxdata: one\nMap002.rxdata: two")
+    end
+
+    def test_report_shows_nothing_when_every_map_converted
+        MapFilter.stub(:print, ->(_text) { flunk("showed a message box") }) do
+            MapFilter.report({})
+        end
+    end
 end
