@@ -4,7 +4,8 @@ Extra tools for developing the game.
   it while one of those boxes is open. See `extendtext.txt`.
 - `animmaker.exe` turns sprites into RPG Maker XP animations. See
   `animmaker.txt`.
-- `rxmap/` stores maps and common events in git as text, explained below.
+- `rxmap/` stores maps, common events and the map tree in git as text, explained
+  below.
 
 # rxmap
 
@@ -14,7 +15,8 @@ RPG Maker XP usually stores maps as binary files, which can't have their changes
 properly tracked and merged in git. rxmap automatically converts between this
 format and a more useful text one, so the maps are rxdata files when the game
 needs them, but text in git. It does the same for common events
-(`CommonEvents.rxdata`), and everything below about maps applies to them too.
+(`CommonEvents.rxdata`) and the map tree (`MapInfos.rxdata`), and everything
+below about maps applies to them too.
 
 Running the game in debug on Windows or Linux will automatically install rxmap
 into your copy of the git repo, as well as convert the maps which will have been
@@ -61,7 +63,9 @@ empty map, so resolve it in a text editor or merge tool:
 1. Resolve the markers as in any text file, and keep the text valid: each event
    is an `Event <id> "<name>" at <x>,<y>` block, and every tile row in a layer
    is the same length. In common events, each is a `CommonEvent <id> "<name>"`
-   block, numbered from 1 with none skipped.
+   block, numbered from 1 with none skipped. In the map tree, each map is a
+   `Map <id> "<name>"` line in the order RMXP lists them, indented two spaces
+   more than the map it sits under.
 2. Commit the resolution. The post-commit hook turns the map back into binary.
 
 If the map is still text after the commit, launch the game in debug mode, which
@@ -77,7 +81,8 @@ ID the map doesn't use. Then update anything that refers to the old ID, such as
 move routes, conditional branches and script calls in this map's events.
 
 Two branches each adding a new map with the same number is the same problem for
-the whole file. Move one branch's map to an unused number before merging.
+the whole file. Move one branch's map to an unused number before merging. If
+it's already merged, the map tree is refused with "map <id> appears twice".
 
 Two branches each filling the same common event slot conflict there too. Once
 resolved, the slots must still run 1, 2, 3 and so on: renumber one common event

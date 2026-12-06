@@ -213,12 +213,15 @@ class MapFilterTest < Minitest::Test
         assert_equal MAP_TEXT, RxMap.to_text(read("Data/Map001.rxdata"))
     end
 
-    def test_convert_text_maps_converts_common_events_too
+    def test_convert_text_maps_converts_common_events_and_map_infos_too
         with_real_converter
         write("Data/CommonEvents.rxdata", "rxcommon 1\n\nCommonEvent 1 \"\"\n")
+        write("Data/MapInfos.rxdata", "rxinfos 1\n\nMap 1 \"Intro\" scroll 320 240\n")
+        converted, left = MapFilter.convert_text_maps(@root)
 
-        assert_equal [["CommonEvents.rxdata"], {}], MapFilter.convert_text_maps(@root)
+        assert_equal [["CommonEvents.rxdata", "MapInfos.rxdata"], {}], [converted.sort, left]
         assert read("Data/CommonEvents.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
+        assert read("Data/MapInfos.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
     end
 
     def test_convert_text_maps_leaves_a_conflicted_map_as_text
@@ -240,7 +243,7 @@ class MapFilterTest < Minitest::Test
 
     def test_convert_text_maps_leaves_binary_maps_and_other_data_alone
         write("Data/Map004.rxdata", "#{MapFilter::MARSHAL_HEADER}rest")
-        write("Data/MapInfos.rxdata", "text")
+        write("Data/Actors.rxdata", "text")
 
         assert_equal [[], {}], MapFilter.convert_text_maps(@root)
         assert_equal "#{MapFilter::MARSHAL_HEADER}rest".b, read("Data/Map004.rxdata")
@@ -398,6 +401,13 @@ class MapFilterTest < Minitest::Test
         commit_with_hook(common, common, "Data/CommonEvents.rxdata")
 
         assert read("Data/CommonEvents.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
+    end
+
+    def test_hook_converts_committed_text_map_infos
+        infos = "rxinfos 1\n\nMap 1 \"Intro\" scroll 320 240\n"
+        commit_with_hook(infos, infos, "Data/MapInfos.rxdata")
+
+        assert read("Data/MapInfos.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
     end
 
     def test_hook_leaves_a_text_map_with_other_changes

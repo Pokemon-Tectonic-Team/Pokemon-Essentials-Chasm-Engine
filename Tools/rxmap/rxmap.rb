@@ -1,6 +1,6 @@
-# Converts RPG Maker XP maps (MapNNN.rxdata) and common events (CommonEvents.rxdata) to a
-# line-based text and back, so that git can store, diff and merge them as text while RMXP and the
-# game keep reading .rxdata.
+# Converts RPG Maker XP maps (MapNNN.rxdata), common events (CommonEvents.rxdata) and the map tree
+# (MapInfos.rxdata) to a line-based text and back, so that git can store, diff and merge them as
+# text while RMXP and the game keep reading .rxdata.
 #
 #   ruby rxmap.rb text < Map001.rxdata > Map001.txt
 #   ruby rxmap.rb map < Map001.txt > Map001.rxdata
@@ -48,6 +48,7 @@ module RxMap
     define_class(::RPG, :MoveRoute)
     define_class(::RPG, :MoveCommand)
     define_class(::RPG, :CommonEvent)
+    define_class(::RPG, :MapInfo)
 
     # Every RMXP event command but the derived 0 and 509
     COMMANDS = {
@@ -127,19 +128,22 @@ module RxMap
     # In the order RMXP writes them
     COMMON_IVARS = [:@name, :@list, :@trigger, :@switch_id, :@id].freeze
     COMMON_DEFAULTS = { "trigger" => 0, "switch_id" => 1 }.freeze
+    # In the order RMXP writes them
+    INFO_IVARS = [:@scroll_x, :@name, :@expanded, :@order, :@scroll_y, :@parent_id].freeze
 
-    # A map's text, or CommonEvents.rxdata's: the data's class tells them apart
+    # A map's text, CommonEvents.rxdata's or MapInfos.rxdata's: the data's class tells them apart
     def self.to_text(data)
         begin
             object = Marshal.load(data) # rubocop:disable Security/MarshalLoad -- data from the user's own checkout
         rescue ArgumentError, TypeError => e
-            raise Error, "not a map or common events: #{e.message}"
+            raise Error, "not a map, common events or map infos: #{e.message}"
         end
         return Encoder.new.common_text(object) if object.is_a?(Array)
+        return Encoder.new.info_text(object) if object.is_a?(Hash)
         return Encoder.new.map_text(object)
     end
 
-    # The map or common events the text's first line names
+    # The map, common events or map infos the text's first line names
     def self.to_map(text)
         return Marshal.dump(Decoder.new(text).decode)
     end
@@ -205,6 +209,42 @@ module RxMap
             rescue Error => e
                 raise Error, "common event #{id}: #{e.message}"
             end
+            return lines.join("\n") << "\n"
+        end
+
+        # MapInfos.rxdata: a hash from map ID to the map's place in RMXP's map tree. Each map is one
+        # line, in the tree's order and indented under its parent, which stand for its order and
+        # parent_id: adding a map then adds one line rather than renumbering every map below it.
+        def info_text(infos)
+            raise Error, "a map info key isn't a positive integer" unless infos.keys.all? { |id| id.is_a?(Integer) && id > 0 }
+            values = {}
+            children = Hash.new { |hash, id| hash[id] = [] }
+            infos.each do |id, info|
+                values[id] = RxMap.fields(info, ::RPG::MapInfo, INFO_IVARS)
+                v = values[id]
+                raise Error, "its name isn't a string" unless v[:@name].is_a?(String)
+                raise Error, "expanded isn't true or false" unless [true, false].include?(v[:@expanded])
+                [:@order, :@parent_id, :@scroll_x, :@scroll_y].each do |ivar|
+                    raise Error, "#{ivar.to_s[1..]} isn't an integer" unless v[ivar].is_a?(Integer)
+                end
+                parent = v[:@parent_id]
+                raise Error, "its parent #{parent} isn't a map" unless parent == 0 || infos.key?(parent)
+                children[parent] << id
+            rescue Error => e
+                raise Error, "map #{id}: #{e.message}"
+            end
+            children.each_value { |ids| ids.sort_by! { |id| values[id][:@order] } }
+            lines = ["rxinfos #{VERSION}", ""]
+            visit = lambda do |id, depth|
+                v = values[id]
+                place = lines.size - 1
+                raise Error, "map #{id} has order #{v[:@order]} but is map #{place} in the tree" unless v[:@order] == place
+                expanded = v[:@expanded] ? " expanded" : ""
+                lines << "#{'  ' * depth}Map #{id} #{quote(v[:@name])}#{expanded} scroll #{v[:@scroll_x]} #{v[:@scroll_y]}"
+                children[id].each { |child| visit.call(child, depth + 1) }
+            end
+            children[0].each { |id| visit.call(id, 0) }
+            raise Error, "a map's parents form a loop" unless lines.size - 2 == infos.size
             return lines.join("\n") << "\n"
         end
 
@@ -433,12 +473,14 @@ module RxMap
             @text = text.b
         end
 
-        # The map, or the common events, that the first line names
+        # The map, common events or map infos that the first line names
         def decode
             @fields = {}
             @events = {}
             @layers = []
             @commons = [nil]
+            @infos = {}
+            @ancestors = []
             @event = nil
             @page = nil
             @layer = nil
@@ -447,22 +489,48 @@ module RxMap
                 line = line.chomp("\r")
                 next if line.empty?
                 begin
-                    if kind == "rxmap"
-                        read_line(line)
-                    elsif kind
-                        read_common_line(line)
+                    case kind
+                    when "rxmap" then read_line(line)
+                    when "rxcommon" then read_common_line(line)
+                    when "rxinfos" then read_info_line(line)
                     else
-                        kind, version = line.match(/\A(rxmap|rxcommon) (\d+)\z/n)&.captures
-                        raise Error, "not a map or common events text" unless kind
+                        kind, version = line.match(/\A(rxmap|rxcommon|rxinfos) (\d+)\z/n)&.captures
+                        raise Error, "not a map, common events or map infos text" unless kind
                         raise Error, "written by #{kind} #{version}, but this is #{kind} #{VERSION}" unless version.to_i == VERSION
                     end
                 rescue Error => e
                     raise Error, "line #{index + 1}: #{e.message}"
                 end
             end
-            raise Error, "not a map or common events text" unless kind
+            raise Error, "not a map, common events or map infos text" unless kind
             finish_page
-            return kind == "rxmap" ? build_map : @commons
+            return build_map if kind == "rxmap"
+            return @commons if kind == "rxcommon"
+            return @infos
+        end
+
+        # A map's line in the tree: its depth is its indent, and its order is its line's place
+        def read_info_line(line)
+            spaces = line[/\A */n].size
+            depth = spaces / 2
+            raise Error, "unexpected line" unless spaces.even? && line[spaces, 4] == "Map "
+            raise Error, "indented below no map" if depth > @ancestors.size
+            parser = Parser.new(line, spaces + 4)
+            id = parser.integer
+            raise Error, "map #{id} isn't a positive ID" unless id > 0
+            raise Error, "map #{id} appears twice" if @infos.key?(id)
+            parser.expect(" ")
+            name = parser.string
+            expanded = !parser.scan(/\G expanded/n).nil?
+            parser.expect(" scroll ")
+            scroll_x = parser.integer
+            parser.expect(" ")
+            scroll_y = parser.integer
+            parser.finish
+            parent = depth == 0 ? 0 : @ancestors[depth - 1]
+            @ancestors = @ancestors[0, depth] << id
+            values = [scroll_x, name, expanded, @infos.size + 1, scroll_y, parent]
+            @infos[id] = RxMap.build(::RPG::MapInfo, INFO_IVARS, values)
         end
 
         def read_common_line(line)

@@ -192,6 +192,51 @@ class RxMapTest < Minitest::Test
         assert_includes decode_error(COMMON_TEXT.sub("  trigger 1", "  move_route repeat true, skippable false")), "unknown field move_route"
     end
 
+    INFO_TEXT = <<~TEXT.freeze
+        rxinfos 1
+
+        Map 3 "Town" expanded scroll 320 240
+          Map 1 "Caf\xC3\xA9" scroll 640 -12
+            Map 7 "Cellar" scroll 0 0
+          Map 2 "Gym" scroll 512 463
+        Map 4 "Route" scroll 320 240
+    TEXT
+
+    # Ruby on the decoded map infos, `infos`, and its output
+    def info_script(text, ruby)
+        script = "require #{RXMAP.dump}\ninfos = Marshal.load(RxMap.to_map($stdin.read))\n#{ruby}"
+        output, error, status = Open3.capture3(RbConfig.ruby, "-e", script, stdin_data: text, binmode: true)
+        return output, error, status.success?
+    end
+
+    def test_map_infos_round_trip
+        assert_equal INFO_TEXT, round_trip(INFO_TEXT)
+    end
+
+    def test_map_infos_take_order_and_parent_from_the_tree
+        ruby = "infos.keys.sort.each { |id| i = infos[id]; puts [id, i.instance_variable_get(:@order), " \
+               "i.instance_variable_get(:@parent_id), i.instance_variable_get(:@expanded)].join(' ') }"
+        output, error, success = info_script(INFO_TEXT, ruby)
+        raise error unless success
+
+        assert_equal ["1 2 3 false", "2 4 3 false", "3 1 0 true", "4 5 0 false", "7 3 1 false"], output.lines(chomp: true)
+    end
+
+    def test_map_infos_whose_order_isnt_the_trees_are_rejected
+        _output, error, success = info_script(INFO_TEXT, "infos[2].instance_variable_set(:@order, 9); RxMap.to_text(Marshal.dump(infos))")
+
+        refute success
+        assert_includes error, "map 2 has order 9 but is map 4 in the tree"
+    end
+
+    def test_a_map_info_indented_too_far_is_rejected
+        assert_includes decode_error(INFO_TEXT.sub("  Map 1", "    Map 1")), "line 4: indented below no map"
+    end
+
+    def test_a_duplicate_map_info_is_rejected
+        assert_includes decode_error(INFO_TEXT.sub("Map 4", "Map 2")), "map 2 appears twice"
+    end
+
     # The error from encoding the text's map after a change to its one page, given as Ruby on `page`
     def encode_error(text, change)
         script = <<~RUBY
