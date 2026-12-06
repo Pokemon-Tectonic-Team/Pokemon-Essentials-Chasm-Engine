@@ -215,6 +215,29 @@ class MapFilterTest < Minitest::Test
         assert_equal MAP_TEXT, RxMap.to_text(read("Data/Map001.rxdata"))
     end
 
+    # The data stamp before and after a change, given as a block
+    def stamps_around
+        write("Data/Map001.rxdata", "map")
+        write("Data/Troops.rxdata", "troops")
+        File.utime(Time.at(1000), Time.at(1000), File.join(@root, "Data/Map001.rxdata"))
+        before = MapFilter.data_stamp(@root)
+        yield
+        return before, MapFilter.data_stamp(@root)
+    end
+
+    def test_data_stamp_changes_with_a_tracked_data_files_time
+        before, after = stamps_around { File.utime(Time.at(2000), Time.at(2000), File.join(@root, "Data/Map001.rxdata")) }
+
+        refute_equal before, after
+        assert_operator after, :<, 2**30
+    end
+
+    def test_data_stamp_ignores_other_data_files
+        before, after = stamps_around { write("Data/Troops.rxdata", "troops changed") }
+
+        assert_equal before, after
+    end
+
     def test_convert_text_maps_converts_every_tracked_data_file
         with_real_converter
         write("Data/CommonEvents.rxdata", "rxcommon 1\n\nCommonEvent 1 \"\"\n")

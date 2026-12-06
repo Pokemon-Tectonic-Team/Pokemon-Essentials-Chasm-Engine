@@ -9,6 +9,7 @@ module Game
       $data_tilesets      = load_data('Data/Tilesets.rxdata')
       $data_common_events = load_data('Data/CommonEvents.rxdata')
       $data_system        = load_data('Data/System.rxdata')
+      $data_system.magic_number = MapFilter.data_stamp(Dir.pwd) if $DEBUG
       pbLoadBattleAnimations
       pbLoadMoveToAnim
       GameData.load_all

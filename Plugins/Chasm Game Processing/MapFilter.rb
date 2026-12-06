@@ -47,6 +47,19 @@ module MapFilter
     # rxmap_roundtrip.rb's glob list the same files.
     FILTERED_NAME = /\A(?:Map\d+|CommonEvents|MapInfos|Tilesets|System)\.rxdata\z/i
 
+    # The debug game's magic_number, which a save records and Game.load_map compares to reload a
+    # map whose data changed. It follows every tracked data file's size and modified time: System's
+    # text leaves magic_number out, so a pull that changes only maps wouldn't change it otherwise.
+    def data_stamp(root)
+        data = File.join(root, "Data")
+        listing = Dir.children(data).grep(FILTERED_NAME).sort.map do |name|
+            stat = File.stat(File.join(data, name))
+            "#{name} #{stat.size} #{stat.mtime.to_i} #{stat.mtime.nsec}"
+        end
+        # Kept to 30 bits, so that Marshal writes a plain integer
+        return Zlib.crc32(listing.join("\n")) & 0x3FFFFFFF
+    end
+
     # The LAUNCHER_FILES key for the platform System.platform names, or nil where there's no
     # launcher. None in Wine, which reports Windows, though git there runs natively and can't run
     # the Windows launcher; a contributor there sets the filter up by hand.
