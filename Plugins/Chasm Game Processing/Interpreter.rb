@@ -148,7 +148,7 @@ class Interpreter
                 if line[/^\s*\(/]
                     message += "\r\n***Line '#{line}' shouldn't begin with '('. Try\r\n"
                     message += "putting the '(' at the end of the previous line instead,\r\n"
-                    message += "or using 'extendtext.exe'."
+                    message += "or using 'Tools/extendtext.exe'."
                 end
                 if line[/::\s*$/]
                     message += "\r\n***Line '#{line}' can't end with '::'. Try putting\r\n"
