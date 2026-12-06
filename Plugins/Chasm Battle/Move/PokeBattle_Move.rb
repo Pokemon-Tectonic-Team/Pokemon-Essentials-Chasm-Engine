@@ -96,6 +96,10 @@ class PokeBattle_Move
     def typesWith(primary); return self.class.typesWith(primary); end
     def types; return typesWith(@type); end
 
+    def flexMove?
+        return @type == :FLEX
+    end
+
     def pbTarget(user)
         targetData = GameData::Target.get(@target)
         # Effects that make things spread
