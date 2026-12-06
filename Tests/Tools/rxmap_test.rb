@@ -356,15 +356,19 @@ class RxMapTest < Minitest::Test
         end
     end
 
-    # A folder holding only the launcher, the converter and the game's Ruby DLL, as the filter's
-    # installed copy does, and the launcher's path there
+    # A folder holding only the launcher, the converter and the game's Ruby library, as the
+    # filter's installed copy does, and the launcher's path there
     def with_launcher
-        skip "the launcher runs only on Windows" unless Gem.win_platform?
+        files = if Gem.win_platform?
+                    ["Tools/rxmap/rxmap.exe", "x64-msvcrt-ruby310.dll"]
+                elsif RUBY_PLATFORM.start_with?("x86_64-linux")
+                    ["Tools/rxmap/rxmap", "lib64/libruby.so.3.1", "lib64/libcrypt.so.1"]
+                else
+                    skip "the launchers run only on Windows and x86-64 Linux"
+                end
         Dir.mktmpdir do |dir|
-            ["Tools/rxmap/rxmap.exe", "Tools/rxmap/rxmap.rb", "x64-msvcrt-ruby310.dll"].each do |file|
-                FileUtils.cp(File.join(REPO, file), dir)
-            end
-            yield File.join(dir, "rxmap.exe")
+            (files + ["Tools/rxmap/rxmap.rb"]).each { |file| FileUtils.cp(File.join(REPO, file), dir) }
+            yield File.join(dir, File.basename(files[0]))
         end
     end
 

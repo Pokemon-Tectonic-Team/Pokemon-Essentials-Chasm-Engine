@@ -2,3 +2,4 @@
 * text=auto
 # Run by sh, which reads a carriage return as part of each line
 Tools/rxmap/post-commit text eol=lf
+Tools/rxmap/build.sh text eol=lf
