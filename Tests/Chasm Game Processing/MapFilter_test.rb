@@ -202,6 +202,8 @@ class MapFilterTest < Minitest::Test
     TEXT
 
     SYSTEM_TEXT = File.read(File.expand_path("../Tools/rxmap_system.txt", __dir__), encoding: "UTF-8").gsub("\r\n", "\n").freeze
+    # No timings, whose flash color the harness's Color can't load
+    ANIMATIONS_TEXT = "rxanims 1\n\nAnimation \"Intro\"\n  graphic \"\" hue 0 position 4 scope 0\n  Frame\n".freeze
 
     def with_real_converter
         write("Tools/rxmap/rxmap.rb", File.binread(File.expand_path("../../Tools/rxmap/rxmap.rb", __dir__)))
@@ -244,9 +246,10 @@ class MapFilterTest < Minitest::Test
         write("Data/MapInfos.rxdata", "rxinfos 1\n\nMap 1 \"Intro\" scroll 320 240\n")
         write("Data/Tilesets.rxdata", "rxtiles 1\n\nTileset 1 \"\"\n")
         write("Data/System.rxdata", SYSTEM_TEXT)
+        write("Data/PkmnAnimations.rxdata", ANIMATIONS_TEXT)
         converted, left = MapFilter.convert_text_maps(@root)
 
-        assert_equal [["CommonEvents.rxdata", "MapInfos.rxdata", "System.rxdata", "Tilesets.rxdata"], {}],
+        assert_equal [["CommonEvents.rxdata", "MapInfos.rxdata", "PkmnAnimations.rxdata", "System.rxdata", "Tilesets.rxdata"], {}],
                      [converted.sort, left]
         assert(converted.all? { |name| read("Data/#{name}").start_with?(MapFilter::MARSHAL_HEADER) })
     end
@@ -448,6 +451,12 @@ class MapFilterTest < Minitest::Test
         commit_with_hook(SYSTEM_TEXT, SYSTEM_TEXT, "Data/System.rxdata")
 
         assert read("Data/System.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
+    end
+
+    def test_hook_converts_committed_text_animations
+        commit_with_hook(ANIMATIONS_TEXT, ANIMATIONS_TEXT, "Data/PkmnAnimations.rxdata")
+
+        assert read("Data/PkmnAnimations.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
     end
 
     def test_hook_leaves_a_text_map_with_other_changes

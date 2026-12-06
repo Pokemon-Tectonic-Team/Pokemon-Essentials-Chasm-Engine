@@ -354,6 +354,70 @@ class RxMapTest < Minitest::Test
         assert_includes decode_error("#{SYSTEM_TEXT}battler_hue 0\n"), "battler_hue after the names"
     end
 
+    ANIMATIONS_TEXT = <<~TEXT.freeze
+        rxanims 1
+
+        Animation "Common:Sleep"
+          graphic "Sleep.png" hue 0 position 2 scope 0 targets 1
+          Timing frame 0 type 0 name "Snore.wav" volume 80 pitch 95 bg_x nil bg_y nil opacity nil red nil green nil blue nil alpha nil duration 5 flash 0 5 255 255 255 255
+          Timing frame 3 type 2 name "" volume 80 pitch 100 bg_x 0 bg_y 0 opacity 255 red nil green nil blue nil alpha nil duration 10 flash 1 5 255 0 0 127.5
+          Frame slots 4
+            0: 128 224 100 0 0 0 1 -1 255 100 0 0 0 0 0 0 0 0 1 0 0 0 0 1 2
+            2: 96.5 212 100 0 0 0 1 0 255 100 0 0 0 0 0 0 0 0 0 0 0 0 0 1 2
+          Frame
+
+        Animation "Common:Sleep"
+          graphic "" hue 30 position 4 scope 0 id 23
+          Timing frame 0 type 0 name "Old.wav" volume 80 pitch 100 flash 0 5 255 255 255 255
+          Frame
+            1: 384 96 100 0 0 0 1 -2 255 100 0 0 0 0 0 0 0 0 1 0 0 0 0 1 1
+    TEXT
+
+    def test_animations_round_trip
+        assert_equal ANIMATIONS_TEXT, round_trip(ANIMATIONS_TEXT)
+    end
+
+    def test_animations_keep_slots_missing_fields_and_cels_unused_values
+        ruby = "a, b = decoded.instance_variable_get(:@array)\n" \
+               "p decoded.instance_variable_get(:@selected), a.instance_variable_get(:@id), b.instance_variable_get(:@id)\n" \
+               "p b.instance_variable_defined?(:@targets), b.instance_variable_get(:@timing)[0].instance_variable_defined?(:@bgX)\n" \
+               "f = a.instance_variable_get(:@array)\np f[0].size, f[0][1], f[0][0][9, 3], f[1]"
+        output, error, success = decoded_script(ANIMATIONS_TEXT, ruby)
+        raise error unless success
+
+        assert_equal ["0", "-1", "23", "false", "false", "4", "nil", "[nil, nil, 100]", "[]"], output.lines(chomp: true)
+    end
+
+    def test_a_cel_with_too_few_values_is_rejected
+        assert_includes decode_error(ANIMATIONS_TEXT.sub(" 1 1\n", " 1\n")), "line 16: a cel has 24 values, not 25"
+    end
+
+    def test_a_cel_slot_out_of_order_is_rejected
+        assert_includes decode_error(ANIMATIONS_TEXT.sub("    2: 96.5", "    0: 96.5")), "slot 0 should come after slot 0"
+    end
+
+    def test_a_frame_with_fewer_slots_than_its_cels_is_rejected
+        assert_includes decode_error(ANIMATIONS_TEXT.sub("slots 4", "slots 2")), "animation 0: frame 0 has 2 slots, but a cel in slot 2"
+    end
+
+    def test_a_timing_after_a_frame_is_rejected
+        text = ANIMATIONS_TEXT.sub("    1: 384", "  Timing frame 0 type 0 name \"\" volume 80 pitch 100 flash 0 5 0 0 0 0\n    1: 384")
+
+        assert_includes decode_error(text), "a timing after a frame"
+    end
+
+    def test_a_timing_missing_a_field_is_rejected
+        assert_includes decode_error(ANIMATIONS_TEXT.sub("\"Old.wav\" volume 80 ", "\"Old.wav\" ")), "animation 1: a timing lacks volume"
+    end
+
+    def test_encoding_rejects_a_cel_using_an_unused_value
+        _output, error, success = decoded_script(ANIMATIONS_TEXT, "decoded.instance_variable_get(:@array)[1].instance_variable_get(:@array)[0][1][9] = 0\n" \
+                                                                  "RxMap.to_text(Marshal.dump(decoded))")
+
+        refute success
+        assert_includes error, "animation 1: frame 0, slot 1: a cel isn't 27 values with 9 and 10 nil"
+    end
+
     # The error from encoding the text's map after a change to its one page, given as Ruby on `page`
     def encode_error(text, change)
         script = <<~RUBY

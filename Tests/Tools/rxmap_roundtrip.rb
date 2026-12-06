@@ -9,8 +9,8 @@
 # RMXP's classes rather than the test harness's.
 require_relative "../../Tools/rxmap/rxmap"
 
-# Left out of System's text on purpose, so they come back different
-NOT_KEPT = [:@magic_number, :@edit_map_id].freeze
+# Left out of the text on purpose, so they come back different
+NOT_KEPT = { "RPG::System" => [:@magic_number, :@edit_map_id], "PBAnimations" => [:@selected] }.freeze
 
 # A map's values as plain arrays, ignoring instance variable order, hash order, string encodings
 # and which objects are shared
@@ -19,19 +19,21 @@ def comparable(value)
     when String then [:string, value.b]
     when Float then [:float, [value].pack("E")]
     when Integer, true, false, nil then value
-    when Array then value.map { |element| comparable(element) }
     when Hash then [:hash, value.keys.sort.map { |key| [key, comparable(value[key])] }]
     when Table, Color, Tone then [value.class.name, value._dump(0)]
     else
-        ivars = value.instance_variables.sort
-        ivars -= NOT_KEPT if value.is_a?(RPG::System)
+        elements = value.map { |element| comparable(element) } if value.is_a?(Array)
+        # A subclass of Array, such as PBAnimation, also has instance variables
+        return elements if value.instance_of?(Array)
+
+        ivars = value.instance_variables.sort - NOT_KEPT.fetch(value.class.name, [])
         ivars = ivars.map { |ivar| [ivar, comparable(value.instance_variable_get(ivar))] }
-        [value.class.name, ivars]
+        [value.class.name, elements, ivars]
     end
 end
 
 folder = ARGV.fetch(0)
-maps = Dir.glob("#{folder.tr('\\', '/')}/{Map[0-9]*,CommonEvents,MapInfos,Tilesets,System}.rxdata")
+maps = Dir.glob("#{folder.tr('\\', '/')}/{Map[0-9]*,CommonEvents,MapInfos,Tilesets,System,PkmnAnimations}.rxdata")
 puts "checked #{maps.size}"
 maps.each do |path|
     data = File.binread(path)

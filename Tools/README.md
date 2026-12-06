@@ -17,9 +17,9 @@ format and a more useful text one, so the maps are rxdata files when the game
 needs them, but text in git. It does the same for the other tracked data files:
 every `.rxdata` file in `Data` that git tracks and the game doesn't build from
 other sources. So far those are common events (`CommonEvents.rxdata`), the map
-tree (`MapInfos.rxdata`), tilesets (`Tilesets.rxdata`) and the project's
-settings and switch and variable names (`System.rxdata`). Everything below about
-maps applies to them too.
+tree (`MapInfos.rxdata`), tilesets (`Tilesets.rxdata`), the project's settings
+and switch and variable names (`System.rxdata`) and the battle animations
+(`PkmnAnimations.rxdata`). Everything below about maps applies to them too.
 
 Running the game in debug on Windows or Linux will automatically install rxmap
 into your copy of the git repo, as well as convert the maps which will have been

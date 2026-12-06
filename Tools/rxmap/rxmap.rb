@@ -17,9 +17,9 @@ module RxMap
 
     class Error < StandardError; end
 
-    def self.define_class(owner, name, &body)
+    def self.define_class(owner, name, superclass = Object, &body)
         return owner.const_get(name, false) if owner.const_defined?(name, false)
-        return owner.const_set(name, Class.new(&body))
+        return owner.const_set(name, Class.new(superclass, &body))
     end
 
     # A Table, Color or Tone kept as the bytes its _dump gives
@@ -54,6 +54,10 @@ module RxMap
     define_class(::RPG, :System)
     define_class(::RPG::System, :Words)
     define_class(::RPG::System, :TestBattler)
+    # Essentials' animation classes: arrays, but holding their contents in @array
+    define_class(Object, :PBAnimations, Array)
+    define_class(Object, :PBAnimation, Array)
+    define_class(Object, :PBAnimTiming)
 
     # Every RMXP event command but the derived 0 and 509
     COMMANDS = {
@@ -176,6 +180,31 @@ module RxMap
     TEST_BATTLER_IVARS = [:@actor_id, :@level, :@weapon_id, :@armor1_id, :@armor2_id, :@armor3_id, :@armor4_id].freeze
     # Switch and variable names by their block's name in the text
     SYSTEM_NAMES = { "Switches" => :@switches, "Variables" => :@variables }.freeze
+    # @selected, the animation editor's cursor, isn't written: the editor changes it on every save
+    ANIMATIONS_IVARS = [:@array, :@selected].freeze
+    # In the order Essentials writes them. @targets is optional: only some animations have it.
+    ANIMATION_IVARS = [:@array, :@graphic, :@name, :@id, :@position, :@hue, :@scope, :@timing, :@targets].freeze
+    # An animation's fields line, in text order. id is left out at NO_ANIMATION_ID; targets is
+    # written only where the animation has it.
+    ANIMATION_FIELDS = { "graphic" => :@graphic, "hue" => :@hue, "position" => :@position, "scope" => :@scope,
+                         "id" => :@id, "targets" => :@targets }.freeze
+    ANIMATION_REQUIRED = ["graphic", "hue", "position", "scope"].freeze
+    NO_ANIMATION_ID = -1
+    # In the order Essentials writes them. Older timings lack the background fields and duration,
+    # which is kept apart from their being nil.
+    TIMING_IVARS = [:@bgX, :@name, :@flashColor, :@colorGreen, :@timingType, :@pitch, :@flashScope, :@colorRed, :@frame,
+                    :@opacity, :@volume, :@colorAlpha, :@bgY, :@duration, :@flashDuration, :@colorBlue].freeze
+    # A timing's fields in text order, each written where the timing has it, then flash
+    TIMING_FIELDS = { "frame" => :@frame, "type" => :@timingType, "name" => :@name, "volume" => :@volume,
+                      "pitch" => :@pitch, "bg_x" => :@bgX, "bg_y" => :@bgY, "opacity" => :@opacity, "red" => :@colorRed,
+                      "green" => :@colorGreen, "blue" => :@colorBlue, "alpha" => :@colorAlpha,
+                      "duration" => :@duration }.freeze
+    TIMING_REQUIRED = ["frame", "type", "name", "volume", "pitch"].freeze
+    # Written as one flash field: scope, duration, then the color's four doubles
+    TIMING_FLASH = [:@flashScope, :@flashDuration, :@flashColor].freeze
+    # A cel is AnimationPlayer.rb's AnimFrame: 27 values, of which 9 and 10 are always nil and left out
+    CEL_SIZE = 27
+    CEL_UNUSED = [9, 10].freeze
 
     # A tracked data file's text: the data's class tells the files apart
     def self.to_text(data)
@@ -184,6 +213,8 @@ module RxMap
         rescue ArgumentError, TypeError => e
             raise Error, "not a tracked data file: #{e.message}"
         end
+        # First, as PBAnimations is an Array
+        return Encoder.new.animations_text(object) if object.is_a?(::PBAnimations)
         return Encoder.new.tileset_text(object) if object.is_a?(Array) && object.any?(::RPG::Tileset)
         return Encoder.new.common_text(object) if object.is_a?(Array)
         return Encoder.new.info_text(object) if object.is_a?(Hash)
@@ -372,6 +403,72 @@ module RxMap
                 raise Error, "a test battler's value isn't an integer" unless values.all?(Integer)
                 values
             end
+        end
+
+        # PkmnAnimations.rxdata: the battle animations in the editor's order, which names don't
+        # settle, as names repeat. Frames aren't numbered, since inserting one renumbers the rest;
+        # each cel is a line numbered by its slot, as slots leave gaps.
+        def animations_text(animations)
+            values = RxMap.fields(animations, ::PBAnimations, ANIMATIONS_IVARS)
+            raise Error, "the animations hold values outside @array" unless Array.instance_method(:empty?).bind_call(animations)
+            raise Error, "the animations' @array isn't an array" unless values[:@array].instance_of?(Array)
+            lines = ["rxanims #{VERSION}"]
+            values[:@array].each_with_index do |animation, index|
+                animation_lines(animation, lines)
+            rescue Error => e
+                raise Error, "animation #{index}: #{e.message}"
+            end
+            return lines.join("\n") << "\n"
+        end
+
+        def animation_lines(animation, lines)
+            ivars = ANIMATION_IVARS
+            ivars -= [:@targets] unless animation.instance_variable_defined?(:@targets)
+            values = RxMap.fields(animation, ::PBAnimation, ivars)
+            raise Error, "it holds values outside @array" unless Array.instance_method(:empty?).bind_call(animation)
+            raise Error, "its name isn't a string" unless values[:@name].is_a?(String)
+            fields = ANIMATION_FIELDS.filter_map do |name, ivar|
+                next unless values.key?(ivar)
+                next if ivar == :@id && values[ivar].eql?(NO_ANIMATION_ID)
+                "#{name} #{value_text(values[ivar])}"
+            end
+            lines << "" << "Animation #{quote(values[:@name])}" << "  #{fields.join(' ')}"
+            raise Error, "its timings aren't an array" unless values[:@timing].instance_of?(Array)
+            values[:@timing].each { |timing| lines << "  Timing #{timing_text(timing)}" }
+            raise Error, "its frames aren't an array" unless values[:@array].instance_of?(Array)
+            values[:@array].each_with_index do |frame, index|
+                raise Error, "frame #{index} isn't an array" unless frame.instance_of?(Array)
+                used = (frame.rindex { |cel| !cel.nil? } || -1) + 1
+                lines << (frame.size == used ? "  Frame" : "  Frame slots #{frame.size}")
+                frame.each_with_index do |cel, slot|
+                    lines << "    #{slot}: #{cel_text(cel)}" unless cel.nil?
+                rescue Error => e
+                    raise Error, "frame #{index}, slot #{slot}: #{e.message}"
+                end
+            end
+        end
+
+        def timing_text(timing)
+            ivars = TIMING_IVARS.select do |ivar|
+                timing.instance_variable_defined?(ivar) || TIMING_FLASH.include?(ivar) ||
+                    TIMING_REQUIRED.include?(TIMING_FIELDS.key(ivar))
+            end
+            values = RxMap.fields(timing, ::PBAnimTiming, ivars)
+            parts = TIMING_FIELDS.filter_map { |name, ivar| "#{name} #{value_text(values[ivar])}" if values.key?(ivar) }
+            scope, duration, color = values.values_at(*TIMING_FLASH)
+            raise Error, "a timing's flash color isn't a Color" unless color.is_a?(::Color)
+            parts << "flash #{value_text(scope)} #{value_text(duration)} #{doubles_text(color).delete(',')}"
+            return parts.join(" ")
+        end
+
+        def cel_text(cel)
+            fits = cel.instance_of?(Array) && cel.size == CEL_SIZE && CEL_UNUSED.all? { |index| cel[index].nil? }
+            raise Error, "a cel isn't #{CEL_SIZE} values with #{CEL_UNUSED.join(' and ')} nil" unless fits
+            return cel.each_with_index.filter_map { |value, index|
+                next if CEL_UNUSED.include?(index)
+                raise Error, "a cel's value isn't a number" unless value.is_a?(Integer) || value.is_a?(Float)
+                value.is_a?(Integer) ? value.to_s : value_text(value)
+            }.join(" ")
         end
 
         def tile_lines(values, lines)
@@ -611,6 +708,8 @@ module RxMap
             @tileset = nil
             @system_names = {}
             @names = nil
+            @animations = []
+            @frame = nil
             @event = nil
             @page = nil
             @layer = nil
@@ -625,8 +724,9 @@ module RxMap
                     when "rxinfos" then read_info_line(line)
                     when "rxtiles" then read_tileset_line(line)
                     when "rxsystem" then read_system_line(line)
+                    when "rxanims" then read_animation_line(line)
                     else
-                        kind, version = line.match(/\A(rxmap|rxcommon|rxinfos|rxtiles|rxsystem) (\d+)\z/n)&.captures
+                        kind, version = line.match(/\A(rxmap|rxcommon|rxinfos|rxtiles|rxsystem|rxanims) (\d+)\z/n)&.captures
                         raise Error, "not a tracked data file's text" unless kind
                         raise Error, "written by #{kind} #{version}, but this is #{kind} #{VERSION}" unless version.to_i == VERSION
                     end
@@ -640,7 +740,133 @@ module RxMap
             return @commons if kind == "rxcommon"
             return build_tilesets if kind == "rxtiles"
             return build_system if kind == "rxsystem"
+            return build_animations if kind == "rxanims"
             return @infos
+        end
+
+        def read_animation_line(line)
+            spaces = line[/\A */n].size
+            animation = @animations.last
+            if spaces == 0 && line.start_with?("Animation ")
+                parser = Parser.new(line, 10)
+                name = parser.string
+                parser.finish
+                @animations << { name: name, fields: nil, timings: [], frames: [] }
+                @frame = nil
+            elsif spaces == 2 && animation && (match = line.match(/\A  Frame(?: slots (\d+))?\z/n))
+                @frame = { slots: match[1]&.to_i, cels: {} }
+                animation[:frames] << @frame
+            elsif spaces == 2 && animation && line.start_with?("  Timing ")
+                raise Error, "a timing after a frame" if @frame
+                animation[:timings] << read_pairs(Parser.new(line, 9), TIMING_FIELDS.keys + ["flash"])
+            elsif spaces == 2 && animation && !animation[:fields]
+                raise Error, "the animation's fields after its timings or frames" unless animation[:timings].empty? && !@frame
+                animation[:fields] = read_pairs(Parser.new(line, 2), ANIMATION_FIELDS.keys)
+            elsif spaces == 4 && @frame && (match = line.match(/\A    (\d+): /n))
+                slot = match[1].to_i
+                last = @frame[:cels].keys.last
+                raise Error, "slot #{slot} should come after slot #{last}" if last && slot <= last
+                @frame[:cels][slot] = cel_values(line[match.end(0)..])
+            else
+                raise Error, "unexpected line"
+            end
+        end
+
+        # A line's `name value` pairs, each name at most once
+        def read_pairs(parser, names)
+            pairs = {}
+            loop do
+                name = parser.scan(/\G[a-z_]+/n)
+                raise Error, "unknown field #{name || parser.rest.inspect}" unless names.include?(name)
+                raise Error, "#{name} appears twice" if pairs.key?(name)
+                parser.expect(" ")
+                pairs[name] = name == "flash" ? read_flash(parser) : parser.value
+                break if parser.done?
+                parser.expect(" ")
+            end
+            return pairs
+        end
+
+        # A timing's flash scope, duration and color
+        def read_flash(parser)
+            scope = parser.value
+            parser.expect(" ")
+            duration = parser.value
+            doubles = Array.new(4) do
+                parser.expect(" ")
+                token = parser.scan(TOKEN)
+                raise Error, "expected a number in flash" unless token && token =~ DOUBLE
+                token.to_f
+            end
+            return [scope, duration, ::Color._load(doubles.pack("E4"))]
+        end
+
+        def cel_values(text)
+            tokens = text.split(" ", -1)
+            raise Error, "a cel has #{tokens.size} values, not #{CEL_SIZE - CEL_UNUSED.size}" unless tokens.size == CEL_SIZE - CEL_UNUSED.size
+            values = tokens.map do |token|
+                if token.match?(INTEGER) then token.to_i
+                elsif token.match?(FLOAT) then token.to_f
+                else raise Error, "a cel's value #{token} isn't a number"
+                end
+            end
+            CEL_UNUSED.each { |index| values.insert(index, nil) }
+            return values
+        end
+
+        # @selected, the editor's cursor, starts on the first animation
+        def build_animations
+            list = @animations.each_with_index.map do |animation, index|
+                build_animation(animation)
+            rescue Error => e
+                raise Error, "animation #{index}: #{e.message}"
+            end
+            animations = ::PBAnimations.allocate
+            animations.instance_variable_set(:@array, list)
+            animations.instance_variable_set(:@selected, 0)
+            return animations
+        end
+
+        def build_animation(animation)
+            fields = animation[:fields] || raise(Error, "it lacks its fields line")
+            missing = ANIMATION_REQUIRED - fields.keys
+            raise Error, "it lacks #{missing.join(', ')}" unless missing.empty?
+            frames = animation[:frames].each_with_index.map do |frame, index|
+                used = frame[:cels].empty? ? 0 : frame[:cels].keys.last + 1
+                raise Error, "frame #{index} has #{frame[:slots]} slots, but a cel in slot #{used - 1}" if frame[:slots] && frame[:slots] < used
+                cels = Array.new(frame[:slots] || used)
+                frame[:cels].each { |slot, cel| cels[slot] = cel }
+                cels
+            end
+            timings = animation[:timings].map { |pairs| build_timing(pairs) }
+            object = ::PBAnimation.allocate
+            ANIMATION_IVARS.each do |ivar|
+                next if ivar == :@targets && !fields.key?("targets")
+                value = case ivar
+                        when :@array then frames
+                        when :@name then animation[:name]
+                        when :@timing then timings
+                        when :@id then fields.fetch("id", NO_ANIMATION_ID)
+                        else fields.fetch(ANIMATION_FIELDS.key(ivar))
+                        end
+                object.instance_variable_set(ivar, value)
+            end
+            return object
+        end
+
+        def build_timing(pairs)
+            missing = TIMING_REQUIRED + ["flash"] - pairs.keys
+            raise Error, "a timing lacks #{missing.join(', ')}" unless missing.empty?
+            flash = TIMING_FLASH.zip(pairs["flash"]).to_h
+            timing = ::PBAnimTiming.allocate
+            TIMING_IVARS.each do |ivar|
+                if flash.key?(ivar)
+                    timing.instance_variable_set(ivar, flash[ivar])
+                elsif pairs.key?(name = TIMING_FIELDS.key(ivar))
+                    timing.instance_variable_set(ivar, pairs[name])
+                end
+            end
+            return timing
         end
 
         # A System field, or a Switches or Variables block and its numbered names
@@ -1053,7 +1279,15 @@ module RxMap
         end
 
         def finish
-            raise Error, "unexpected #{@line[@position..].inspect}" unless @position == @line.bytesize
+            raise Error, "unexpected #{rest.inspect}" unless done?
+        end
+
+        def done?
+            return @position == @line.bytesize
+        end
+
+        def rest
+            return @line[@position..]
         end
 
         def expect(literal)

@@ -7,7 +7,7 @@
 # stands for any tracked data file.
 binary=$(printf '\004\010')
 # The files MapFilter::FILTERED_NAME names
-for map in Data/Map[0-9]*.rxdata Data/CommonEvents.rxdata Data/MapInfos.rxdata Data/Tilesets.rxdata Data/System.rxdata; do
+for map in Data/Map[0-9]*.rxdata Data/CommonEvents.rxdata Data/MapInfos.rxdata Data/Tilesets.rxdata Data/System.rxdata Data/PkmnAnimations.rxdata; do
 	[ -f "$map" ] || continue
 	[ "$(head -c 2 "$map")" = "$binary" ] && continue
 	# Never real work: only a tracked map with no markers whose text equals the index's
