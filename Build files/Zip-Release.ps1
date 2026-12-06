@@ -12,7 +12,9 @@
     after a failure partway through, or to test one step). -DryRun logs
     every action without touching the repo or filesystem. The selected
     steps' prerequisites (Game.exe, git, the diff-base tag, etc.) are all
-    checked before any step runs, dry run included.
+    checked before any step runs, dry run included. The one exception is
+    maps left as text by git: when the Compile step runs, its debug boot
+    converts them, so they are checked after it instead.
 
     This script is intentionally dependency-free so any dev can run it with
     nothing but PowerShell. Publishing the built zips (Drive upload, etc.)
@@ -96,6 +98,40 @@ function Test-StepEnabled([string]$Name) {
 function Write-Step($msg) { Write-Host "==> $msg" -ForegroundColor Cyan }
 function Write-DryRun($msg) { Write-Host "[DryRun] $msg" -ForegroundColor Yellow }
 
+function Test-ZipStepEnabled { (Test-StepEnabled 'InstallZip') -or (Test-StepEnabled 'PatchZip') }
+
+# Git stores maps as text (see MapFilter.rb). A debug boot converts any the
+# checkout left as text, but the zips take Data/ as it is on disk, so they must
+# not be built while a map still lacks the Marshal header.
+function Get-TextMaps {
+    $dataDir = Join-Path $RepoRoot "Data"
+    if (-not (Test-Path $dataDir)) { return @() }
+    $maps = Get-ChildItem $dataDir -File | Where-Object { $_.Name -match '^Map\d+\.rxdata$' }
+    foreach ($map in $maps) {
+        $stream = [System.IO.File]::OpenRead($map.FullName)
+        try {
+            $header = [byte[]]::new(2)
+            $read = $stream.Read($header, 0, 2)
+        }
+        finally { $stream.Dispose() }
+        if ($read -lt 2 -or $header[0] -ne 4 -or $header[1] -ne 8) { $map.Name }
+    }
+}
+
+function Format-TextMaps([string[]]$Names) {
+    $shown = ($Names | Select-Object -First 5) -join ', '
+    if ($Names.Count -gt 5) { $shown += ", and $($Names.Count - 5) more" }
+    return "$($Names.Count) map(s) in Data/ are stored as text, not RMXP data: $shown."
+}
+
+function Assert-MapsConverted {
+    if (-not (Test-ZipStepEnabled)) { return }
+    $textMaps = @(Get-TextMaps)
+    if ($textMaps.Count -gt 0) {
+        throw "$(Format-TextMaps $textMaps) The compile's debug boot should have converted them; resolve any conflicted map it reported, then rerun with -OnlyInstallZip -OnlyPatchZip -OnlyTag."
+    }
+}
+
 function Assert-Prerequisites {
     # Windows PowerShell 5.1 turns redirected native stderr into a terminating
     # error under 'Stop'; a failing check must be collected, not thrown.
@@ -121,8 +157,16 @@ function Assert-Prerequisites {
         $problems.Add("Game.exe not found at $gameExePath")
     }
 
-    if (((Test-StepEnabled 'InstallZip') -or (Test-StepEnabled 'PatchZip')) -and -not (Test-Path $installFilesListPath)) {
+    if ((Test-ZipStepEnabled) -and -not (Test-Path $installFilesListPath)) {
         $problems.Add("install_files.txt not found at $installFilesListPath")
+    }
+
+    # With Compile enabled, its debug boot converts text maps; Assert-MapsConverted checks after it.
+    if ((Test-ZipStepEnabled) -and -not (Test-StepEnabled 'Compile')) {
+        $textMaps = @(Get-TextMaps)
+        if ($textMaps.Count -gt 0) {
+            $problems.Add("$(Format-TextMaps $textMaps) Launch the game in debug mode to convert them, or include the Compile step.")
+        }
     }
 
     if ((Test-StepEnabled 'PatchZip') -and $hasGit) {
@@ -286,6 +330,8 @@ Assert-Prerequisites
 if (-not (Test-StepEnabled 'VersionBump')) { Write-Step "Skipping version bump" } else { Update-GameVersion }
 
 Invoke-GameCompile
+
+if (-not $DryRun -and (Test-StepEnabled 'Compile')) { Assert-MapsConverted }
 
 if (-not $DryRun) { New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null }
 
