@@ -3,10 +3,11 @@
 # merge, rebase or cherry-pick commits it: git sees no difference, so never smudges it itself. The
 # game's debug boot copies this into the git folder and calls it from the post-commit hook
 # (MapFilter.install). Shell, as the hook can't reach the game's Ruby; the debug boot converts any
-# map this misses. GitHub Desktop's git has no od, so the binary test uses head.
+# map this misses. GitHub Desktop's git has no od, so the binary test uses head. "Map" here
+# stands for any tracked data file.
 binary=$(printf '\004\010')
 # The files MapFilter::FILTERED_NAME names
-for map in Data/Map[0-9]*.rxdata Data/CommonEvents.rxdata Data/MapInfos.rxdata; do
+for map in Data/Map[0-9]*.rxdata Data/CommonEvents.rxdata Data/MapInfos.rxdata Data/Tilesets.rxdata; do
 	[ -f "$map" ] || continue
 	[ "$(head -c 2 "$map")" = "$binary" ] && continue
 	# Never real work: only a tracked map with no markers whose text equals the index's

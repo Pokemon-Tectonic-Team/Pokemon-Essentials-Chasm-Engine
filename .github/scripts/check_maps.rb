@@ -3,7 +3,8 @@
 # without the filter configured, and one with conflict markers was committed unresolved; clean
 # passes both through rather than fail `git diff`, so this is where they are caught. Before
 # .gitattributes names the filter, nothing is checked. Prints "checked <count>", then a line for
-# each file that failed, and exits 1 if any did.
+# each file that failed, and exits 1 if any did. "Map" here stands for any tracked data file
+# (MapFilter::FILTERED_NAME).
 #
 #   ruby .github/scripts/check_maps.rb [repository]
 require "open3"

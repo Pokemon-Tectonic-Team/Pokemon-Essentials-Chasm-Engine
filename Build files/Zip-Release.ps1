@@ -100,15 +100,14 @@ function Write-DryRun($msg) { Write-Host "[DryRun] $msg" -ForegroundColor Yellow
 
 function Test-ZipStepEnabled { (Test-StepEnabled 'InstallZip') -or (Test-StepEnabled 'PatchZip') }
 
-# Git stores maps, common events and map infos as text (see MapFilter.rb). A
-# debug boot converts any the checkout left as text, but the zips take Data/ as
-# it is on disk, so they must not be built while one still lacks the Marshal
-# header.
+# Git stores the tracked data files as text (see MapFilter.rb). A debug boot
+# converts any the checkout left as text, but the zips take Data/ as it is on
+# disk, so they must not be built while one still lacks the Marshal header.
 function Get-TextMaps {
     $dataDir = Join-Path $RepoRoot "Data"
     if (-not (Test-Path $dataDir)) { return @() }
-    # The files MapFilter::FILTERED_NAME names: maps, common events and map infos
-    $maps = Get-ChildItem $dataDir -File | Where-Object { $_.Name -match '^(Map\d+|CommonEvents|MapInfos)\.rxdata$' }
+    # The tracked data files, which MapFilter::FILTERED_NAME names
+    $maps = Get-ChildItem $dataDir -File | Where-Object { $_.Name -match '^(Map\d+|CommonEvents|MapInfos|Tilesets)\.rxdata$' }
     foreach ($map in $maps) {
         $stream = [System.IO.File]::OpenRead($map.FullName)
         try {

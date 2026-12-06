@@ -4,7 +4,7 @@ Extra tools for developing the game.
   it while one of those boxes is open. See `extendtext.txt`.
 - `animmaker.exe` turns sprites into RPG Maker XP animations. See
   `animmaker.txt`.
-- `rxmap/` stores maps, common events and the map tree in git as text, explained
+- `rxmap/` stores maps and other tracked data files in git as text, explained
   below.
 
 # rxmap
@@ -14,9 +14,11 @@ Extra tools for developing the game.
 RPG Maker XP usually stores maps as binary files, which can't have their changes
 properly tracked and merged in git. rxmap automatically converts between this
 format and a more useful text one, so the maps are rxdata files when the game
-needs them, but text in git. It does the same for common events
-(`CommonEvents.rxdata`) and the map tree (`MapInfos.rxdata`), and everything
-below about maps applies to them too.
+needs them, but text in git. It does the same for the other tracked data files:
+every `.rxdata` file in `Data` that git tracks and the game doesn't build from
+other sources. So far those are common events (`CommonEvents.rxdata`), the map
+tree (`MapInfos.rxdata`) and tilesets (`Tilesets.rxdata`). Everything below
+about maps applies to them too.
 
 Running the game in debug on Windows or Linux will automatically install rxmap
 into your copy of the git repo, as well as convert the maps which will have been
@@ -65,7 +67,9 @@ empty map, so resolve it in a text editor or merge tool:
    is the same length. In common events, each is a `CommonEvent <id> "<name>"`
    block, numbered from 1 with none skipped. In the map tree, each map is a
    `Map <id> "<name>"` line in the order RMXP lists them, indented two spaces
-   more than the map it sits under.
+   more than the map it sits under. In tilesets, each is a
+   `Tileset <id> "<name>"` block, numbered from 1 with none skipped, and its
+   `Passages`, `Priorities` and `TerrainTags` have the same numbered rows of 8.
 2. Commit the resolution. The post-commit hook turns the map back into binary.
 
 If the map is still text after the commit, launch the game in debug mode, which
@@ -87,3 +91,5 @@ it's already merged, the map tree is refused with "map <id> appears twice".
 Two branches each filling the same common event slot conflict there too. Once
 resolved, the slots must still run 1, 2, 3 and so on: renumber one common event
 to the next free slot, and update the Call Common Event commands that use it.
+Tileset slots work the same way, but a tileset is used by each map's
+`tileset_id` instead.

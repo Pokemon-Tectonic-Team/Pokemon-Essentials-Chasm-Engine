@@ -2,7 +2,8 @@
 # that a fresh clone gets it and a changed converter replaces the old copy. Git shares no config,
 # since a filter runs arbitrary code, so each checkout installs its own, with a post-commit hook
 # converting maps a commit resolves. Also converts the maps git left as text, reports those it
-# can't, and stages those whose text is unchanged.
+# can't, and stages those whose text is unchanged. "Map" in names and comments stands for any
+# tracked data file (FILTERED_NAME).
 module MapFilter
     module_function
 
@@ -40,9 +41,11 @@ module MapFilter
     # The converter's own RxMap::MARSHAL_HEADER, here so that a launch with no text maps needn't
     # load the converter
     MARSHAL_HEADER = "\x04\x08".b.freeze
-    # The Data files the filter stores as text: maps, common events and map infos. The post-commit
-    # hook's loop and Zip-Release.ps1's Get-TextMaps list the same files.
-    FILTERED_NAME = /\A(?:Map\d+|CommonEvents|MapInfos)\.rxdata\z/i
+    # The tracked data files, which the filter stores as text: every .rxdata in Data that git tracks
+    # and the game doesn't build from other sources. Maps, CommonEvents, MapInfos and Tilesets so
+    # far. The post-commit hook's loop, Zip-Release.ps1's Get-TextMaps and rxmap_roundtrip.rb's
+    # glob list the same files.
+    FILTERED_NAME = /\A(?:Map\d+|CommonEvents|MapInfos|Tilesets)\.rxdata\z/i
 
     # The LAUNCHER_FILES key for the platform System.platform names, or nil where there's no
     # launcher. None in Wine, which reports Windows, though git there runs natively and can't run
@@ -158,8 +161,8 @@ module MapFilter
         raise
     end
 
-    # Converts each map, and the common events and map infos, in root's Data folder that git left as
-    # text back into what RMXP reads. "Map" below stands for any of them.
+    # Converts each tracked data file in root's Data folder that git left as text back into what RMXP
+    # reads.
     # A map stays text after a conflict is resolved, as git sees no difference to smudge, and on a
     # checkout made before the filter was installed. Returns the file names of the maps converted,
     # and of those left as text, with why.

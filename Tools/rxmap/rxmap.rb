@@ -1,6 +1,7 @@
-# Converts RPG Maker XP maps (MapNNN.rxdata), common events (CommonEvents.rxdata) and the map tree
-# (MapInfos.rxdata) to a line-based text and back, so that git can store, diff and merge them as
-# text while RMXP and the game keep reading .rxdata.
+# Converts RPG Maker XP's tracked data files (those MapFilter::FILTERED_NAME names) to a
+# line-based text and back, so that git can store, diff and merge them as text while RMXP and the
+# game keep reading .rxdata. "Map" in names and comments stands for any of them where the kind
+# doesn't matter.
 #
 #   ruby rxmap.rb text < Map001.rxdata > Map001.txt
 #   ruby rxmap.rb map < Map001.txt > Map001.rxdata
@@ -49,6 +50,7 @@ module RxMap
     define_class(::RPG, :MoveCommand)
     define_class(::RPG, :CommonEvent)
     define_class(::RPG, :MapInfo)
+    define_class(::RPG, :Tileset)
 
     # Every RMXP event command but the derived 0 and 509
     COMMANDS = {
@@ -130,20 +132,40 @@ module RxMap
     COMMON_DEFAULTS = { "trigger" => 0, "switch_id" => 1 }.freeze
     # In the order RMXP writes them
     INFO_IVARS = [:@scroll_x, :@name, :@expanded, :@order, :@scroll_y, :@parent_id].freeze
+    # In the order RMXP writes them
+    TILESET_IVARS = [:@panorama_hue, :@terrain_tags, :@name, :@fog_sy, :@fog_opacity, :@panorama_name, :@priorities,
+                     :@fog_sx, :@fog_hue, :@autotile_names, :@passages, :@fog_zoom, :@fog_name, :@id, :@tileset_name,
+                     :@battleback_name, :@fog_blend_type].freeze
+    # A new RMXP tileset's values, in text order. A field with this value is left out.
+    TILESET_DEFAULTS = {
+        "tileset_name" => "", "autotile_names" => [""] * 7, "panorama_name" => "", "panorama_hue" => 0,
+        "fog_name" => "", "fog_hue" => 0, "fog_opacity" => 64, "fog_blend_type" => 0, "fog_zoom" => 200,
+        "fog_sx" => 0, "fog_sy" => 0, "battleback_name" => "",
+    }.freeze
+    # A tileset's tables by their name in the text, in text order
+    TILESET_TABLES = { "Passages" => :@passages, "Priorities" => :@priorities, "TerrainTags" => :@terrain_tags }.freeze
+    # A tileset's table starts with 8 blocks of 48 autotile IDs: the first for no autotile, then one
+    # block for each autotile, with one value for the whole block. Tile 0's priority is always 5.
+    AUTOTILE_BLOCK = 48
+    AUTOTILES = 7
+    TILES_START = AUTOTILE_BLOCK * (AUTOTILES + 1)
+    TILESET_ROW = 8
+    BLANK_TILE_PRIORITY = 5
 
-    # A map's text, CommonEvents.rxdata's or MapInfos.rxdata's: the data's class tells them apart
+    # A tracked data file's text: the data's class tells the files apart
     def self.to_text(data)
         begin
             object = Marshal.load(data) # rubocop:disable Security/MarshalLoad -- data from the user's own checkout
         rescue ArgumentError, TypeError => e
-            raise Error, "not a map, common events or map infos: #{e.message}"
+            raise Error, "not a tracked data file: #{e.message}"
         end
+        return Encoder.new.tileset_text(object) if object.is_a?(Array) && object.any?(::RPG::Tileset)
         return Encoder.new.common_text(object) if object.is_a?(Array)
         return Encoder.new.info_text(object) if object.is_a?(Hash)
         return Encoder.new.map_text(object)
     end
 
-    # The map, common events or map infos the text's first line names
+    # The tracked data file whose kind the text's first line names
     def self.to_map(text)
         return Marshal.dump(Decoder.new(text).decode)
     end
@@ -246,6 +268,53 @@ module RxMap
             children[0].each { |id| visit.call(id, 0) }
             raise Error, "a map's parents form a loop" unless lines.size - 2 == infos.size
             return lines.join("\n") << "\n"
+        end
+
+        # Tilesets.rxdata: an array of tilesets by ID, with nothing at 0. Each table is written as a
+        # line of its autotiles' values, then a numbered line per row of the tileset's image: rows
+        # repeat often, and the numbers keep git from matching the wrong ones.
+        def tileset_text(tilesets)
+            raise Error, "the tilesets lack their empty first entry" unless tilesets[0].nil?
+            lines = ["rxtiles #{VERSION}"]
+            tilesets.each_with_index do |tileset, id|
+                next if id == 0
+                values = RxMap.fields(tileset, ::RPG::Tileset, TILESET_IVARS)
+                raise Error, "it has ID #{values[:@id].inspect}" unless values[:@id] == id
+                raise Error, "its name isn't a string" unless values[:@name].is_a?(String)
+                lines << "" << "Tileset #{id} #{quote(values[:@name])}"
+                field_lines("", values, TILESET_DEFAULTS, lines, "  ")
+                sizes = TILESET_TABLES.map { |name, ivar| tileset_table_lines(name, values[ivar], lines) }
+                raise Error, "its tables differ in size" unless sizes.uniq.size == 1
+            rescue Error => e
+                raise Error, "tileset #{id}: #{e.message}"
+            end
+            return lines.join("\n") << "\n"
+        end
+
+        # A tileset table's lines, leaving out an empty one, and its size
+        def tileset_table_lines(name, table, lines)
+            raise Error, "#{name} isn't a Table" unless table.is_a?(::Table)
+            data = table._dump(0)
+            dimensions, width, height, depth, size = data.unpack("V5")
+            fits = data.bytesize >= 20 && dimensions == 1 && height == 1 && depth == 1 && size == width &&
+                   data.bytesize == 20 + (2 * size)
+            raise Error, "#{name} isn't a one-dimensional table" unless fits
+            raise Error, "#{name} doesn't hold whole rows" unless size >= TILES_START && (size - TILES_START) % TILESET_ROW == 0
+            values = data.unpack("@20v*")
+            blank = Array.new(AUTOTILE_BLOCK, 0)
+            blank[0] = BLANK_TILE_PRIORITY if name == "Priorities"
+            raise Error, "#{name} isn't #{blank[0]} for the blank tile and 0 for no autotile" unless values[0, AUTOTILE_BLOCK] == blank
+            autotiles = Array.new(AUTOTILES) do |index|
+                block = values[AUTOTILE_BLOCK * (index + 1), AUTOTILE_BLOCK]
+                raise Error, "#{name} differs within autotile #{index + 1}" unless block.uniq.size == 1
+                block[0]
+            end
+            rows = values[TILES_START..].each_slice(TILESET_ROW).to_a
+            return size if rows.empty? && autotiles.all?(0)
+            lines << "  #{name}"
+            lines << "    autotiles #{autotiles.join(' ')}" unless autotiles.all?(0)
+            rows.each_with_index { |row, index| lines << "    #{index}: #{row.join(' ')}" }
+            return size
         end
 
         def tile_lines(values, lines)
@@ -473,7 +542,7 @@ module RxMap
             @text = text.b
         end
 
-        # The map, common events or map infos that the first line names
+        # The tracked data file whose kind the first line names
         def decode
             @fields = {}
             @events = {}
@@ -481,6 +550,8 @@ module RxMap
             @commons = [nil]
             @infos = {}
             @ancestors = []
+            @tilesets = [nil]
+            @tileset = nil
             @event = nil
             @page = nil
             @layer = nil
@@ -493,20 +564,96 @@ module RxMap
                     when "rxmap" then read_line(line)
                     when "rxcommon" then read_common_line(line)
                     when "rxinfos" then read_info_line(line)
+                    when "rxtiles" then read_tileset_line(line)
                     else
-                        kind, version = line.match(/\A(rxmap|rxcommon|rxinfos) (\d+)\z/n)&.captures
-                        raise Error, "not a map, common events or map infos text" unless kind
+                        kind, version = line.match(/\A(rxmap|rxcommon|rxinfos|rxtiles) (\d+)\z/n)&.captures
+                        raise Error, "not a tracked data file's text" unless kind
                         raise Error, "written by #{kind} #{version}, but this is #{kind} #{VERSION}" unless version.to_i == VERSION
                     end
                 rescue Error => e
                     raise Error, "line #{index + 1}: #{e.message}"
                 end
             end
-            raise Error, "not a map, common events or map infos text" unless kind
+            raise Error, "not a tracked data file's text" unless kind
             finish_page
             return build_map if kind == "rxmap"
             return @commons if kind == "rxcommon"
+            return build_tilesets if kind == "rxtiles"
             return @infos
+        end
+
+        def read_tileset_line(line)
+            spaces = line[/\A */n].size
+            tileset = @tileset
+            if spaces == 0 && line.start_with?("Tileset ")
+                parser = Parser.new(line, 8)
+                id = parser.integer
+                parser.expect(" ")
+                name = parser.string
+                parser.finish
+                raise Error, "tileset #{id} should be tileset #{@tilesets.size}" unless id == @tilesets.size
+                @tileset = { id: id, name: name, fields: {}, tables: {}, table: nil }
+                @tilesets << @tileset
+            elsif spaces == 2 && tileset && TILESET_TABLES.key?(table_name = line[2..])
+                raise Error, "#{table_name} appears twice" if tileset[:tables].key?(table_name)
+                tileset[:table] = tileset[:tables][table_name] = { autotiles: nil, rows: [] }
+            elsif spaces == 2 && tileset && (name = line[/\A  ([a-z_]+)(?= )/n, 1]) && TILESET_DEFAULTS.key?(name)
+                raise Error, "#{name} after a table" if tileset[:table]
+                raise Error, "#{name} appears twice" if tileset[:fields].key?(name)
+                tileset[:fields][name] = Parser.new(line, name.size + 3).only_value
+            elsif spaces == 4 && tileset && tileset[:table]
+                read_tileset_table_line(line, tileset[:table])
+            else
+                raise Error, "unexpected line"
+            end
+        end
+
+        def read_tileset_table_line(line, table)
+            if (values = line[/\A    autotiles ((\d+ ){#{AUTOTILES - 1}}\d+)\z/n, 1])
+                raise Error, "autotiles after a row" unless table[:rows].empty?
+                raise Error, "autotiles appear twice" if table[:autotiles]
+                table[:autotiles] = tile_values(values)
+            elsif (match = line.match(/\A    (\d+): ((\d+ ){#{TILESET_ROW - 1}}\d+)\z/n))
+                raise Error, "row #{match[1]} should be row #{table[:rows].size}" unless match[1] == table[:rows].size.to_s
+                table[:rows] << tile_values(match[2])
+            else
+                raise Error, "a tileset table's line isn't autotiles or a row of #{TILESET_ROW}"
+            end
+        end
+
+        def tile_values(text)
+            return text.split.map { |tile|
+                raise Error, "#{tile} doesn't fit 16 bits" unless tile.size <= 5 && tile.to_i <= 0xFFFF
+                tile.to_i
+            }
+        end
+
+        def build_tilesets
+            return @tilesets.map do |tileset|
+                next nil unless tileset
+                begin
+                    rows = tileset[:tables].values.map { |table| table[:rows].size }.max || 0
+                    tables = TILESET_TABLES.keys.map do |name|
+                        table = tileset[:tables].fetch(name, { autotiles: nil, rows: [] })
+                        raise Error, "#{name} has #{table[:rows].size} rows, not #{rows}" unless table[:rows].size == rows
+                        blank = Array.new(AUTOTILE_BLOCK, 0)
+                        blank[0] = BLANK_TILE_PRIORITY if name == "Priorities"
+                        autotiles = (table[:autotiles] || Array.new(AUTOTILES, 0)).flat_map { |value| [value] * AUTOTILE_BLOCK }
+                        values = blank + autotiles + table[:rows].flatten
+                        ::Table._load([1, values.size, 1, 1, values.size].pack("V5") + values.pack("v*"))
+                    end
+                    # Copied, since Marshal would otherwise share one autotile_names array between
+                    # tilesets, and RMXP may change it in place
+                    defaults = TILESET_DEFAULTS.transform_values { |value| value.is_a?(Array) ? value.map(&:dup) : value.dup }
+                    f = defaults.merge(tileset[:fields])
+                    values = [f["panorama_hue"], tables[2], tileset[:name], f["fog_sy"], f["fog_opacity"], f["panorama_name"],
+                              tables[1], f["fog_sx"], f["fog_hue"], f["autotile_names"], tables[0], f["fog_zoom"],
+                              f["fog_name"], tileset[:id], f["tileset_name"], f["battleback_name"], f["fog_blend_type"]]
+                    RxMap.build(::RPG::Tileset, TILESET_IVARS, values)
+                rescue Error => e
+                    raise Error, "tileset #{tileset[:id]}: #{e.message}"
+                end
+            end
         end
 
         # A map's line in the tree: its depth is its indent, and its order is its line's place

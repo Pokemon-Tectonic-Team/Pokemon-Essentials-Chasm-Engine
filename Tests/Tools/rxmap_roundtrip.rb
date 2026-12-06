@@ -1,5 +1,5 @@
-# Round-trips every map in a folder, CommonEvents.rxdata and MapInfos.rxdata through rxmap: to text, back to data,
-# and to text again. Each file must decode to the same values as the original, and its text must
+# Round-trips every tracked data file in a folder (those MapFilter::FILTERED_NAME names) through
+# rxmap: to text, back to data, and to text again. Each file must decode to the same values as the original, and its text must
 # come back unchanged. A file stored as text must be canonical, and is converted to data first.
 # Prints "checked <count>", then a line for each file that failed.
 #
@@ -26,7 +26,7 @@ def comparable(value)
 end
 
 folder = ARGV.fetch(0)
-maps = Dir.glob("#{folder.tr('\\', '/')}/{Map[0-9]*,CommonEvents,MapInfos}.rxdata")
+maps = Dir.glob("#{folder.tr('\\', '/')}/{Map[0-9]*,CommonEvents,MapInfos,Tilesets}.rxdata")
 puts "checked #{maps.size}"
 maps.each do |path|
     data = File.binread(path)

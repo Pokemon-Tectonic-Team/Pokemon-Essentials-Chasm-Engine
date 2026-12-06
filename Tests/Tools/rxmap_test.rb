@@ -202,9 +202,9 @@ class RxMapTest < Minitest::Test
         Map 4 "Route" scroll 320 240
     TEXT
 
-    # Ruby on the decoded map infos, `infos`, and its output
-    def info_script(text, ruby)
-        script = "require #{RXMAP.dump}\ninfos = Marshal.load(RxMap.to_map($stdin.read))\n#{ruby}"
+    # Ruby on the text's decoded data, `decoded`, and its output
+    def decoded_script(text, ruby)
+        script = "require #{RXMAP.dump}\ndecoded = Marshal.load(RxMap.to_map($stdin.read))\n#{ruby}"
         output, error, status = Open3.capture3(RbConfig.ruby, "-e", script, stdin_data: text, binmode: true)
         return output, error, status.success?
     end
@@ -214,16 +214,16 @@ class RxMapTest < Minitest::Test
     end
 
     def test_map_infos_take_order_and_parent_from_the_tree
-        ruby = "infos.keys.sort.each { |id| i = infos[id]; puts [id, i.instance_variable_get(:@order), " \
+        ruby = "decoded.keys.sort.each { |id| i = decoded[id]; puts [id, i.instance_variable_get(:@order), " \
                "i.instance_variable_get(:@parent_id), i.instance_variable_get(:@expanded)].join(' ') }"
-        output, error, success = info_script(INFO_TEXT, ruby)
+        output, error, success = decoded_script(INFO_TEXT, ruby)
         raise error unless success
 
         assert_equal ["1 2 3 false", "2 4 3 false", "3 1 0 true", "4 5 0 false", "7 3 1 false"], output.lines(chomp: true)
     end
 
     def test_map_infos_whose_order_isnt_the_trees_are_rejected
-        _output, error, success = info_script(INFO_TEXT, "infos[2].instance_variable_set(:@order, 9); RxMap.to_text(Marshal.dump(infos))")
+        _output, error, success = decoded_script(INFO_TEXT, "decoded[2].instance_variable_set(:@order, 9); RxMap.to_text(Marshal.dump(decoded))")
 
         refute success
         assert_includes error, "map 2 has order 9 but is map 4 in the tree"
@@ -235,6 +235,79 @@ class RxMapTest < Minitest::Test
 
     def test_a_duplicate_map_info_is_rejected
         assert_includes decode_error(INFO_TEXT.sub("Map 4", "Map 2")), "map 2 appears twice"
+    end
+
+    TILESET_TEXT = <<~TEXT.freeze
+        rxtiles 1
+
+        Tileset 1 ""
+
+        Tileset 2 "Outside"
+          tileset_name "Outside"
+          autotile_names ["Water", "", "", "", "", "", "Lava"]
+          fog_opacity 100
+          Passages
+            autotiles 15 0 0 0 0 0 64
+            0: 0 0 0 0 0 0 0 0
+            1: 15 15 15 0 15 15 15 15
+          Priorities
+            0: 0 0 0 1 0 0 0 0
+            1: 2 2 2 2 2 2 2 2
+          TerrainTags
+            autotiles 7 0 0 0 0 0 2
+            0: 35 36 37 38 40 41 42 43
+            1: 0 0 0 0 0 0 0 0
+    TEXT
+
+    # A table of the decoded tilesets as Ruby, given as its tileset ID and instance variable
+    def tileset_table(id, ivar)
+        return "decoded[#{id}].instance_variable_get(:#{ivar}).instance_variable_get(:@data).unpack('@20v*')"
+    end
+
+    def test_tilesets_round_trip_with_their_empty_slots
+        assert_equal TILESET_TEXT, round_trip(TILESET_TEXT)
+    end
+
+    def test_tileset_defaults_are_left_out
+        text = TILESET_TEXT.sub("Tileset 1 \"\"\n", "Tileset 1 \"\"\n  fog_zoom 200\n  autotile_names [\"\", \"\", \"\", \"\", \"\", \"\", \"\"]\n")
+
+        assert_equal TILESET_TEXT, round_trip(text)
+    end
+
+    def test_tileset_autotiles_fill_their_blocks_and_the_blank_tile_has_priority_5
+        ruby = "p #{tileset_table(2, :@passages)}.values_at(0, 47, 48, 95, 96, 383, 384, 392, 399, 400)\n" \
+               "p #{tileset_table(2, :@priorities)}.values_at(0, 1, 48)\n" \
+               "p #{tileset_table(1, :@terrain_tags)}.size"
+        output, error, success = decoded_script(TILESET_TEXT, ruby)
+        raise error unless success
+
+        assert_equal ["[0, 0, 15, 15, 0, 64, 0, 15, 15, nil]", "[5, 0, 0]", "384"], output.lines(chomp: true)
+    end
+
+    def test_tilesets_dont_share_their_default_autotile_names
+        ruby = "a = decoded[1].instance_variable_get(:@autotile_names)\n" \
+               "a[0] << \"x\"\np decoded[3].instance_variable_get(:@autotile_names)[0]"
+        output, error, success = decoded_script("#{TILESET_TEXT}\nTileset 3 \"\"\n", ruby)
+        raise error unless success
+
+        assert_equal ["\"\""], output.lines(chomp: true)
+    end
+
+    def test_tileset_tables_with_different_row_counts_are_rejected
+        assert_includes decode_error(TILESET_TEXT.sub("    1: 2 2 2 2 2 2 2 2\n", "")), "tileset 2: Priorities has 1 rows, not 2"
+    end
+
+    def test_a_tileset_row_out_of_order_is_rejected
+        assert_includes decode_error(TILESET_TEXT.sub("    1: 15", "    2: 15")), "line 12: row 2 should be row 1"
+    end
+
+    def test_encoding_rejects_an_autotile_whose_values_differ
+        ruby = "t = decoded[2].instance_variable_get(:@terrain_tags); d = t.instance_variable_get(:@data).dup\n" \
+               "d[20 + (2 * 50), 2] = [9].pack('v'); t.instance_variable_set(:@data, d)\nRxMap.to_text(Marshal.dump(decoded))"
+        _output, error, success = decoded_script(TILESET_TEXT, ruby)
+
+        refute success
+        assert_includes error, "tileset 2: TerrainTags differs within autotile 1"
     end
 
     # The error from encoding the text's map after a change to its one page, given as Ruby on `page`
