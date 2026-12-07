@@ -158,6 +158,21 @@ class RxMapTest < Minitest::Test
         assert_includes decode_error(map_text("Wait 4", "  Step Up")), "a step without a move route above it"
     end
 
+    def test_an_event_position_that_isnt_integers_is_rejected
+        assert_includes decode_error(map_text.sub("at 2,3", "at 2.5,3")), "line 9: expected an integer"
+        assert_includes decode_error(map_text.sub("at 2,3", "at 2,nil")), "line 9: expected an integer"
+    end
+
+    def test_a_negative_command_or_step_code_is_rejected
+        assert_includes decode_error(map_text("-5 1")), "line 11: expected a name"
+        assert_includes decode_error(map_text("move_route repeat true, skippable true", "  Step -3")), "line 12: expected a name"
+    end
+
+    def test_move_route_flags_that_arent_true_or_false_are_rejected
+        assert_includes decode_error(map_text("move_route repeat 1, skippable false")), "line 11: expected true or false"
+        assert_includes decode_error(map_text("MoveRoute -1, repeat true, skippable nil")), "line 11: expected true or false"
+    end
+
     def test_text_from_a_newer_converter_is_rejected
         assert_includes decode_error(map_text.sub("rxmap 1", "rxmap 2")), "written by rxmap 2"
     end
@@ -239,6 +254,11 @@ class RxMapTest < Minitest::Test
 
     def test_a_duplicate_map_info_is_rejected
         assert_includes decode_error(INFO_TEXT.sub("Map 4", "Map 2")), "map 2 appears twice"
+    end
+
+    def test_a_map_info_id_or_scroll_that_isnt_the_encoders_is_rejected
+        assert_includes decode_error(INFO_TEXT.sub("Map 4", "Map 0")), "line 7: map 0 isn't a positive ID"
+        assert_includes decode_error(INFO_TEXT.sub("scroll 0 0", "scroll 0 0.5")), "line 5: expected an integer"
     end
 
     TILESET_TEXT = <<~TEXT.freeze
@@ -358,6 +378,11 @@ class RxMapTest < Minitest::Test
         assert_includes decode_error("#{SYSTEM_TEXT}battler_hue 0\n"), "battler_hue after the names"
     end
 
+    def test_test_battlers_that_arent_integers_are_rejected
+        assert_includes decode_error(SYSTEM_TEXT.sub("test_battlers [[1, 5, 0, 0, 0, 0, 2]]", "test_battlers 1")), "test_battlers isn't an array"
+        assert_includes decode_error(SYSTEM_TEXT.sub("0, 0, 2]]", "0, 0, nil]]")), "a test battler isn't 7 integers"
+    end
+
     ANIMATIONS_TEXT = <<~TEXT.freeze
         rxanims 1
 
@@ -394,6 +419,11 @@ class RxMapTest < Minitest::Test
 
     def test_a_cel_with_too_few_values_is_rejected
         assert_includes decode_error(ANIMATIONS_TEXT.sub(" 1 1\n", " 1\n")), "line 16: a cel has 24 values, not 25"
+    end
+
+    def test_a_cel_value_or_flash_color_that_isnt_a_number_is_rejected
+        assert_includes decode_error(ANIMATIONS_TEXT.sub(" 1 1\n", " 1 nil\n")), "line 16: a cel's value nil isn't a number"
+        assert_includes decode_error(ANIMATIONS_TEXT.sub("255 255 255 255\n", "255 255 255 nil\n")), "line 5: expected a number in flash"
     end
 
     def test_a_cel_slot_out_of_order_is_rejected
