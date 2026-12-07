@@ -140,6 +140,20 @@ class RxMapTest < Minitest::Test
         assert_includes decode_error(map_text("101 \"x\"")), "line 11: command 101 should be written as Text"
     end
 
+    def test_an_integer_the_encoder_wouldnt_write_is_rejected
+        assert_includes decode_error(map_text.sub("encounter_step 30", "encounter_step 030")), "line 7: unknown value 030"
+        assert_includes decode_error(map_text.sub("encounter_step 30", "encounter_step -0")), "line 7: unknown value -0"
+    end
+
+    def test_a_float_with_a_leading_zero_is_rejected
+        assert_includes decode_error(map_text("Wait 01.5")), "line 11: unknown value 01.5"
+    end
+
+    def test_a_tile_number_with_a_leading_zero_is_rejected
+        assert_includes decode_error(map_text.sub("  1 2", "  01 2")), "a tile row isn't numbers"
+        assert_includes decode_error(map_text.sub("Layer 1", "Layer 01")), "unexpected line"
+    end
+
     def test_a_duplicate_event_is_rejected
         text = map_text.sub(TILES, "\nEvent 1 \"copy\" at 0,0\n#{TILES}")
 

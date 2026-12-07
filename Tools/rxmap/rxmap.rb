@@ -758,9 +758,15 @@ module RxMap
     class Decoder
         NAME = /\G([A-Z][A-Za-z0-9]*\+?|\d+)/n
         TOKEN = /\G[-+.\w]+/n
-        INTEGER = /\A-?\d+\z/n
-        FLOAT = /\A-?\d+\.\d+(e[-+]\d+)?\z/n
-        DOUBLE = /\A-?\d+(\.\d+)?(e[-+]\d+)?\z/n
+        # Numbers only as the encoder writes them: no leading zeros, and no -0 integer. A float's -0
+        # is its own value, and Ruby pads its exponent to two digits.
+        WHOLE = /(?:0|[1-9]\d*)/n
+        SIGNED = /(?:0|-?[1-9]\d*)/n
+        INTEGER = /\A#{SIGNED}\z/n
+        FLOAT = /\A-?#{WHOLE}\.\d+(e[-+]\d+)?\z/n
+        DOUBLE = /\A-?#{WHOLE}(\.\d+)?(e[-+]\d+)?\z/n
+        TILE_ROW = /\A  #{WHOLE}( #{WHOLE})*\z/n
+        LAYER = /\ALayer (#{WHOLE})\z/n
         STRING_RUN = /\G[^"\\]*/n
         HEX_ESCAPE = /\G\\x(\h\h)/n
 
@@ -801,7 +807,7 @@ module RxMap
                     when "rxmapanims" then read_map_animation_line(line)
                     else
                         kinds = "rxmap|rxcommon|rxinfos|rxtiles|rxsystem|rxanims|rxmapanims"
-                        kind, version = line.match(/\A(#{kinds}) (\d+)\z/n)&.captures
+                        kind, version = line.match(/\A(#{kinds}) (#{WHOLE})\z/n)&.captures
                         raise Error, "not a tracked data file's text" unless kind
                         raise Error, "written by #{kind} #{version}, but this is #{kind} #{VERSION}" unless version.to_i == VERSION
                     end
@@ -841,7 +847,7 @@ module RxMap
             elsif spaces == 2 && animation && !animation[:fields]
                 raise Error, "the animation's fields after its timings or frames" unless animation[:timings].empty? && !@frame
                 animation[:fields] = read_pairs(Parser.new(line, 2), MAP_ANIMATION_FIELDS)
-            elsif spaces == 4 && @frame && (match = line.match(/\A    (\d+): ((-?\d+ ){#{CEL_FIELDS - 1}}-?\d+)\z/n))
+            elsif spaces == 4 && @frame && (match = line.match(/\A    (#{WHOLE}): ((#{SIGNED} ){#{CEL_FIELDS - 1}}#{SIGNED})\z/n))
                 raise Error, "slot #{match[1]} should be slot #{@frame.size}" unless match[1] == @frame.size.to_s
                 @frame << match[2].split.map { |value|
                     raise Error, "#{value} doesn't fit 16 bits" unless value.size <= 6 && (-0x8000..0x7FFF).cover?(value.to_i)
@@ -895,7 +901,7 @@ module RxMap
                 parser.finish
                 @animations << { name: name, fields: nil, timings: [], frames: [] }
                 @frame = nil
-            elsif spaces == 2 && animation && (match = line.match(/\A  Frame(?: slots (\d+))?\z/n))
+            elsif spaces == 2 && animation && (match = line.match(/\A  Frame(?: slots (#{WHOLE}))?\z/n))
                 @frame = { slots: match[1]&.to_i, cels: {} }
                 animation[:frames] << @frame
             elsif spaces == 2 && animation && line.start_with?("  Timing ")
@@ -904,7 +910,7 @@ module RxMap
             elsif spaces == 2 && animation && !animation[:fields]
                 raise Error, "the animation's fields after its timings or frames" unless animation[:timings].empty? && !@frame
                 animation[:fields] = read_pairs(Parser.new(line, 2), ANIMATION_FIELDS.keys)
-            elsif spaces == 4 && @frame && (match = line.match(/\A    (\d+): /n))
+            elsif spaces == 4 && @frame && (match = line.match(/\A    (#{WHOLE}): /n))
                 slot = match[1].to_i
                 last = @frame[:cels].keys.last
                 raise Error, "slot #{slot} should come after slot #{last}" if last && slot <= last
@@ -1013,7 +1019,7 @@ module RxMap
 
         # A System field, or a Switches or Variables block and its numbered names
         def read_system_line(line)
-            if (match = line.match(/\A(#{SYSTEM_NAMES.keys.join('|')}) (\d+)\z/n))
+            if (match = line.match(/\A(#{SYSTEM_NAMES.keys.join('|')}) (#{WHOLE})\z/n))
                 block = match[1]
                 raise Error, "#{block} appears twice" if @system_names.key?(block)
                 @names = @system_names[block] = { size: match[2].to_i, names: {} }
@@ -1106,11 +1112,11 @@ module RxMap
         end
 
         def read_tileset_table_line(line, table)
-            if (values = line[/\A    autotiles ((\d+ ){#{AUTOTILES - 1}}\d+)\z/n, 1])
+            if (values = line[/\A    autotiles ((#{WHOLE} ){#{AUTOTILES - 1}}#{WHOLE})\z/n, 1])
                 raise Error, "autotiles after a row" unless table[:rows].empty?
                 raise Error, "autotiles appear twice" if table[:autotiles]
                 table[:autotiles] = tile_values(values)
-            elsif (match = line.match(/\A    (\d+): ((\d+ ){#{TILESET_ROW - 1}}\d+)\z/n))
+            elsif (match = line.match(/\A    (#{WHOLE}): ((#{WHOLE} ){#{TILESET_ROW - 1}}#{WHOLE})\z/n))
                 raise Error, "row #{match[1]} should be row #{table[:rows].size}" unless match[1] == table[:rows].size.to_s
                 table[:rows] << tile_values(match[2])
             else
@@ -1203,7 +1209,7 @@ module RxMap
                 @layer = nil
                 read_top_line(line)
             elsif spaces == 2 && @layer
-                raise Error, "a tile row isn't numbers" unless line =~ /\A  \d+( \d+)*\z/n
+                raise Error, "a tile row isn't numbers" unless line =~ TILE_ROW
                 @layer << line.split.map { |tile|
                     raise Error, "tile #{tile} doesn't fit 16 bits" unless tile.size <= 5 && tile.to_i <= 0xFFFF
                     tile.to_i
@@ -1232,7 +1238,7 @@ module RxMap
                 raise Error, "event #{id} appears twice" if @events.key?(id)
                 @event = [id, name, x, y, []]
                 @events[id] = @event
-            elsif (number = line[/\ALayer (\d+)\z/n, 1])
+            elsif (number = line[LAYER, 1])
                 raise Error, "layer #{number} should be layer #{@layers.size}" unless number.to_i == @layers.size
                 @layer = []
                 @layers << @layer
