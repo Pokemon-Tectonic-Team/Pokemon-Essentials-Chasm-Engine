@@ -418,6 +418,74 @@ class RxMapTest < Minitest::Test
         assert_includes error, "animation 1: frame 0, slot 1: a cel isn't 27 values with 9 and 10 nil"
     end
 
+    MAP_ANIMATIONS_TEXT = <<~TEXT.freeze
+        rxmapanims 1
+
+        Animation 1 "Exclaim bubble"
+          animation_name "Follower_Emote1" animation_hue 0 position 0
+          Timing frame 0 condition 0 se Audio("FollowEmote", 90, 100) flash 0 5 255 255 255 127.5
+          Frame
+            0: 3 0 -16 100 0 0 255 1
+            1: -1 8 -16 100 0 0 255 0
+          Frame
+
+        Animation 2 ""
+          animation_name "" animation_hue 30 position 1
+          Frame
+            0: 5 -32768 32767 100 0 1 255 1
+    TEXT
+
+    def test_map_animations_round_trip
+        assert_equal MAP_ANIMATIONS_TEXT, round_trip(MAP_ANIMATIONS_TEXT)
+    end
+
+    def test_map_animations_keep_cels_as_a_table_column_each
+        ruby = "_, a, b = decoded\n" \
+               "p a.instance_variable_get(:@frame_max), b.instance_variable_get(:@id)\n" \
+               "f = a.instance_variable_get(:@frames)\n" \
+               "p f.map { |frame| frame.instance_variable_get(:@cell_max) }\n" \
+               "p f[0].instance_variable_get(:@cell_data)._dump(0).unpack('V5s<*')"
+        output, error, success = decoded_script(MAP_ANIMATIONS_TEXT, ruby)
+        raise error unless success
+
+        assert_equal ["2", "2", "[2, 0]", "[2, 2, 8, 1, 16, 3, -1, 0, 8, -16, -16, 100, 100, 0, 0, 0, 0, 255, 255, 1, 0]"],
+                     output.lines(chomp: true)
+    end
+
+    def test_a_map_animation_out_of_order_is_rejected
+        assert_includes decode_error(MAP_ANIMATIONS_TEXT.sub("Animation 2", "Animation 3")), "animation 3 should be animation 2"
+    end
+
+    def test_a_map_animation_cel_with_too_few_values_is_rejected
+        assert_includes decode_error(MAP_ANIMATIONS_TEXT.sub(" 255 0\n", " 255\n")), "line 8: unexpected line"
+    end
+
+    def test_a_map_animation_cel_slot_out_of_order_is_rejected
+        assert_includes decode_error(MAP_ANIMATIONS_TEXT.sub("    1: -1", "    2: -1")), "slot 2 should be slot 1"
+    end
+
+    def test_a_map_animation_cel_value_beyond_16_bits_is_rejected
+        assert_includes decode_error(MAP_ANIMATIONS_TEXT.sub("32767", "32768")), "32768 doesn't fit 16 bits"
+    end
+
+    def test_a_map_animation_timing_after_a_frame_is_rejected
+        text = MAP_ANIMATIONS_TEXT.sub("    0: 5", "  Timing frame 0 condition 0 se Audio(\"\", 80, 100) flash 0 5 0 0 0 0\n    0: 5")
+
+        assert_includes decode_error(text), "a timing after a frame"
+    end
+
+    def test_a_map_animation_timing_missing_a_field_is_rejected
+        assert_includes decode_error(MAP_ANIMATIONS_TEXT.sub("condition 0 ", "")), "animation 1: a timing lacks condition"
+    end
+
+    def test_encoding_rejects_a_map_animation_whose_frame_max_differs
+        _output, error, success = decoded_script(MAP_ANIMATIONS_TEXT, "decoded[2].instance_variable_set(:@frame_max, 2)\n" \
+                                                                      "RxMap.to_text(Marshal.dump(decoded))")
+
+        refute success
+        assert_includes error, "animation 2: its frame_max isn't its 1 frames"
+    end
+
     # The error from encoding the text's map after a change to its one page, given as Ruby on `page`
     def encode_error(text, change)
         script = <<~RUBY

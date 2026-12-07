@@ -204,6 +204,8 @@ class MapFilterTest < Minitest::Test
     SYSTEM_TEXT = File.read(File.expand_path("../Tools/rxmap_system.txt", __dir__), encoding: "UTF-8").gsub("\r\n", "\n").freeze
     # No timings, whose flash color the harness's Color can't load
     ANIMATIONS_TEXT = "rxanims 1\n\nAnimation \"Intro\"\n  graphic \"\" hue 0 position 4 scope 0\n  Frame\n".freeze
+    MAP_ANIMATIONS_TEXT = "rxmapanims 1\n\nAnimation 1 \"\"\n  animation_name \"\" animation_hue 0 position 1\n  Frame\n" \
+                          "    0: -1 8 -16 100 0 0 255 0\n".freeze
 
     def with_real_converter
         write("Tools/rxmap/rxmap.rb", File.binread(File.expand_path("../../Tools/rxmap/rxmap.rb", __dir__)))
@@ -247,9 +249,11 @@ class MapFilterTest < Minitest::Test
         write("Data/Tilesets.rxdata", "rxtiles 1\n\nTileset 1 \"\"\n")
         write("Data/System.rxdata", SYSTEM_TEXT)
         write("Data/PkmnAnimations.rxdata", ANIMATIONS_TEXT)
+        write("Data/Animations.rxdata", MAP_ANIMATIONS_TEXT)
         converted, left = MapFilter.convert_text_maps(@root)
 
-        assert_equal [["CommonEvents.rxdata", "MapInfos.rxdata", "PkmnAnimations.rxdata", "System.rxdata", "Tilesets.rxdata"], {}],
+        assert_equal [["Animations.rxdata", "CommonEvents.rxdata", "MapInfos.rxdata", "PkmnAnimations.rxdata", "System.rxdata",
+                       "Tilesets.rxdata"], {}],
                      [converted.sort, left]
         assert(converted.all? { |name| read("Data/#{name}").start_with?(MapFilter::MARSHAL_HEADER) })
     end
@@ -457,6 +461,12 @@ class MapFilterTest < Minitest::Test
         commit_with_hook(ANIMATIONS_TEXT, ANIMATIONS_TEXT, "Data/PkmnAnimations.rxdata")
 
         assert read("Data/PkmnAnimations.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
+    end
+
+    def test_hook_converts_committed_text_map_animations
+        commit_with_hook(MAP_ANIMATIONS_TEXT, MAP_ANIMATIONS_TEXT, "Data/Animations.rxdata")
+
+        assert read("Data/Animations.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
     end
 
     def test_hook_leaves_a_text_map_with_other_changes

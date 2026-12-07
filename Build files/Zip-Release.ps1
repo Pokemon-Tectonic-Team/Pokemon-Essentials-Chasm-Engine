@@ -109,7 +109,7 @@ function Get-TextMaps {
     $dataDir = Join-Path $RepoRoot "Data"
     if (-not (Test-Path $dataDir)) { return @() }
     # The tracked data files, which MapFilter::FILTERED_NAME names
-    $maps = Get-ChildItem $dataDir -File | Where-Object { $_.Name -match '^(Map\d+|CommonEvents|MapInfos|Tilesets|System|PkmnAnimations)\.rxdata$' }
+    $maps = Get-ChildItem $dataDir -File | Where-Object { $_.Name -match '^(Map\d+|CommonEvents|MapInfos|Tilesets|System|PkmnAnimations|Animations)\.rxdata$' }
     foreach ($map in $maps) {
         $stream = [System.IO.File]::OpenRead($map.FullName)
         try {

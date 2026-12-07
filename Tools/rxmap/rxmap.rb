@@ -54,6 +54,9 @@ module RxMap
     define_class(::RPG, :System)
     define_class(::RPG::System, :Words)
     define_class(::RPG::System, :TestBattler)
+    define_class(::RPG, :Animation)
+    define_class(::RPG::Animation, :Frame)
+    define_class(::RPG::Animation, :Timing)
     # Essentials' animation classes: arrays, but holding their contents in @array
     define_class(Object, :PBAnimations, Array)
     define_class(Object, :PBAnimation, Array)
@@ -206,6 +209,18 @@ module RxMap
     CEL_SIZE = 27
     CEL_UNUSED = [9, 10].freeze
 
+    # Animations.rxdata's RPG::Animation, in the order RMXP writes it more often
+    MAP_ANIMATION_IVARS = [:@name, :@animation_name, :@frames, :@frame_max, :@position, :@timings, :@id,
+                           :@animation_hue].freeze
+    MAP_ANIMATION_FIELDS = ["animation_name", "animation_hue", "position"].freeze
+    FRAME_IVARS = [:@cell_max, :@cell_data].freeze
+    MAP_TIMING_IVARS = [:@flash_color, :@condition, :@flash_scope, :@se, :@flash_duration, :@frame].freeze
+    # A timing's fields in text order, then flash as in PkmnAnimations
+    MAP_TIMING_FIELDS = { "frame" => :@frame, "condition" => :@condition, "se" => :@se }.freeze
+    MAP_TIMING_FLASH = [:@flash_scope, :@flash_duration, :@flash_color].freeze
+    # A cel's values: pattern, x, y, zoom, angle, mirror, opacity, blend
+    CEL_FIELDS = 8
+
     # A tracked data file's text: the data's class tells the files apart
     def self.to_text(data)
         begin
@@ -216,6 +231,7 @@ module RxMap
         # First, as PBAnimations is an Array
         return Encoder.new.animations_text(object) if object.is_a?(::PBAnimations)
         return Encoder.new.tileset_text(object) if object.is_a?(Array) && object.any?(::RPG::Tileset)
+        return Encoder.new.map_animations_text(object) if object.is_a?(Array) && object.any?(::RPG::Animation)
         return Encoder.new.common_text(object) if object.is_a?(Array)
         return Encoder.new.info_text(object) if object.is_a?(Hash)
         return Encoder.new.system_text(object) if object.is_a?(::RPG::System)
@@ -471,6 +487,62 @@ module RxMap
             }.join(" ")
         end
 
+        # Animations.rxdata: RMXP's animations by ID, with nothing at 0, which events show on the
+        # map. Frames aren't numbered, as in PkmnAnimations. A cel is a line of its values numbered
+        # by its slot, written even where its pattern is -1 (none), as RMXP keeps the rest.
+        def map_animations_text(animations)
+            raise Error, "the animations lack their empty first entry" unless animations[0].nil?
+            lines = ["rxmapanims #{VERSION}"]
+            animations.each_with_index do |animation, id|
+                map_animation_lines(id, animation, lines) if id > 0
+            rescue Error => e
+                raise Error, "animation #{id}: #{e.message}"
+            end
+            return lines.join("\n") << "\n"
+        end
+
+        def map_animation_lines(id, animation, lines)
+            values = RxMap.fields(animation, ::RPG::Animation, MAP_ANIMATION_IVARS)
+            raise Error, "it has ID #{values[:@id].inspect}" unless values[:@id] == id
+            raise Error, "its name isn't a string" unless values[:@name].is_a?(String)
+            frames = values[:@frames]
+            raise Error, "its frames aren't an array" unless frames.instance_of?(Array)
+            raise Error, "its frame_max isn't its #{frames.size} frames" unless values[:@frame_max] == frames.size
+            raise Error, "its timings aren't an array" unless values[:@timings].instance_of?(Array)
+            fields = MAP_ANIMATION_FIELDS.map { |name| "#{name} #{value_text(values[:"@#{name}"])}" }
+            lines << "" << "Animation #{id} #{quote(values[:@name])}" << "  #{fields.join(' ')}"
+            values[:@timings].each { |timing| lines << "  Timing #{map_timing_text(timing)}" }
+            frames.each_with_index do |frame, index|
+                lines << "  Frame"
+                frame_cels(frame).each_with_index { |cel, slot| lines << "    #{slot}: #{cel.join(' ')}" }
+            rescue Error => e
+                raise Error, "frame #{index}: #{e.message}"
+            end
+        end
+
+        def map_timing_text(timing)
+            values = RxMap.fields(timing, ::RPG::Animation::Timing, MAP_TIMING_IVARS)
+            parts = MAP_TIMING_FIELDS.map { |name, ivar| "#{name} #{value_text(values[ivar])}" }
+            scope, duration, color = values.values_at(*MAP_TIMING_FLASH)
+            raise Error, "a timing's flash color isn't a Color" unless color.is_a?(::Color)
+            parts << "flash #{value_text(scope)} #{value_text(duration)} #{doubles_text(color).delete(',')}"
+            return parts.join(" ")
+        end
+
+        # A frame's cels, from its table's columns: one per cel, a row per value
+        def frame_cels(frame)
+            values = RxMap.fields(frame, ::RPG::Animation::Frame, FRAME_IVARS)
+            count = values[:@cell_max]
+            raise Error, "its cell_max isn't an integer" unless count.is_a?(Integer)
+            raise Error, "its cells aren't a Table" unless values[:@cell_data].is_a?(::Table)
+            data = values[:@cell_data]._dump(0)
+            fits = data.bytesize == 20 + (2 * count * CEL_FIELDS) &&
+                   data.unpack("V5") == [2, count, CEL_FIELDS, 1, count * CEL_FIELDS]
+            raise Error, "its cells aren't a table of #{count} cels by #{CEL_FIELDS}" unless fits
+            cells = data.unpack("@20s<*")
+            return Array.new(count) { |cel| Array.new(CEL_FIELDS) { |field| cells[cel + (field * count)] } }
+        end
+
         def tile_lines(values, lines)
             table = values[:@data]
             raise Error, "the tiles aren't a Table" unless table.is_a?(::Table)
@@ -709,6 +781,7 @@ module RxMap
             @system_names = {}
             @names = nil
             @animations = []
+            @map_animations = [nil]
             @frame = nil
             @event = nil
             @page = nil
@@ -725,8 +798,10 @@ module RxMap
                     when "rxtiles" then read_tileset_line(line)
                     when "rxsystem" then read_system_line(line)
                     when "rxanims" then read_animation_line(line)
+                    when "rxmapanims" then read_map_animation_line(line)
                     else
-                        kind, version = line.match(/\A(rxmap|rxcommon|rxinfos|rxtiles|rxsystem|rxanims) (\d+)\z/n)&.captures
+                        kinds = "rxmap|rxcommon|rxinfos|rxtiles|rxsystem|rxanims|rxmapanims"
+                        kind, version = line.match(/\A(#{kinds}) (\d+)\z/n)&.captures
                         raise Error, "not a tracked data file's text" unless kind
                         raise Error, "written by #{kind} #{version}, but this is #{kind} #{VERSION}" unless version.to_i == VERSION
                     end
@@ -741,7 +816,74 @@ module RxMap
             return build_tilesets if kind == "rxtiles"
             return build_system if kind == "rxsystem"
             return build_animations if kind == "rxanims"
+            return build_map_animations if kind == "rxmapanims"
             return @infos
+        end
+
+        def read_map_animation_line(line)
+            spaces = line[/\A */n].size
+            animation = @map_animations.last
+            if spaces == 0 && line.start_with?("Animation ")
+                parser = Parser.new(line, 10)
+                id = parser.integer
+                parser.expect(" ")
+                name = parser.string
+                parser.finish
+                raise Error, "animation #{id} should be animation #{@map_animations.size}" unless id == @map_animations.size
+                @map_animations << { id: id, name: name, fields: nil, timings: [], frames: [] }
+                @frame = nil
+            elsif spaces == 2 && animation && line == "  Frame"
+                @frame = []
+                animation[:frames] << @frame
+            elsif spaces == 2 && animation && line.start_with?("  Timing ")
+                raise Error, "a timing after a frame" if @frame
+                animation[:timings] << read_pairs(Parser.new(line, 9), MAP_TIMING_FIELDS.keys + ["flash"])
+            elsif spaces == 2 && animation && !animation[:fields]
+                raise Error, "the animation's fields after its timings or frames" unless animation[:timings].empty? && !@frame
+                animation[:fields] = read_pairs(Parser.new(line, 2), MAP_ANIMATION_FIELDS)
+            elsif spaces == 4 && @frame && (match = line.match(/\A    (\d+): ((-?\d+ ){#{CEL_FIELDS - 1}}-?\d+)\z/n))
+                raise Error, "slot #{match[1]} should be slot #{@frame.size}" unless match[1] == @frame.size.to_s
+                @frame << match[2].split.map { |value|
+                    raise Error, "#{value} doesn't fit 16 bits" unless value.size <= 6 && (-0x8000..0x7FFF).cover?(value.to_i)
+                    value.to_i
+                }
+            else
+                raise Error, "unexpected line"
+            end
+        end
+
+        def build_map_animations
+            return @map_animations.map do |animation|
+                next nil unless animation
+                begin
+                    build_map_animation(animation)
+                rescue Error => e
+                    raise Error, "animation #{animation[:id]}: #{e.message}"
+                end
+            end
+        end
+
+        def build_map_animation(animation)
+            fields = animation[:fields] || raise(Error, "it lacks its fields line")
+            missing = MAP_ANIMATION_FIELDS - fields.keys
+            raise Error, "it lacks #{missing.join(', ')}" unless missing.empty?
+            frames = animation[:frames].map do |cels|
+                count = cels.size
+                values = Array.new(count * CEL_FIELDS)
+                cels.each_with_index { |cel, slot| cel.each_with_index { |value, field| values[slot + (field * count)] = value } }
+                table = ::Table._load([2, count, CEL_FIELDS, 1, values.size].pack("V5") + values.pack("s<*"))
+                RxMap.build(::RPG::Animation::Frame, FRAME_IVARS, [count, table])
+            end
+            timings = animation[:timings].map do |pairs|
+                missing = MAP_TIMING_FIELDS.keys + ["flash"] - pairs.keys
+                raise Error, "a timing lacks #{missing.join(', ')}" unless missing.empty?
+                scope, duration, color = pairs["flash"]
+                RxMap.build(::RPG::Animation::Timing, MAP_TIMING_IVARS,
+                            [color, pairs["condition"], scope, pairs["se"], duration, pairs["frame"]])
+            end
+            values = [animation[:name], fields["animation_name"], frames, frames.size, fields["position"], timings,
+                      animation[:id], fields["animation_hue"]]
+            return RxMap.build(::RPG::Animation, MAP_ANIMATION_IVARS, values)
         end
 
         def read_animation_line(line)

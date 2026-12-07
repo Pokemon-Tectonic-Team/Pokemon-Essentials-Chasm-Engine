@@ -42,10 +42,10 @@ module MapFilter
     # load the converter
     MARSHAL_HEADER = "\x04\x08".b.freeze
     # The tracked data files, which the filter stores as text: every .rxdata in Data that git tracks
-    # and the game doesn't build from other sources. Maps, CommonEvents, MapInfos, Tilesets, System
-    # and PkmnAnimations so far. The post-commit hook's loop, Zip-Release.ps1's Get-TextMaps and
+    # and the game doesn't build from other sources: maps, CommonEvents, MapInfos, Tilesets, System,
+    # PkmnAnimations and Animations. The post-commit hook's loop, Zip-Release.ps1's Get-TextMaps and
     # rxmap_roundtrip.rb's glob list the same files.
-    FILTERED_NAME = /\A(?:Map\d+|CommonEvents|MapInfos|Tilesets|System|PkmnAnimations)\.rxdata\z/i
+    FILTERED_NAME = /\A(?:Map\d+|CommonEvents|MapInfos|Tilesets|System|PkmnAnimations|Animations)\.rxdata\z/i
 
     # The debug game's magic_number, which a save records and Game.load_map compares to reload a
     # map whose data changed. It follows every tracked data file's size and modified time: System's

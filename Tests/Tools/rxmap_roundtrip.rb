@@ -33,7 +33,7 @@ def comparable(value)
 end
 
 folder = ARGV.fetch(0)
-maps = Dir.glob("#{folder.tr('\\', '/')}/{Map[0-9]*,CommonEvents,MapInfos,Tilesets,System,PkmnAnimations}.rxdata")
+maps = Dir.glob("#{folder.tr('\\', '/')}/{Map[0-9]*,CommonEvents,MapInfos,Tilesets,System,PkmnAnimations,Animations}.rxdata")
 puts "checked #{maps.size}"
 maps.each do |path|
     data = File.binread(path)
