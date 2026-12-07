@@ -73,7 +73,8 @@ module MapFilter
     # points git's config at it, and has the post-commit hook run the copied hook.
     # Run from the working tree, the files would be missing mid-checkout, and another branch's
     # checkout would replace the code the filter runs. Does nothing outside a checkout, or where
-    # the files are missing, as in a release.
+    # the files are missing, as in a release. Leaves the config alone when a copy failed, as git
+    # would fail on every tracked data file with the required filter pointing at a missing launcher.
     def install(root, platform)
         git_dir = config_dir(root)
         return if git_dir.nil? || !File.file?(File.join(git_dir, "config"))
@@ -82,7 +83,9 @@ module MapFilter
         sources = files.transform_values { |source| File.join(root, source) }
         return unless sources.values.all? { |source| File.file?(source) }
 
-        sources.each { |name, source| copy_if_changed(source, File.join(git_dir, name)) }
+        copied = sources.map { |name, source| copy_if_changed(source, File.join(git_dir, name)) }
+        return unless copied.all?
+
         launcher = File.join(git_dir, files.keys.first)
         make_executable(launcher)
         write_config(File.join(git_dir, "config"), section(launcher))
@@ -153,14 +156,17 @@ module MapFilter
         return File.expand_path(File.read(common).strip, git_dir)
     end
 
-    # Windows refuses to replace a running launcher; the next launch tries again.
+    # Whether destination now matches source. Windows refuses to replace a running launcher; the
+    # next launch tries again.
     def copy_if_changed(source, destination)
         bytes = File.binread(source)
-        return if File.file?(destination) && File.binread(destination) == bytes
+        return true if File.file?(destination) && File.binread(destination) == bytes
 
         write_whole(destination, bytes)
+        return true
     rescue SystemCallError => e
         echoln("Couldn't update the map filter's #{File.basename(destination)}: #{e.message}")
+        return false
     end
 
     # Through a renamed temporary file, so nothing reading it meanwhile, such as a filter starting,

@@ -172,6 +172,14 @@ class MapFilterTest < Minitest::Test
         refute_path_exists File.join(@root, ".git", "rxmap.exe")
     end
 
+    def test_install_leaves_the_config_when_a_copy_fails
+        # A folder in the launcher's place can't be replaced
+        FileUtils.mkdir_p(File.join(@root, ".git", "rxmap.exe"))
+        MapFilter.install(@root, :windows)
+
+        assert_equal CORE, read(".git/config")
+    end
+
     def test_install_leaves_a_config_git_has_locked
         write(".git/config.lock", "git's")
         MapFilter.install(@root, :windows)
