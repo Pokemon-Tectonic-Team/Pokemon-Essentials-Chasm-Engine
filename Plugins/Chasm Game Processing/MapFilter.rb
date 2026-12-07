@@ -112,7 +112,7 @@ module MapFilter
         hooks = File.expand_path(run_git(git, root, "rev-parse", "--git-path", "hooks").chomp, root)
         path = File.join(hooks, "post-commit")
         if !File.file?(path) || File.empty?(path)
-            Dir.mkdir(hooks) unless File.directory?(hooks)
+            make_folder(hooks)
             write_whole(path, "#!/bin/sh\n#{HOOK_LINE}")
             # Git skips a hook that isn't executable, though not on Windows
             File.chmod(0o755, path)
@@ -167,6 +167,13 @@ module MapFilter
     rescue SystemCallError => e
         echoln("Couldn't update the map filter's #{File.basename(destination)}: #{e.message}")
         return false
+    end
+
+    # With any missing parents, as core.hooksPath may name one. The game's Ruby has no FileUtils.
+    def make_folder(path)
+        return if File.directory?(path)
+        make_folder(File.dirname(path))
+        Dir.mkdir(path)
     end
 
     # Through a renamed temporary file, so nothing reading it meanwhile, such as a filter starting,

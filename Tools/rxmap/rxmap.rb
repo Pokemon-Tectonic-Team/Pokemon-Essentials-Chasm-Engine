@@ -225,7 +225,7 @@ module RxMap
     def self.to_text(data)
         begin
             object = Marshal.load(data) # rubocop:disable Security/MarshalLoad -- data from the user's own checkout
-        rescue ArgumentError, TypeError => e
+        rescue StandardError => e
             raise Error, "not a tracked data file: #{e.message}"
         end
         # First, as PBAnimations is an Array
@@ -1582,9 +1582,10 @@ module RxMap
     end
 
     # What git writes to the working tree for a stored file. Conflicted text stays text until it's
-    # resolved, and a map stored as binary, as before the migration, is already what RMXP reads.
+    # resolved, and a map stored as binary, as before the migration, is already what RMXP reads. An
+    # empty file comes back empty, as clean stores one as it is.
     def self.smudge(data)
-        return data if data.start_with?(MARSHAL_HEADER) || data.match?(CONFLICT_MARKER)
+        return data if data.empty? || data.start_with?(MARSHAL_HEADER) || data.match?(CONFLICT_MARKER)
         return to_map(data)
     end
 

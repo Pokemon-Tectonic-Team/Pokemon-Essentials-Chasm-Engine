@@ -653,6 +653,20 @@ class RxMapTest < Minitest::Test
         assert_equal [[:success, map]], responses
     end
 
+    def test_filter_passes_an_empty_file_through_smudge
+        responses, = filter(["smudge", ""])
+
+        assert_equal [[:success, ""]], responses
+    end
+
+    def test_a_binary_marshal_cannot_load_is_reported_without_a_backtrace
+        # nil with an instance variable, which Marshal.load fails on with a FrozenError
+        _output, error, success = rxmap("text", "\x04\bI0\x06:\x07@xi\x06".b)
+
+        refute success
+        assert_equal "rxmap: not a tracked data file: can't modify frozen NilClass: nil", error.chomp
+    end
+
     def test_filter_reports_a_failed_smudge_and_serves_the_next_file
         text = map_text
 

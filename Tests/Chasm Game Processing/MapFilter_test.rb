@@ -411,6 +411,14 @@ class MapFilterTest < Minitest::Test
         assert_equal "#!/bin/sh\n#{MapFilter::HOOK_LINE}", hook("shared hooks/post-commit")
     end
 
+    def test_install_hook_makes_a_missing_hooks_paths_parents
+        init_repository
+        git("config", "core.hooksPath", "tools/git/hooks")
+        MapFilter.install_hook(@root)
+
+        assert_equal "#!/bin/sh\n#{MapFilter::HOOK_LINE}", hook("tools/git/hooks/post-commit")
+    end
+
     def test_install_hook_leaves_another_languages_hook
         init_repository
         write(".git/hooks/post-commit", "#!/usr/bin/env python\n")

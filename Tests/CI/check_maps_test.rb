@@ -110,4 +110,11 @@ class CheckMapsTest < Minitest::Test
         assert_equal 2, lines.size
         assert_match(%r{\AData/Map001\.rxdata: doesn't parse: .}, lines[1])
     end
+
+    def test_text_too_deeply_nested_to_parse_fails
+        lines, passed = check({ "Data/Map001.rxdata" => "rxmap 1\ntileset_id #{'[' * 100_000}\n" })
+
+        refute passed
+        assert_match(%r{\AData/Map001\.rxdata: doesn't parse: stack level too deep}, lines[1])
+    end
 end
