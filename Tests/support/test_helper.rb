@@ -4,6 +4,9 @@ repo_root = File.expand_path("../..", __dir__)
 
 ENV["BUNDLE_GEMFILE"] = File.join(repo_root, "Gemfile")
 require "bundler/setup"
+# Child processes (rxmap, git's filter and hook, CI scripts) need no gems, and Bundler's environment
+# doubles each child Ruby's startup. This process keeps its gems.
+ENV.replace(Bundler.original_env)
 
 # Started before anything it measures is loaded.
 if %w[1 all].include?(ENV["COVERAGE"])

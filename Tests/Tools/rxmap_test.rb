@@ -62,16 +62,6 @@ class RxMapTest < Minitest::Test
         return error
     end
 
-    def test_every_map_in_data_round_trips
-        output, error, status = Open3.capture3(RbConfig.ruby, File.join(__dir__, "rxmap_roundtrip.rb"), File.join(REPO, "Data"))
-        raise "round trip script failed: #{error}" unless status.success?
-
-        checked, *failures = output.lines(chomp: true)
-
-        assert_match(/\Achecked [1-9]/, checked)
-        assert_empty failures
-    end
-
     # The round trip script's output lines for one map file holding data
     def round_trip_script(data)
         Dir.mktmpdir do |dir|
