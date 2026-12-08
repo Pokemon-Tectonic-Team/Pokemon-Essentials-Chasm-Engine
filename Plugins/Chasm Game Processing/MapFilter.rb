@@ -244,15 +244,22 @@ module MapFilter
         return e.message
     end
 
+    UNCONVERTED = ["Map left as text",
+                   "These maps are still text, which RMXP shows as blank. Editing one there and saving " \
+                   "would empty it. Fix each in a text editor, then launch the game again."].freeze
+    UNMERGED = ["Data file left conflicted",
+                "A merge couldn't combine both sides' changes to these data files. In GitHub Desktop, " \
+                "choose which side's version to keep for each, then redo the other side's changes in RMXP."].freeze
+
     # In a message box too, since a mapper may not watch the console: RMXP shows a text map as
     # blank, and saving it after an edit there replaces it with an empty map.
-    def report(unconverted)
-        return if unconverted.empty?
+    def report(problems, kind = UNCONVERTED)
+        return if problems.empty?
 
-        lines = unconverted.map { |name, reason| "#{name}: #{reason}" }
-        lines.each { |line| echoln("Map left as text, #{line}") }
-        print("These maps are still text, which RMXP shows as blank. Editing one there and saving " \
-              "would empty it. Fix each in a text editor, then launch the game again.\n\n#{lines.join("\n")}")
+        log, message = kind
+        lines = problems.map { |name, reason| "#{name}: #{reason}" }
+        lines.each { |line| echoln("#{log}, #{line}") }
+        print("#{message}\n\n#{lines.join("\n")}")
     end
 
     # Stages each converted map, by file name, whose text equals the index's, as git would
@@ -305,6 +312,74 @@ module MapFilter
         end.keys
         run_git(git, root, "add", "--renormalize", paths: stale) unless stale.empty?
         return stale.map { |path| File.basename(path) }
+    end
+
+    # Merges as text each conflicted data file git merged as binary, and stages it. A branch from
+    # before the filter conflicts with one after it on every data file both changed, even where one
+    # side only changed its format, and web merges can't settle a binary conflict. Only where the
+    # file is still this side's version, as git leaves it: one git merged as text has markers for
+    # the mapper, and any other file is a resolution in progress. Returns the file names merged, and
+    # of those left conflicted, with why.
+    def merge_conflicts(root)
+        git_dir = config_dir(root)
+        return [], {} if git_dir.nil? || !filter_installed?(File.join(git_dir, "config"))
+
+        git = find_git
+        return [], {} if git.nil?
+
+        stages = Hash.new { |hash, path| hash[path] = {} }
+        listing = run_git(git, root, "ls-files", "--unmerged", "-z", "--", ":(attr:filter=rxmap)", literal: false)
+        listing.split("\0").each do |entry|
+            info, path = entry.split("\t", 2)
+            _mode, id, stage = info.split
+            stages[path][stage] = id
+        end
+
+        merged = []
+        unmerged = {}
+        stages.each do |path, ids|
+            # A side that deleted it is a choice for the mapper
+            next unless ids.keys.sort == %w[1 2 3]
+
+            reason = merge_conflict(git, root, git_dir, path, ids)
+            next if reason == :untouched
+
+            reason ? unmerged[File.basename(path)] = reason : merged.push(path)
+        end
+        run_git(git, root, "add", paths: merged) unless merged.empty?
+        return merged.map { |path| File.basename(path) }, unmerged
+    end
+
+    # Why path's stages, each binary or text, don't merge, nil once the file holds the merge, as
+    # the map RMXP reads, or :untouched where the file isn't this side's version. That version is
+    # as smudged, so binary even where git stores text. git merge-file reads files, written in the
+    # git folder, as the game's Ruby may lack tmpdir. A merge that isn't a valid map fails in the
+    # converter.
+    def merge_conflict(git, root, git_dir, path, ids)
+        converter = File.join(root, CONVERTER)
+        return "the converter #{CONVERTER} is missing" unless File.file?(converter)
+
+        load(converter) unless defined?(::RxMap)
+        base, ours, theirs = read_blobs(git, root, ids.values_at("1", "2", "3"))
+        file = File.join(root, path)
+        smudged = ours.start_with?(MARSHAL_HEADER) ? ours : ::RxMap.to_map(ours)
+        return :untouched unless File.file?(file) && File.binread(file) == smudged
+
+        names = %w[ours base theirs].map { |name| File.join(git_dir, "rxmap-merge-#{name}") }
+        names.zip([ours, base, theirs]) do |name, data|
+            File.binwrite(name, data.start_with?(MARSHAL_HEADER) ? ::RxMap.to_text(data) : data)
+        end
+        text = IO.popen([git, "merge-file", "--stdout", *names], "rb", &:read)
+        # A count of conflicts, or 255 for an error
+        return "git merge-file failed" if $?.exitstatus.nil? || $?.exitstatus > 127
+        return "both sides changed the same part" unless $?.success?
+
+        write_whole(file, ::RxMap.to_map(text))
+        return nil
+    rescue StandardError, ScriptError => e
+        return e.message
+    ensure
+        names&.each { |name| delete_if_present(name) }
     end
 
     # As bytes, as the blob is. A map the converter can't read back is left for git to show.
@@ -479,6 +554,13 @@ if $DEBUG
         MapFilter.stage_unchanged(Dir.pwd, converted)
     rescue StandardError => e
         echoln("Couldn't stage the converted maps: #{e.message}")
+    end
+
+    begin
+        _merged, unmerged = MapFilter.merge_conflicts(Dir.pwd)
+        MapFilter.report(unmerged, MapFilter::UNMERGED)
+    rescue StandardError => e
+        echoln("Couldn't merge the conflicted data files: #{e.message}")
     end
 
     begin

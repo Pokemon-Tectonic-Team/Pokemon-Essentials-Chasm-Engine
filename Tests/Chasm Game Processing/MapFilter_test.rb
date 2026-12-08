@@ -415,6 +415,77 @@ class MapFilterTest < Minitest::Test
         assert_empty MapFilter.renormalize_binary(@root)
     end
 
+    TILESET_2 = MAP_TEXT.sub("tileset_id 1\n", "tileset_id 2\n").freeze
+    TILESET_3 = MAP_TEXT.sub("tileset_id 1\n", "tileset_id 3\n").freeze
+    STEPS_20 = MAP_TEXT.sub("encounter_step 30\n", "encounter_step 20\n").freeze
+
+    # A repository mid-merge, with Data/Map001.rxdata conflicted: its base and this side binary,
+    # as before the filter, and the other side's text, as after it. The working tree has this
+    # side's version, as git leaves a binary conflict. With migrated, the sides swap formats, as when
+    # a branch from before the filter merges into one after it.
+    def with_conflict(base, ours, theirs, migrated: false)
+        init_repository
+        load(File.join(@root, MapFilter::CONVERTER)) unless defined?(::RxMap)
+        versions = migrated ? [RxMap.to_map(base), ours, RxMap.to_map(theirs)] : [RxMap.to_map(base), RxMap.to_map(ours), theirs]
+        ids = versions.map { |data| git("hash-object", "-w", "--stdin", input: data).strip }
+        git("update-index", "--index-info", input: ids.each_with_index.map { |id, index| "100644 #{id} #{index + 1}\tData/Map001.rxdata\n" }.join)
+        write("Data/Map001.rxdata", RxMap.to_map(ours))
+    end
+
+    def test_merge_conflicts_keeps_this_side_when_the_other_only_changed_the_format
+        with_conflict(MAP_TEXT, TILESET_2, MAP_TEXT)
+
+        assert_equal [["Map001.rxdata"], {}], MapFilter.merge_conflicts(@root)
+        assert_equal TILESET_2, index_text
+        # Added, as there's no commit yet; resolved, with nothing left unstaged
+        assert_equal "A  Data/Map001.rxdata\n", git("status", "--porcelain", "--", "Data")
+    end
+
+    def test_merge_conflicts_combines_both_sides_changes
+        with_conflict(MAP_TEXT, TILESET_2, STEPS_20)
+
+        assert_equal [["Map001.rxdata"], {}], MapFilter.merge_conflicts(@root)
+        assert_equal TILESET_2.sub("encounter_step 30\n", "encounter_step 20\n"), index_text
+    end
+
+    def test_merge_conflicts_merges_an_older_binary_branch_into_text
+        with_conflict(MAP_TEXT, TILESET_2, STEPS_20, migrated: true)
+
+        assert_equal [["Map001.rxdata"], {}], MapFilter.merge_conflicts(@root)
+        assert_equal TILESET_2.sub("encounter_step 30\n", "encounter_step 20\n"), index_text
+    end
+
+    def test_merge_conflicts_leaves_changes_to_the_same_part
+        with_conflict(MAP_TEXT, TILESET_2, TILESET_3)
+
+        assert_equal [[], { "Map001.rxdata" => "both sides changed the same part" }], MapFilter.merge_conflicts(@root)
+        assert_equal 3, git("ls-files", "--stage", "--", "Data/Map001.rxdata").lines.size
+        assert_empty Dir.children(File.join(@root, ".git")).grep(/rxmap-merge/)
+    end
+
+    def test_merge_conflicts_leaves_a_resolution_in_progress
+        with_conflict(MAP_TEXT, TILESET_2, STEPS_20)
+        write("Data/Map001.rxdata", RxMap.to_map(TILESET_3))
+
+        assert_equal [[], {}], MapFilter.merge_conflicts(@root)
+        assert_equal 3, git("ls-files", "--stage", "--", "Data/Map001.rxdata").lines.size
+    end
+
+    def test_merge_conflicts_needs_the_filter_installed
+        with_conflict(MAP_TEXT, TILESET_2, MAP_TEXT)
+        git("config", "--remove-section", "filter.rxmap")
+
+        assert_equal [[], {}], MapFilter.merge_conflicts(@root)
+    end
+
+    def test_merge_conflicts_reports_a_missing_converter
+        with_conflict(MAP_TEXT, TILESET_2, MAP_TEXT)
+        File.delete(File.join(@root, MapFilter::CONVERTER))
+
+        assert_equal [[], { "Map001.rxdata" => "the converter Tools/rxmap/rxmap.rb is missing" }],
+                     MapFilter.merge_conflicts(@root)
+    end
+
     def hook(relative = ".git/hooks/post-commit")
         return read(relative)
     end
@@ -654,6 +725,15 @@ class MapFilterTest < Minitest::Test
 
         assert_equal 1, shown.size
         assert shown[0].end_with?("\n\nMap001.rxdata: one\nMap002.rxdata: two")
+    end
+
+    def test_report_explains_a_conflict_it_could_not_merge
+        shown = []
+        MapFilter.stub(:print, ->(text) { shown.push(text) }) do
+            MapFilter.report({ "Map001.rxdata" => "one" }, MapFilter::UNMERGED)
+        end
+
+        assert_equal ["#{MapFilter::UNMERGED[1]}\n\nMap001.rxdata: one"], shown
     end
 
     def test_report_shows_nothing_when_every_map_converted
