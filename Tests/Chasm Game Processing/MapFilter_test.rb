@@ -368,6 +368,53 @@ class MapFilterTest < Minitest::Test
         assert_empty MapFilter.stage_unchanged(@root, ["Map001.rxdata"])
     end
 
+    # A repository whose index stores Data/Map001.rxdata as binary, from MAP_TEXT, as a merged
+    # branch from before the filter does. The working tree has map, as text, converted.
+    def with_binary_index(map: MAP_TEXT)
+        init_repository
+        load(File.join(@root, MapFilter::CONVERTER)) unless defined?(::RxMap)
+        id = git("hash-object", "-w", "--stdin", input: RxMap.to_map(MAP_TEXT)).strip
+        git("update-index", "--add", "--cacheinfo", "100644,#{id},Data/Map001.rxdata")
+        write("Data/Map001.rxdata", RxMap.to_map(map))
+    end
+
+    def test_renormalize_binary_stores_an_unchanged_binary_map_as_text
+        with_binary_index
+
+        assert_equal ["Map001.rxdata"], MapFilter.renormalize_binary(@root)
+        assert_equal MAP_TEXT, index_text
+        assert_equal "A  Data/Map001.rxdata\n", git("status", "--porcelain", "--", "Data")
+    end
+
+    def test_renormalize_binary_leaves_a_map_with_other_changes
+        with_binary_index(map: MAP_TEXT.sub("tileset_id 1\n", "tileset_id 2\n"))
+
+        assert_empty MapFilter.renormalize_binary(@root)
+        assert index_text.start_with?(MapFilter::MARSHAL_HEADER)
+    end
+
+    def test_renormalize_binary_leaves_a_deleted_map
+        with_binary_index
+        File.delete(File.join(@root, "Data/Map001.rxdata"))
+
+        assert_empty MapFilter.renormalize_binary(@root)
+    end
+
+    def test_renormalize_binary_leaves_files_gitattributes_does_not_filter
+        with_binary_index
+        write(".gitattributes", "* text=auto\n")
+
+        assert_empty MapFilter.renormalize_binary(@root)
+        assert index_text.start_with?(MapFilter::MARSHAL_HEADER)
+    end
+
+    def test_renormalize_binary_needs_the_filter_installed
+        with_binary_index
+        git("config", "--remove-section", "filter.rxmap")
+
+        assert_empty MapFilter.renormalize_binary(@root)
+    end
+
     def hook(relative = ".git/hooks/post-commit")
         return read(relative)
     end

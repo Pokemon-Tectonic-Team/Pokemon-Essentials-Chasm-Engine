@@ -278,6 +278,35 @@ module MapFilter
         return unchanged.map { |path| File.basename(path) }
     end
 
+    # Stages, through the filter, each data file .gitattributes filters but git still stores as
+    # binary, as a branch from before the filter keeps them when merged: git status doesn't list them,
+    # since their cached stat is unchanged, so no commit would store them as text. Only where the
+    # file equals the index's copy, so it never stages real work. Returns the file names staged.
+    def renormalize_binary(root)
+        git_dir = config_dir(root)
+        return [] if git_dir.nil? || !filter_installed?(File.join(git_dir, "config"))
+
+        # Without git, nothing could have merged them
+        git = find_git
+        return [] if git.nil?
+
+        # --eol marks binary content -text, sparing a read of every blob on every launch
+        listing = run_git(git, root, "ls-files", "--eol", "-z", "--", ":(attr:filter=rxmap)", literal: false)
+        binary = listing.split("\0").filter_map do |entry|
+            info, path = entry.split("\t", 2)
+            path if info.start_with?("i/-text ")
+        end
+        return [] if binary.empty?
+
+        blobs = index_blobs(git, root, binary)
+        stale = blobs.select do |path, blob|
+            file = File.join(root, path)
+            blob.start_with?(MARSHAL_HEADER) && File.file?(file) && File.binread(file) == blob
+        end.keys
+        run_git(git, root, "add", "--renormalize", paths: stale) unless stale.empty?
+        return stale.map { |path| File.basename(path) }
+    end
+
     # As bytes, as the blob is. A map the converter can't read back is left for git to show.
     def same_text?(path, blob)
         return ::RxMap.to_text(File.binread(path)).b == blob
@@ -351,9 +380,9 @@ module MapFilter
 
     # Its error goes to the console, as git writes it. Any paths go through stdin, as every map
     # could pass Windows' limit on a command line's length, and git reads them all before it
-    # writes. --literal-pathspecs keeps them from being read as patterns.
-    def run_git(git, root, *arguments, paths: nil)
-        command = [git, "-C", root, "--literal-pathspecs", *arguments]
+    # writes. --literal-pathspecs keeps them from being read as patterns, unless literal is false.
+    def run_git(git, root, *arguments, paths: nil, literal: true)
+        command = [git, "-C", root, *("--literal-pathspecs" if literal), *arguments]
         command += ["--pathspec-from-file=-", "--pathspec-file-nul"] if paths
         output = IO.popen(command, "r+b") do |pipe|
             pipe.write(paths.map { |path| "#{path}\0" }.join) if paths
@@ -450,5 +479,11 @@ if $DEBUG
         MapFilter.stage_unchanged(Dir.pwd, converted)
     rescue StandardError => e
         echoln("Couldn't stage the converted maps: #{e.message}")
+    end
+
+    begin
+        MapFilter.renormalize_binary(Dir.pwd)
+    rescue StandardError => e
+        echoln("Couldn't store the data files git still has as binary as text: #{e.message}")
     end
 end
