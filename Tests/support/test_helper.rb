@@ -7,6 +7,10 @@ require "bundler/setup"
 # Child processes (rxmap, git's filter and hook, CI scripts) need no gems, and Bundler's environment
 # doubles each child Ruby's startup. This process keeps its gems.
 ENV.replace(Bundler.original_env)
+# Git, whether a test runs it or the code under test does, reads only the test repository's config: a
+# developer's global core.hooksPath would otherwise send hook tests into their real hooks folder.
+ENV["GIT_CONFIG_GLOBAL"] = File::NULL
+ENV["GIT_CONFIG_NOSYSTEM"] = "1"
 
 # Started before anything it measures is loaded.
 if %w[1 all].include?(ENV["COVERAGE"])
