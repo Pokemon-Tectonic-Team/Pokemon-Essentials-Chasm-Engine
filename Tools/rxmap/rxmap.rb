@@ -759,16 +759,27 @@ module RxMap
         NAME = /\G([A-Z][A-Za-z0-9]*\+?|\d+)/n
         TOKEN = /\G[-+.\w]+/n
         # Numbers only as the encoder writes them: no leading zeros, and no -0 integer. A float's -0
-        # is its own value, and Ruby pads its exponent to two digits.
+        # is its own value. Floats are checked by writing them again, since a pattern can't tell
+        # Ruby's shortest digits from longer ones.
         WHOLE = /(?:0|[1-9]\d*)/n
         SIGNED = /(?:0|-?[1-9]\d*)/n
         INTEGER = /\A#{SIGNED}\z/n
-        FLOAT = /\A-?#{WHOLE}\.\d+(e[-+]\d+)?\z/n
-        DOUBLE = /\A-?#{WHOLE}(\.\d+)?(e[-+]\d+)?\z/n
         TILE_ROW = /\A  #{WHOLE}( #{WHOLE})*\z/n
         LAYER = /\ALayer (#{WHOLE})\z/n
         STRING_RUN = /\G[^"\\]*/n
         HEX_ESCAPE = /\G\\x(\h\h)/n
+
+        # A float written as Encoder#value_text writes one, or nil
+        def self.float(token)
+            value = token.to_f
+            return value if value.to_s == token
+        end
+
+        # A double written as Encoder#doubles_text writes one, or nil
+        def self.double(token)
+            value = token.to_f
+            return value if value.to_s.sub(/\.0\z/, "") == token
+        end
 
         def initialize(text)
             @text = text.b
@@ -943,8 +954,9 @@ module RxMap
             doubles = Array.new(4) do
                 parser.expect(" ")
                 token = parser.scan(TOKEN)
-                raise Error, "expected a number in flash" unless token && token =~ DOUBLE
-                token.to_f
+                value = token && Decoder.double(token)
+                raise Error, "expected a number in flash" unless value
+                value
             end
             return [scope, duration, ::Color._load(doubles.pack("E4"))]
         end
@@ -953,10 +965,8 @@ module RxMap
             tokens = text.split(" ", -1)
             raise Error, "a cel has #{tokens.size} values, not #{CEL_SIZE - CEL_UNUSED.size}" unless tokens.size == CEL_SIZE - CEL_UNUSED.size
             values = tokens.map do |token|
-                if token.match?(INTEGER) then token.to_i
-                elsif token.match?(FLOAT) then token.to_f
-                else raise Error, "a cel's value #{token} isn't a number"
-                end
+                next token.to_i if token.match?(INTEGER)
+                Decoder.float(token) || raise(Error, "a cel's value #{token} isn't a number")
             end
             CEL_UNUSED.each { |index| values.insert(index, nil) }
             return values
@@ -1500,9 +1510,8 @@ module RxMap
             when "Tone" then return ::Tone._load(doubles.pack("E4"))
             when "Color" then return ::Color._load(doubles.pack("E4"))
             when Decoder::INTEGER then return token.to_i
-            when Decoder::FLOAT then return token.to_f
             end
-            raise Error, "unknown value #{token}"
+            return Decoder.float(token) || raise(Error, "unknown value #{token}")
         end
 
         def string
@@ -1555,8 +1564,9 @@ module RxMap
             values = Array.new(4) do |index|
                 expect(", ") if index > 0
                 token = scan(Decoder::TOKEN)
-                raise Error, "expected a number at column #{@position + 1}" unless token && token =~ Decoder::DOUBLE
-                token.to_f
+                value = token && Decoder.double(token)
+                raise Error, "expected a number at column #{@position + 1}" unless value
+                value
             end
             expect(")")
             return values

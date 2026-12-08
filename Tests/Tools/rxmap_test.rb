@@ -135,8 +135,21 @@ class RxMapTest < Minitest::Test
         assert_includes decode_error(map_text.sub("encounter_step 30", "encounter_step -0")), "line 7: unknown value -0"
     end
 
-    def test_a_float_with_a_leading_zero_is_rejected
-        assert_includes decode_error(map_text("Wait 01.5")), "line 11: unknown value 01.5"
+    def test_a_float_the_encoder_wouldnt_write_is_rejected
+        ["01.5", "1.50", "1e5", "1.0e+5", "1.0e+005", "100000.0e0", "0.30000000000000001"].each do |float|
+            assert_includes decode_error(map_text("Wait #{float}")), "line 11: unknown value #{float}"
+        end
+    end
+
+    def test_a_double_the_encoder_wouldnt_write_is_rejected
+        ["1.0", "1.50", "1e5", "1.0e+005"].each do |double|
+            assert_includes decode_error(map_text("ScreenTone Tone(#{double}, 0, 0, 0), 20")), "line 11: expected a number"
+        end
+    end
+
+    def test_a_cel_value_or_flash_color_the_encoder_wouldnt_write_is_rejected
+        assert_includes decode_error(ANIMATIONS_TEXT.sub(" 1 1\n", " 1 1.50\n")), "line 16: a cel's value 1.50 isn't a number"
+        assert_includes decode_error(ANIMATIONS_TEXT.sub("255 255 255 255\n", "255 255 255 255.0\n")), "line 5: expected a number in flash"
     end
 
     def test_a_tile_number_with_a_leading_zero_is_rejected
