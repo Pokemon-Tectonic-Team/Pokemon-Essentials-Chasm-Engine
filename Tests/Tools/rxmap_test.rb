@@ -548,6 +548,7 @@ class RxMapTest < Minitest::Test
     end
 
     CONFLICTED = "<<<<<<<\nrxmap 1\n=======\nrxmap 1\n>>>>>>> theirs\n".freeze
+    TOO_DEEP = "rxmap 1\ntileset_id #{'[' * 100_000}\n".freeze
 
     def packet(data)
         return format("%04x", data.bytesize + 4) + data
@@ -675,6 +676,30 @@ class RxMapTest < Minitest::Test
         assert_equal [["status=error\n"], nil], responses[0]
         assert_equal :success, responses[1][0]
         assert_match(%r{rxmap: Data/Map001\.rxdata: .*unknown command NotACommand}, error)
+    end
+
+    def test_filter_reports_a_smudge_too_deeply_nested_to_parse_and_serves_the_next_file
+        text = map_text
+
+        responses, error = filter(["smudge", TOO_DEEP], ["smudge", text])
+
+        assert_equal [["status=error\n"], nil], responses[0]
+        assert_equal :success, responses[1][0]
+        assert_includes error, "rxmap: Data/Map001.rxdata: stack level too deep"
+    end
+
+    def test_filter_passes_text_too_deeply_nested_to_parse_through_clean
+        responses, error = filter(["clean", TOO_DEEP])
+
+        assert_equal [[:success, TOO_DEEP.b]], responses
+        assert_includes error, "rxmap: Data/Map001.rxdata: stored as it is: stack level too deep"
+    end
+
+    def test_text_too_deeply_nested_to_parse_is_reported_without_a_backtrace
+        _output, error, success = rxmap("map", TOO_DEEP)
+
+        refute success
+        assert_equal "rxmap: stack level too deep", error.chomp
     end
 
     def test_filter_reports_text_that_clean_stores_as_it_is

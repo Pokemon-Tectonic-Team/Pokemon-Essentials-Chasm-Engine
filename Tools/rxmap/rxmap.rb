@@ -1565,6 +1565,8 @@ module RxMap
 
     MARSHAL_HEADER = "\x04\x08".b.freeze
     CONFLICT_MARKER = /^(?:<<<<<<<|>>>>>>>)(?: |$)/n
+    # What reading text can raise: deeply nested lists overflow the parser's stack
+    PARSE_ERRORS = [StandardError, SystemStackError].freeze
 
     # What git stores for a working-tree file. Text comes back unchanged when it has conflict markers
     # or doesn't parse, since `git diff` cleans a conflicted file and fails if clean does; CI and the
@@ -1575,7 +1577,7 @@ module RxMap
         return data if data.match?(CONFLICT_MARKER)
         begin
             return to_text(to_map(data))
-        rescue StandardError => e
+        rescue *PARSE_ERRORS => e
             yield e.message if block_given?
             return data
         end
@@ -1626,7 +1628,7 @@ module RxMap
                 when "smudge" then result = RxMap.smudge(data)
                 else raise Error, "unknown command #{fields['command'].inspect}"
                 end
-            rescue StandardError => e
+            rescue *PARSE_ERRORS => e
                 warn "rxmap: #{fields['pathname']}: #{e.message}"
                 write_list(["status=error"])
                 return
@@ -1702,7 +1704,7 @@ if $0 == __FILE__
             warn "usage: ruby rxmap.rb text|map < input > output, or ruby rxmap.rb process as git's filter"
             exit 2
         end
-    rescue RxMap::Error => e
+    rescue RxMap::Error, SystemStackError => e
         warn "rxmap: #{e.message}"
         exit 1
     rescue Errno::EPIPE

@@ -17,8 +17,7 @@ module CheckMaps
         return "has conflict markers" if data.match?(RxMap::CONFLICT_MARKER)
         RxMap.to_map(data)
         return nil
-    # Deeply nested lists overflow the parser's stack
-    rescue StandardError, SystemStackError, ScriptError => e
+    rescue *RxMap::PARSE_ERRORS => e
         return "doesn't parse: #{e.message}"
     end
 
