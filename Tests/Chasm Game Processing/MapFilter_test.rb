@@ -427,6 +427,49 @@ class MapFilterTest < Minitest::Test
         assert_equal "#!/usr/bin/env python\n", hook
     end
 
+    # What MapFilter echoes while the block runs
+    def echoed(&)
+        lines = []
+        MapFilter.stub(:echoln, ->(text) { lines.push(text) }, &)
+        return lines
+    end
+
+    def test_install_hook_writes_nothing_without_git
+        init_repository
+        lines = MapFilter.stub(:find_git, nil) { echoed { MapFilter.install_hook(@root) } }
+
+        refute_path_exists File.join(@root, ".git/hooks/post-commit")
+        assert_equal ["Couldn't install the map filter's hook, as git wasn't found"], lines
+    end
+
+    def test_install_hook_adds_its_line_after_a_shebang_without_a_newline
+        init_repository
+        write(".git/hooks/post-commit", "#!/bin/sh")
+        MapFilter.install_hook(@root)
+
+        assert_equal "#!/bin/sh\n#{MapFilter::HOOK_LINE}", hook
+    end
+
+    def test_install_hook_keeps_an_existing_hooks_mode
+        skip("Windows keeps no mode bits but read-only") if Gem.win_platform?
+        init_repository
+        write(".git/hooks/post-commit", "#!/bin/sh\n")
+        File.chmod(0o750, File.join(@root, ".git/hooks/post-commit"))
+        MapFilter.install_hook(@root)
+
+        assert_equal 0o750, File.stat(File.join(@root, ".git/hooks/post-commit")).mode & 0o777
+    end
+
+    def test_install_hook_reports_a_hooks_folder_it_cannot_make
+        init_repository
+        git("config", "core.hooksPath", "blocked")
+        write("blocked", "a file, not a folder")
+        lines = echoed { MapFilter.install_hook(@root) }
+
+        assert_equal 1, lines.size
+        assert_match(/\ACouldn't install the map filter's hook: /, lines[0])
+    end
+
     # Commits index_text as path, with map left in the working tree, from a repository with the hook
     # installed
     def commit_with_hook(index_text, map, path = "Data/Map001.rxdata")
