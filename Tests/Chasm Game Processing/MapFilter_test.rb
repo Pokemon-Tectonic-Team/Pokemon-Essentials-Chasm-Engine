@@ -434,6 +434,35 @@ class MapFilterTest < Minitest::Test
         return lines
     end
 
+    def test_install_hook_warns_once_about_another_languages_hook
+        init_repository
+        write(".git/hooks/post-commit", "#!/usr/bin/env python\n")
+        lines = echoed { 2.times { MapFilter.install_hook(@root) } }
+
+        assert_equal 1, lines.size
+        assert_match(/isn't a shell script/, lines[0])
+    end
+
+    def test_install_hook_warns_again_after_another_languages_hook_changes
+        init_repository
+        write(".git/hooks/post-commit", "#!/usr/bin/env python\n")
+        lines = echoed { MapFilter.install_hook(@root) }
+        write(".git/hooks/post-commit", "#!/usr/bin/env python\nprint()\n")
+        lines += echoed { MapFilter.install_hook(@root) }
+
+        assert_equal 2, lines.size
+    end
+
+    def test_install_hook_warns_again_when_it_cannot_record_the_warning
+        init_repository
+        write(".git/hooks/post-commit", "#!/usr/bin/env python\n")
+        FileUtils.mkdir_p(File.join(@root, ".git", MapFilter::HOOK_WARNED))
+        lines = echoed { 2.times { MapFilter.install_hook(@root) } }
+
+        assert_equal 2, lines.size
+        assert_match(/isn't a shell script/, lines[1])
+    end
+
     def test_install_hook_writes_nothing_without_git
         init_repository
         lines = MapFilter.stub(:find_git, nil) { echoed { MapFilter.install_hook(@root) } }

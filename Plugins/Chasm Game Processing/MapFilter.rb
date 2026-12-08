@@ -34,6 +34,8 @@ module MapFilter
     HOOK_LINE = "rxmap_hook=\"$(git rev-parse --git-common-dir)/rxmap-post-commit\"; " \
                 "if [ -f \"$rxmap_hook\" ]; then sh \"$rxmap_hook\"; fi\n".freeze
     SHELL_SHEBANG = %r{\A#!\s*\S*/(?:env\s+)?(?:sh|bash|dash)(?:\s.*)?$}
+    # In the worktree's git folder, the hash of the hook last warned about as not a shell script
+    HOOK_WARNED = "rxmap-hook-warned".freeze
 
     SECTION_HEADER = /\A\s*\[filter\s+"rxmap"\]/
     ANY_HEADER = /\A\s*\[[^\]]*\]/
@@ -119,12 +121,14 @@ module MapFilter
             return
         end
 
-        lines = File.binread(path).lines
+        bytes = File.binread(path)
+        lines = bytes.lines
         return if lines.include?(HOOK_LINE)
 
         # Another language's hook can't run a shell line
         unless lines[0]&.match?(SHELL_SHEBANG)
-            echoln("Couldn't add the map filter's line to #{path}, as it isn't a shell script: #{HOOK_LINE}")
+            marker = File.expand_path(run_git(git, root, "rev-parse", "--git-path", HOOK_WARNED).chomp, root)
+            warn_once(marker, bytes, "Couldn't add the map filter's line to #{path}, as it isn't a shell script: #{HOOK_LINE}")
             return
         end
 
@@ -137,6 +141,20 @@ module MapFilter
         File.chmod(mode, path)
     rescue StandardError => e
         echoln("Couldn't install the map filter's hook: #{e.message}")
+    end
+
+    # Echoes message unless marker holds the hash of the hook it was last given for, so an edited
+    # hook warns again. Failing to record it only means warning again next boot.
+    def warn_once(marker, hook, message)
+        hash = Zlib.crc32(hook).to_s
+        return if File.file?(marker) && File.binread(marker) == hash
+
+        echoln(message)
+        begin
+            write_whole(marker, hash)
+        rescue SystemCallError
+            nil
+        end
     end
 
     # The folder holding the checkout's config. .git is a file in a linked worktree or submodule,
