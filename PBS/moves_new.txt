@@ -3527,13 +3527,13 @@ Animation = CURSE
 Name = Possession
 Type = GHOST
 Category = Adaptive
-Power = 85
+Power = 75
 Accuracy = 100
 TotalPP = 12
 Target = NearOther
-FunctionCode = 50DamageIfTargetAsleep
+FunctionCode = DoubleDamageIfTargetAsleep
 Flags = CanProtect
-Description = The user makes the target hit itself by possessing its body. This move does 50% more damage if the target is asleep.
+Description = The user makes the target hit itself by possessing its body. This move does double damage if the target is asleep.
 Animation = SHADOWSNEAK
 #-------------------------------
 [SEANCE]
@@ -7606,7 +7606,7 @@ Category = Special
 Power = 80
 Accuracy = 100
 TotalPP = 15
-Target = AllNearOthers
+Target = AllNearFoes
 FunctionCode = LowerTargetEvasion4
 Flags = CanProtect,Pulse
 EffectChance = 100

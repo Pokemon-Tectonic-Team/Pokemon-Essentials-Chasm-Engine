@@ -120,7 +120,7 @@ Description = Attacks this Pokémon uses that don't share a type with it are boo
 #-------------------------------
 [AUTOPILOT]
 Name = Auto-Pilot
-Description = At the beginning of every 5th turn, this Pokémon forcibly switches into battle. It chooses which move it will use that turn.
+Description = At the start of every 5th turn, this Pokémon forcibly switches into battle. When it does, raises its highest stat by 2 steps.
 #-------------------------------
 [AUTOSTRUCTURE]
 Name = Auto-Structure
