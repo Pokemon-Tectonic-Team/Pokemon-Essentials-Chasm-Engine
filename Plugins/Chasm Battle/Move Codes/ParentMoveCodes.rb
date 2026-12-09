@@ -538,7 +538,7 @@ end
 class PokeBattle_TwoTurnMove < PokeBattle_Move
     def chargingTurnMove?; return true; end
 
-    def worksWithNoTargets?(user = nil)
+    def worksWithNoTargets?(_user = nil)
         return true if @chargingTurn && !@damagingTurn
         return false
     end
@@ -1739,7 +1739,7 @@ class PokeBattle_Move_FailsIfUserDamagedThisTurn < PokeBattle_Move
     def focusLost?(user)
         return user.effectActive?(@focusTrackingEffect) && user.lastHPLost > 0 && !user.damageState.substitute
     end
-    
+
     def displayFocusLostMessage(user)
         # STUB
     end
