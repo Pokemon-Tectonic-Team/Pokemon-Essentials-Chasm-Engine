@@ -60,7 +60,7 @@ class PokeBattle_Move_TwoTurnAttackOneTurnInSun < PokeBattle_TwoTurnMove
         @battle.pbDisplay(_INTL("{1} took in sunlight!", user.pbThis))
     end
 
-    def skipChargingTurn?(user)
+    def skipChargingTurn?(_user)
         return @battle.sunny?
     end
 end
@@ -80,7 +80,7 @@ class PokeBattle_Move_TwoTurnAttackOneTurnInRainstorm < PokeBattle_TwoTurnMove
         @battle.pbDisplay(_INTL("{1} took in electricity!", user.pbThis))
     end
 
-    def skipChargingTurn?(user)
+    def skipChargingTurn?(_user)
         return @battle.rainy?
     end
 end
@@ -93,7 +93,7 @@ class PokeBattle_Move_TwoTurnAttackOneTurnInSand < PokeBattle_TwoTurnMove
         @battle.pbDisplay(_INTL("{1} stirred the ground beneath it!", user.pbThis))
     end
 
-    def skipChargingTurn?(user)
+    def skipChargingTurn?(_user)
         return @battle.sandy?
     end
 end
@@ -286,7 +286,7 @@ end
 #===============================================================================
 class PokeBattle_Move_TwoTurnAttackInvulnerableScalesFaster < PokeBattle_Move_TwoTurnAttackInvulnerable
     def pbBaseDamage(_baseDmg, user, target)
-        ratio = user.pbSpeed.to_f / target.pbSpeed.to_f
+        ratio = user.pbSpeed.to_f / target.pbSpeed
         basePower = 30 + ((10 * ratio).floor * 5)
         basePower = 200 if basePower > 200
         basePower = 60 if basePower < 60
@@ -544,7 +544,7 @@ end
 # But the user must recharge next turn.
 #===============================================================================
 class PokeBattle_Move_TwoTurnMoveHealTargetHalfOfTotalHP < PokeBattle_Move_TwoTurnAttack
-    def healingRatio(target); return 1.0; end
+    def healingRatio(_target); return 1.0; end
 
     def pbFailsAgainstTarget?(_user, target, show_message)
         unless target.canHeal?(true)
@@ -570,7 +570,7 @@ end
 #===============================================================================
 class PokeBattle_Move_TwoTurnMoveHyperScalesWithLostHP < PokeBattle_TwoTurnMove
     def pbBaseDamage(_baseDmg, user, _target)
-        ratio = user.hp.to_f / user.totalhp.to_f
+        ratio = user.hp.to_f / user.totalhp
         return flailBasePowerFormula(ratio) * 4
     end
 
