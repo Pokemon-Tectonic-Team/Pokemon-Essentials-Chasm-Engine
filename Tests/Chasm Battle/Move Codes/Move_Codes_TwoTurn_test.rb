@@ -82,6 +82,33 @@ class TwoTurnMoveCodesTest < Minitest::Test
         assert_equal ["Test used Faultstress!"], battle.messages
     end
 
+    # Jet Speed (TwoTurnAttackInvulnerableScalesFaster)
+
+    # Jet Speed's power for a user of the given speed against a target of speed 100.
+    def jet_speed_power(user_speed)
+        @jet_speed ||= make_move(PokeBattle_Move_TwoTurnAttackInvulnerableScalesFaster, id: :JETSPEED)
+        @jet_speed.pbBaseDamage(0, TestBattler.new(speed: user_speed), TestBattler.new(speed: 100))
+    end
+
+    def test_jet_speed_gains_25_power_per_half_the_targets_speed
+        assert_equal [80, 130, 180], [100, 200, 300].map(&method(:jet_speed_power))
+    end
+
+    def test_jet_speed_power_stays_between_60_and_200
+        assert_equal [60, 200], [50, 400].map(&method(:jet_speed_power))
+    end
+
+    # Aura Storm (TwoTurnMoveHyperScalesWithLostHP)
+
+    def test_aura_storm_is_four_times_flails_power
+        move = make_move(PokeBattle_Move_TwoTurnMoveHyperScalesWithLostHP, id: :AURASTORM)
+        powers = [100, 50, 1].map { |hp| move.pbBaseDamage(0, TestBattler.new(hp: hp, totalhp: 100), nil) }
+
+        assert_equal [100, 200, 800], powers
+    end
+
+    # pbMoveFailedAI?
+
     def test_ai_expects_failure_only_with_an_attacker_and_no_substitute
         move = focus_move(PokeBattle_Move_FaultStress).first
         attacker = TestBattler.new
