@@ -1992,6 +1992,20 @@ Flags = CanProtect
 Description = The user uses all its might to attack its opponent, forcing the user to use Rest on its next turn.
 Animation = GIGAIMPACT
 #-------------------------------
+[FAULTSTRESS]
+Name = Fault Stress
+Type = GROUND
+Category = Special
+Power = 150
+Accuracy = 100
+TotalPP = 15
+Target = NearOther
+Priority = -3
+FunctionCode = FaultStress
+Flags = CanProtect,Uninvocable
+Description = The user builds up tectonic energy until the ground beneath the target erupts. It will fail if the user is hit before it is used.
+Animation = FISSURE
+#-------------------------------
 [GROUNDING]
 Name = Grounding
 Type = GROUND
