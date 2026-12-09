@@ -474,35 +474,27 @@ class PokeBattle_Move_TwoTurnAttackInvulnerableInSkyRecoilQuarterOfDamageDealt <
 end
 
 #===============================================================================
-# Fails if user was hit by a damaging move this round. (Focus Punch)
+# Fails if user was hit by a damaging move this round.
 #===============================================================================
-class PokeBattle_Move_FailsIfUserDamagedThisTurn < PokeBattle_Move
-    def pbDisplayChargeMessage(user)
-        user.applyEffect(:FocusPunch)
+class PokeBattle_Move_FocusPunch < PokeBattle_Move_FailsIfUserDamagedThisTurn
+    def initialize(battle, move)
+        super
+        @focusTrackingEffect = :FocusPunch
     end
 
-    def pbDisplayUseMessage(user, targets)
-        super unless focusLost?(user)
+    def displayFocusLostMessage(user)
+        @battle.pbDisplay(_INTL("{1} lost its focus and couldn't move!", user.pbThis))
+    end
+end
+
+class PokeBattle_Move_FaultStress < PokeBattle_Move_FailsIfUserDamagedThisTurn
+    def initialize(battle, move)
+        super
+        @focusTrackingEffect = :FaultStress
     end
 
-    def focusLost?(user)
-        return user.effectActive?(:FocusPunch) && user.lastHPLost > 0 && !user.damageState.substitute
-    end
-
-    def pbMoveFailed?(user, _targets, show_message)
-        if focusLost?(user)
-            @battle.pbDisplay(_INTL("{1} lost its focus and couldn't move!", user.pbThis)) if show_message
-            return true
-        end
-        return false
-    end
-
-    def pbMoveFailedAI?(user, _targets)
-        return false if user.substituted?
-        user.eachPotentialAttacker do |_b|
-            return true
-        end
-        return false
+    def displayFocusLostMessage(user)
+        @battle.pbDisplay(_INTL("{1}'s stress broke too early!", user.pbThis))
     end
 end
 

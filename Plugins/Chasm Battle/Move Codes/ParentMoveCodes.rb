@@ -1721,3 +1721,42 @@ class PokeBattle_Move_StatusTargetLowerTargetDef2 < PokeBattle_Move
         return score
     end
 end
+
+#===============================================================================
+# Fails if user was hit by a damaging move this round.
+# Inheritor classes must define @focusTrackingEffect in their initialization methods
+# and define a method called displayFocusLostMessage which takes in the moves user.
+#===============================================================================
+class PokeBattle_Move_FailsIfUserDamagedThisTurn < PokeBattle_Move
+    def pbDisplayChargeMessage(user)
+        user.applyEffect(@focusTrackingEffect)
+    end
+
+    def pbDisplayUseMessage(user, targets)
+        super unless focusLost?(user)
+    end
+
+    def focusLost?(user)
+        return user.effectActive?(@focusTrackingEffect) && user.lastHPLost > 0 && !user.damageState.substitute
+    end
+    
+    def displayFocusLostMessage(user)
+        # STUB
+    end
+
+    def pbMoveFailed?(user, _targets, show_message)
+        if focusLost?(user)
+            displayFocusLostMessage(user) if show_message
+            return true
+        end
+        return false
+    end
+
+    def pbMoveFailedAI?(user, _targets)
+        return false if user.substituted?
+        user.eachPotentialAttacker do |_b|
+            return true
+        end
+        return false
+    end
+end

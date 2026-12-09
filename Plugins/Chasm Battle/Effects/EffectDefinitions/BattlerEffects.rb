@@ -607,6 +607,16 @@ GameData::BattleEffect.register_effect(:Battler, {
 })
 
 GameData::BattleEffect.register_effect(:Battler, {
+    :id => :FaultStress,
+    :real_name => "Focus Punch",
+    :resets_eor	=> true,
+    :apply_proc => proc do |battle, battler, _value|
+        battle.pbAnimation(:WORKUP, battler, nil)
+        battle.pbDisplay(_INTL("{1} is building up stress!", battler.pbThis))
+    end,
+})
+
+GameData::BattleEffect.register_effect(:Battler, {
     :id => :FollowMe,
     :real_name => "Follow Me",
     :type => :Integer,
