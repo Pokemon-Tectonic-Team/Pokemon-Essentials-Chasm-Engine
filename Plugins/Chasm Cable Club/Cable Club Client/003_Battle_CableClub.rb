@@ -297,18 +297,10 @@ class PokeBattle_CableClub < PokeBattle_Battle
         return ret
     end
 
-    # Rearrange the battlers into a consistent order, do the function, then restore the order.
-    def pbCalculatePriority(*args)
-        battlers = @battlers.dup
-        begin
-            order = CableClub.pokemon_order(@client_id)
-            order.each_with_index do |o, i|
-                @battlers[i] = battlers[o]
-            end
-            return super
-        ensure
-            @battlers = battlers
-        end
+    # Both clients go through the battlers in the same order, so their rolls match. Only
+    # the order differs: @battlers itself keeps its indices, which targets are given by.
+    def pbSyncedBattlerIndices
+        return CableClub.pokemon_order(@client_id).first(maxBattlerIndex + 1)
     end
 
     def pbCanShowCommands?(idxBattler)
@@ -333,12 +325,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
         loop do
             switched.clear
             # check in same order
-            battlers = []
-            order = CableClub.pokemon_order(@client_id)
-            order.each_with_index do |o, i|
-                battlers[i] = @battlers[o]
-            end
-            battlers.each do |b|
+            pbSyncedBattlerIndices.map { |i| @battlers[i] }.each do |b|
                 next if !b || !b.fainted?
                 idxBattler = b.index
                 next if !pbCanChooseNonActive?(idxBattler)
