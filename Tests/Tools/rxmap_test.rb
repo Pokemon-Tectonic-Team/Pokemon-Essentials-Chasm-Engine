@@ -737,9 +737,10 @@ class RxMapTest < Minitest::Test
             git(dir, "config", "filter.rxmap.process", filter)
             git(dir, "config", "filter.rxmap.required", "true")
             # As on Windows, under the repository's text=auto: without -text git warns that it will
-            # turn the map text's line endings to CRLF
+            # turn the map text's line endings to CRLF. CRLF here too, or git warns about this file
+            # instead where File.write keeps LF, as on Linux
             git(dir, "config", "core.autocrlf", "true")
-            File.write(File.join(dir, ".gitattributes"), "* text=auto\n*.rxdata filter=rxmap -text\n")
+            File.binwrite(File.join(dir, ".gitattributes"), "* text=auto\r\n*.rxdata filter=rxmap -text\r\n")
             File.binwrite(File.join(dir, "Map001.rxdata"), map)
             _output, error, = git(dir, "add", ".")
             yield dir, File.join(dir, "Map001.rxdata"), error
