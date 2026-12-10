@@ -62,8 +62,13 @@ class CheckMapsTest < Minitest::Test
         end
     end
 
-    def test_nothing_is_checked_before_gitattributes_names_the_filter
-        assert_equal [["checked 0"], true], check({ "Data/Map001.rxdata" => binary_map }, attributes: "* text=auto\n")
+    def test_maps_without_the_filter_fail
+        assert_equal [["checked 0", ".gitattributes: doesn't give *.rxdata the rxmap filter, but Data/ has maps"], false],
+                     check({ "Data/Map001.rxdata" => binary_map }, attributes: "* text=auto\n")
+    end
+
+    def test_no_maps_and_no_filter_pass
+        assert_equal [["checked 0"], true], check({ "Data/Items.rxdata" => binary_map, "Map001.rxdata" => binary_map }, attributes: "* text=auto\n")
     end
 
     def test_an_unmerged_map_fails_and_the_rest_are_still_checked

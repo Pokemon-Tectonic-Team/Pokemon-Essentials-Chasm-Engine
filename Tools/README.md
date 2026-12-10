@@ -9,8 +9,6 @@ Extra tools for developing the game.
 
 # rxmap
 
-## Setup
-
 RPG Maker XP usually stores maps as binary files, which can't have their changes
 properly tracked and merged in git. rxmap automatically converts between this
 format and a more useful text one, so the maps are rxdata files when the game
@@ -22,9 +20,18 @@ switch and variable names (`System.rxdata`), the battle animations
 (`PkmnAnimations.rxdata`) and the animations events show on the map
 (`Animations.rxdata`). Everything below about maps applies to them too.
 
-Running the game in debug on Windows or Linux will automatically install rxmap
-into your copy of the git repo, as well as convert the maps which will have been
-originally cloned as text. From then on, the conversion will happen
+The sole exception is `Scripts.rxdata`. This loads before any other game code,
+so we can't make the game handle any issues with the conversion. As such, it's
+suggested to keep edits to the Scripts library in RPG Maker XP minimal, doing as
+much as possible through plugins instead - which is already the project's normal
+approach.
+
+## Setup
+
+The first time you rin the game in debug on Windows or Linux will automatically
+install rxmap into your copy of the git repo, as well as convert the maps which
+will have been originally cloned as text. This will cause a pause when loading
+the Chasm Game Processing plugin. From then on, the conversion will happen
 automatically when you pull and push map files. Make sure to perform a debug
 launch after your first clone before you try to edit maps in RPG Maker XP.
 

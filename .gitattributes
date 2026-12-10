@@ -3,3 +3,7 @@
 # Run by sh, which reads a carriage return as part of each line
 Tools/rxmap/post-commit text eol=lf
 Tools/rxmap/build.sh text eol=lf
+# RMXP data files are stored as text via Tools/rxmap; see Tools/README.md
+*.rxdata filter=rxmap -text
+# Loaded before any plugin, so the game couldn't convert it back
+Data/Scripts.rxdata -filter -text
