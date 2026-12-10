@@ -258,8 +258,8 @@ class MapFilterTest < Minitest::Test
     SYSTEM_TEXT = File.read(File.expand_path("../Tools/rxmap_system.txt", __dir__), encoding: "UTF-8").gsub("\r\n", "\n").freeze
     # No timings, whose flash color the harness's Color can't load
     ANIMATIONS_TEXT = "rxanims 1\n\nAnimation \"Intro\"\n  graphic \"\" hue 0 position 4 scope 0\n  Frame\n".freeze
-    MAP_ANIMATIONS_TEXT = "rxmapanims 1\n\nAnimation 1 \"\"\n  animation_name \"\" animation_hue 0 position 1\n  Frame\n" \
-                          "    0: -1 8 -16 100 0 0 255 0\n".freeze
+    MAP_ANIMATIONS_TEXT = "rxmapanims 1\n\nAnimation 1 \"\"\n  animation_name \"\" animation_hue 0 position 1\n  Frame\n    " \
+                          "0: -1 8 -16 100 0 0 255 0\n".freeze
 
     def with_real_converter
         write("Tools/rxmap/rxmap.rb", File.binread(File.expand_path("../../Tools/rxmap/rxmap.rb", __dir__)))
