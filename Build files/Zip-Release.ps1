@@ -235,7 +235,7 @@ function Assert-Prerequisites {
         $baseVersion = if ($patch -gt 0) { "$major.$minor.0" } else { "$major.$($minor - 1).0" }
         $script:baseTag = @("v$baseVersion", $baseVersion) | Where-Object { $existingTags -contains $_ } | Select-Object -First 1
         if (-not $script:baseTag) {
-            $problems.Add("Diff-base tag 'v$baseVersion' (or '$baseVersion') for the patch zip not found. Existing tags: $(if ($existingTags) { $existingTags -join ', ' } else { '(none)' }). To build without a patch zip, pass -Only<Step> switches for the other steps.")
+            $problems.Add("Diff-base tag 'v$baseVersion' (or '$baseVersion') for the patch zip not found. Existing tags: $(if ($existingTags) { $existingTags -join ', ' } else { '(none)' }). To build without a patch zip, run Zip-Release-No-Patch.bat, or pass -OnlyVersionBump -OnlyCompile -OnlyInstallZip -OnlyTag.")
         }
     }
 

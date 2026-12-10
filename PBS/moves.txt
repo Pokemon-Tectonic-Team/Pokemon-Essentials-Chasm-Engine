@@ -1236,7 +1236,7 @@ Accuracy = 100
 TotalPP = 15
 Target = NearOther
 Priority = -3
-FunctionCode = FailsIfUserDamagedThisTurn
+FunctionCode = FocusPunch
 Flags = CanProtect,Punch,Uninvocable
 Description = The user focuses its mind before launching a punch. It will fail if the user is hit before it is used.
 #-------------------------------

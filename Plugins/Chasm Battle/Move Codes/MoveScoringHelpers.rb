@@ -205,7 +205,7 @@ def getSleepEffectScore(user, target, _policies = [])
     score = 150
     score -= 100 if target.hasSleepAttack?
     # Dream Absorb/Possession
-    score += STATUS_PUNISHMENT_BONUS if user && (user.hasStatusPunishMove? || user.pbHasMoveFunction?("HealUserByHalfOfDamageDoneDoubleDamageIfTargetAsleep", "50DamageIfTargetAsleep"))
+    score += STATUS_PUNISHMENT_BONUS if user && (user.hasStatusPunishMove? || user.pbHasMoveFunction?("HealUserByHalfOfDamageDoneDoubleDamageIfTargetAsleep", "DoubleDamageIfTargetAsleep"))
     score -= 60 if target.hasActiveAbilityAI?(%i[LOUDSLEEPER SNOOZEFEST])
     if target.hasActiveAbilityAI?(:DREAMWEAVER)
         score -= getMultiStatUpEffectScore([:SPECIAL_ATTACK, 2], target, target)

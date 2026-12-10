@@ -1992,6 +1992,20 @@ Flags = CanProtect
 Description = The user uses all its might to attack its opponent, forcing the user to use Rest on its next turn.
 Animation = GIGAIMPACT
 #-------------------------------
+[FAULTSTRESS]
+Name = Fault Stress
+Type = GROUND
+Category = Special
+Power = 150
+Accuracy = 100
+TotalPP = 15
+Target = NearOther
+Priority = -3
+FunctionCode = FaultStress
+Flags = CanProtect,Uninvocable
+Description = The user builds up tectonic energy until the ground beneath the target erupts. It will fail if the user is hit before it is used.
+Animation = FISSURE
+#-------------------------------
 [GROUNDING]
 Name = Grounding
 Type = GROUND
@@ -3527,13 +3541,13 @@ Animation = CURSE
 Name = Possession
 Type = GHOST
 Category = Adaptive
-Power = 85
+Power = 75
 Accuracy = 100
 TotalPP = 12
 Target = NearOther
-FunctionCode = 50DamageIfTargetAsleep
+FunctionCode = DoubleDamageIfTargetAsleep
 Flags = CanProtect
-Description = The user makes the target hit itself by possessing its body. This move does 50% more damage if the target is asleep.
+Description = The user makes the target hit itself by possessing its body. This move does double damage if the target is asleep.
 Animation = SHADOWSNEAK
 #-------------------------------
 [SEANCE]
@@ -7606,7 +7620,7 @@ Category = Special
 Power = 80
 Accuracy = 100
 TotalPP = 15
-Target = AllNearOthers
+Target = AllNearFoes
 FunctionCode = LowerTargetEvasion4
 Flags = CanProtect,Pulse
 EffectChance = 100

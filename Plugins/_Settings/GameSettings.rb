@@ -152,7 +152,7 @@ module Settings
       return ["",
         _INTL("Items"),
         _INTL("Medicine"),
-        _INTL("Candy"),
+        _INTL("Candies"),
         _INTL("Evolution Items"),
         _INTL("TMs"),
         _INTL("Keys"),

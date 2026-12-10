@@ -141,6 +141,7 @@ module MoveInfoDisplay
         drawFormattedTextEx(overlay, 8, 96 + 12, 496, formattedDescription, base, shadow)
 
         playAdaptiveMovesTutorial if moveData.category == 3 && !$PokemonGlobal.adaptiveMovesTutorialized && !skipTutorial
+        playFlexMovesTutorial if moveData.type == :FLEX && !$PokemonGlobal.flexMovesTutorialized && !skipTutorial
     end
 
     def writeMoveInfoToInfoOverlayBackwardsL(overlay,move,drawName=true)
@@ -277,5 +278,6 @@ module MoveInfoDisplay
       drawFormattedTextEx(overlay, descriptionX, descriptionY, 496, formattedDescription, base, shadow)
 
       playAdaptiveMovesTutorial if moveData.category == 3 && !$PokemonGlobal.adaptiveMovesTutorialized
+      playFlexMovesTutorial if moveData.type == :FLEX && !$PokemonGlobal.flexMovesTutorialized
     end
 end

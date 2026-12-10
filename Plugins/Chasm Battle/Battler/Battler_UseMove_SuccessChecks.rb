@@ -165,16 +165,16 @@ class PokeBattle_Battler
                 return false
             end
         end
-        if hasActiveAbility?(:AURORAPRISM) && move.damagingMove? && (move.types.any? { |type| pbHasType?(type) } || move.type == :FLEX)
-            msg = _INTL("{1} cannot use moves of their own types!", pbThis)
+        if hasActiveAbility?(:AURORAPRISM) && move.damagingMove? && (move.types.any? { |type| pbHasType?(type) } || move.flexMove?)
+            msg = _INTL("{1} cannot use moves of its own types!", pbThis)
             if showMessages
                 commandPhase ? @battle.pbDisplayPaused(msg) : @battle.pbDisplay(msg)
             end
             echoln(msg)
             return false
         end
-        if hasActiveAbility?(:TYPINGTROJAN) && move.id != :STRUGGLE && move.type != :FLEX && !move.types.any? { |type| pbHasType?(type) }
-            msg = _INTL("{1} cannot use moves, that aren't of their own types!", pbThis)
+        if hasActiveAbility?(:TYPINGTROJAN) && move.id != :STRUGGLE && !move.flexMove? && !move.types.any? { |type| pbHasType?(type) }
+            msg = _INTL("{1} cannot use moves, that aren't of its own types!", pbThis)
             if showMessages
                 commandPhase ? @battle.pbDisplayPaused(msg) : @battle.pbDisplay(msg)
             end

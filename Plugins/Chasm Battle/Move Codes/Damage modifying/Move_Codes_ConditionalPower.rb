@@ -161,11 +161,11 @@ class PokeBattle_Move_30DamageIfUserAsleep < PokeBattle_Move
 end
 
 #===============================================================================
-# Deals 50% more damage if the target is asleep. (Possession)
+# Deals double damage if the target is asleep. (Possession)
 #===============================================================================
-class PokeBattle_Move_50DamageIfTargetAsleep < PokeBattle_Move
+class PokeBattle_Move_DoubleDamageIfTargetAsleep < PokeBattle_Move
     def pbBaseDamage(baseDmg, _user, target)
-        baseDmg *= 1.5 if target.asleep?
+        baseDmg *= 2.0 if target.asleep?
         return baseDmg
     end
 end

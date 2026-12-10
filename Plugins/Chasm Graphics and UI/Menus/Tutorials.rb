@@ -118,6 +118,17 @@ def playAdaptiveMovesTutorial
         _INTL("Some moves are both Physical and Special! These are \"Adaptive\" moves."),
         _INTL("They change based on the user's stats!"),
         _INTL("Physical if Attack is higher, and Special if Sp. Atk is higher."),
+        _INTL("If Attack and Sp. Atk are equal, it'll default to Physical."),
+    ]
+    playTutorial(tutorialMessages)
+end
+
+def playFlexMovesTutorial
+    $PokemonGlobal.flexMovesTutorialized = true
+    tutorialMessages = 
+    [
+        _INTL("Flex-type moves change type based on the user's first type."),
+        _INTL("So a Flex move used by a Fire/Ground Pokémon will become a Fire-type move."),
     ]
     playTutorial(tutorialMessages)
 end

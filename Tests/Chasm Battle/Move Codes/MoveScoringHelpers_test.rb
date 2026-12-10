@@ -144,7 +144,7 @@ class MoveScoringHelpersTest < Minitest::Test
 
     def test_a_user_with_a_move_punishing_sleep_raises_the_score_for_sleep
         target = ScoringBattler.new
-        dreamer = ScoringBattler.new(move_functions: ["50DamageIfTargetAsleep"])
+        dreamer = ScoringBattler.new(move_functions: ["DoubleDamageIfTargetAsleep"])
 
         scores = [dreamer, ScoringBattler.new, nil].map { |user| getSleepEffectScore(user, target) }
 
