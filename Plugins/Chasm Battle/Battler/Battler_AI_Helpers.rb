@@ -107,12 +107,14 @@ class PokeBattle_Battler
 
     # Insight Room shows the AI the highest eligible move it doesn't already know of, skipping
     # only the moves it knows rather than the battler's real moveset, which it has no right to.
-    # When the battler has that move anyway, the AI sees it only while the room is up, and never
-    # learns the fifth move the battler actually gets.
+    # When the battler has that move anyway, the AI sees it only while the room is up, and learns
+    # the fifth move the battler actually gets only if it would know that move on sight, as it
+    # would any move a battler gains beyond its Pokémon's own.
     def aiKnowsMove?(move)
         return true unless pbOwnedByPlayer?
         knownMoves = @battle.aiKnownMoves(@pokemon)
         return true if knownMoves.include?(move.id)
+        return true if @battle.aiAutoKnowsMove?(move, @pokemon)
         return false unless @battle.field.effectActive?(:InsightRoom)
         return move.id == getInsightRoomMove(knownMoves)
     end

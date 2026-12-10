@@ -255,8 +255,9 @@ class PokeBattle_Battle
         # end
     end
 
+    # move is a Pokémon's move or a battle move; a battle move is read as it is.
     def aiAutoKnowsMove?(move, pokemon)
-        battleMove = getBattleMoveInstanceFromID(move.id)
+        battleMove = move.is_a?(PokeBattle_Move) ? move : getBattleMoveInstanceFromID(move.id)
         autoKnow = battleMove.aiAutoKnows?(pokemon)
         autoKnowTypes = [:FLEX]
         return true if battleMove.types.intersect?(autoKnowTypes)

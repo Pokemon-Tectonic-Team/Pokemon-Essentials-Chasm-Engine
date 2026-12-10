@@ -10,7 +10,8 @@ class BattlerAIHelpersTest < Minitest::Test
     def setup
         LEARNSET.map(&:last).each { |id| create_move(id: id, total_pp: 1) }
         @auto_known = {}
-        @battle = AITestBattle.new(auto_known_moves: @auto_known)
+        @ai_auto_knows = []
+        @battle = AITestBattle.new(auto_known_moves: @auto_known, ai_auto_knows: @ai_auto_knows)
     end
 
     # A battler whose Pokémon's personalID is its index. auto_known: the moves the AI knows of it
@@ -64,6 +65,14 @@ class BattlerAIHelpersTest < Minitest::Test
         assert b.aiKnowsMove?(b.moves[1])
     end
 
+    def test_ai_knows_a_move_it_knows_on_sight_without_storing_it
+        @ai_auto_knows << :BITE
+        b = battler(%i[TACKLE BITE])
+
+        assert_equal %i[BITE], ai_sees(b)
+        assert_empty known(b)
+    end
+
     def test_with_index_gives_each_known_moves_index
         b = battler(%i[TACKLE BITE CRUNCH], auto_known: %i[TACKLE CRUNCH])
         seen = []
@@ -110,6 +119,14 @@ class BattlerAIHelpersTest < Minitest::Test
 
         assert_equal %i[SLAM], ai_sees(b)
         assert_empty known(b)
+    end
+
+    def test_ai_knows_the_fifth_move_on_sight_beside_a_reveal_it_has_anyway
+        @ai_auto_knows << :CRUNCH
+        b = battler(%i[SLAM])
+        room_up
+
+        assert_equal %i[SLAM CRUNCH], ai_sees(b)
     end
 
     def test_reveal_skips_moves_the_ai_already_knows
