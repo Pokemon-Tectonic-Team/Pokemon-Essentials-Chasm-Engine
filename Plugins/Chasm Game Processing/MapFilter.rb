@@ -90,8 +90,24 @@ module MapFilter
 
         launcher = File.join(git_dir, files.keys.first)
         make_executable(launcher)
-        write_config(File.join(git_dir, "config"), section(launcher))
+        config = File.join(git_dir, "config")
+        write_config(config, section(launcher))
+        set_renormalize(root) if filter_installed?(config)
         install_hook(root)
+    end
+
+    # Has git run both sides of a merge through the filter, so merging a branch from before it, whose
+    # data files are binary, merges them as text. Only where no config sets it, keeping a user's own
+    # choice and writing nothing on a normal launch. Through git, as a merge needs it anyway; and so
+    # never touching the user's own [merge] section.
+    def set_renormalize(root)
+        git = find_git
+        return if git.nil?
+        return unless run_git(git, root, "config", "--get", "--default", "", "merge.renormalize").chomp.empty?
+
+        run_git(git, root, "config", "merge.renormalize", "true")
+    rescue StandardError => e
+        echoln("Couldn't set git to merge data files as text: #{e.message}")
     end
 
     # Git can't run a launcher that isn't executable, though Windows has no such bit

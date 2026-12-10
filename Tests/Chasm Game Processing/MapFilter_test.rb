@@ -119,7 +119,53 @@ class MapFilterTest < Minitest::Test
         assert_equal expected, read(".git/config")
     end
 
+    # A repository git itself recognises, unlike setup's lone config
+    def init_git
+        FileUtils.remove_entry(File.join(@root, ".git"))
+        git("init", "--quiet")
+    end
+
+    # Its value in the repository's config, or nil where unset
+    def renormalize
+        output, status = Open3.capture2("git", "-C", @root, "config", "--get", "merge.renormalize")
+        return status.success? ? output.chomp : nil
+    end
+
+    def test_install_has_git_merge_data_files_as_text
+        init_git
+        MapFilter.install(@root, :windows)
+
+        assert_equal "true", renormalize
+    end
+
+    def test_install_keeps_a_users_own_renormalize
+        init_git
+        git("config", "merge.renormalize", "false")
+        MapFilter.install(@root, :windows)
+
+        assert_equal "false", renormalize
+    end
+
+    def test_install_sets_renormalize_only_with_the_filter_config_written
+        init_git
+        write(".git/config.lock", "git's")
+        MapFilter.install(@root, :windows)
+        File.delete(File.join(@root, ".git", "config.lock"))
+
+        assert_nil renormalize
+    end
+
+    def test_install_sets_the_filter_without_git_but_not_renormalize
+        init_git
+        lines = MapFilter.stub(:find_git, nil) { echoed { MapFilter.install(@root, :windows) } }
+
+        assert_equal launcher_command, git_config("filter.rxmap.process")
+        assert_nil renormalize
+        assert_equal ["Couldn't install the map filter's hook, as git wasn't found"], lines
+    end
+
     def test_install_leaves_an_installed_filter_untouched
+        init_git
         MapFilter.install(@root, :windows)
         config = File.join(@root, ".git", "config")
         File.utime(Time.at(0), Time.at(0), config)

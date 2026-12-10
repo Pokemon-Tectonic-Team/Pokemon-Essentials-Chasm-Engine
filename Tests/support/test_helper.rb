@@ -11,6 +11,10 @@ ENV.replace(Bundler.original_env)
 # developer's global core.hooksPath would otherwise send hook tests into their real hooks folder.
 ENV["GIT_CONFIG_GLOBAL"] = File::NULL
 ENV["GIT_CONFIG_NOSYSTEM"] = "1"
+# A test folder git doesn't take for a repository, such as one with only a .git/config, must not send it
+# looking above the temporary folder, where a repository's config or hooks would be the real ones.
+require "tmpdir"
+ENV["GIT_CEILING_DIRECTORIES"] = Dir.tmpdir
 
 # Started before anything it measures is loaded.
 if %w[1 all].include?(ENV["COVERAGE"])
