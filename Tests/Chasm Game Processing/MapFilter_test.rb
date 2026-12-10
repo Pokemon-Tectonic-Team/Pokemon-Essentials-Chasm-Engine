@@ -82,6 +82,12 @@ class MapFilterTest < Minitest::Test
         refute_path_exists File.join(@root, ".git", "rxmap")
     end
 
+    def test_install_reports_a_launcher_it_cannot_make_executable
+        lines = File.stub(:chmod, ->(*) { raise Errno::EPERM }) { echoed { MapFilter.install(@root, :linux) } }
+
+        assert_includes lines, "Couldn't make the map filter's rxmap executable: Operation not permitted"
+    end
+
     def test_launcher_platform_reads_system_platform
         platforms = ["Windows", "Linux", "macOS", "Android"].map { |name| MapFilter.launcher_platform(name, false) }
 
@@ -407,6 +413,22 @@ class MapFilterTest < Minitest::Test
         assert_equal 3, git("ls-files", "--stage", "--", "Data/Map001.rxdata").lines.size
     end
 
+    def test_stage_unchanged_reports_a_missing_git
+        with_repository(MAP_TEXT)
+        lines = MapFilter.stub(:find_git, nil) { echoed { assert_empty MapFilter.stage_unchanged(@root, ["Map001.rxdata"]) } }
+
+        assert_equal ["Couldn't stage the converted maps, as git wasn't found"], lines
+    end
+
+    def test_stage_unchanged_leaves_a_map_it_cannot_read
+        with_repository(MAP_TEXT)
+        write("Data/Map001.rxdata", "not a map")
+        lines = echoed { assert_empty MapFilter.stage_unchanged(@root, ["Map001.rxdata"]) }
+
+        assert_equal 1, lines.size
+        assert_match(/\ACouldn't compare Map001.rxdata with git's copy: /, lines[0])
+    end
+
     def test_stage_unchanged_needs_the_filter_installed
         with_repository(MAP_TEXT)
         git("config", "--remove-section", "filter.rxmap")
@@ -507,6 +529,15 @@ class MapFilterTest < Minitest::Test
         assert_equal [[], { "Map001.rxdata" => "both sides changed the same part" }], MapFilter.merge_conflicts(@root)
         assert_equal 3, git("ls-files", "--stage", "--", "Data/Map001.rxdata").lines.size
         assert_empty Dir.children(File.join(@root, ".git")).grep(/rxmap-merge/)
+    end
+
+    def test_merge_conflicts_leaves_a_merge_the_converter_cannot_read
+        with_conflict(MAP_TEXT, TILESET_2, MAP_TEXT.sub("encounter_step 30\n", "encounter_step x\n"))
+        merged, unmerged = MapFilter.merge_conflicts(@root)
+
+        assert_equal [[], ["Map001.rxdata"]], [merged, unmerged.keys]
+        assert_equal 3, git("ls-files", "--stage", "--", "Data/Map001.rxdata").lines.size
+        assert_equal RxMap.to_map(TILESET_2), read("Data/Map001.rxdata")
     end
 
     def test_merge_conflicts_leaves_a_resolution_in_progress
@@ -786,5 +817,48 @@ class MapFilterTest < Minitest::Test
         MapFilter.stub(:print, ->(_text) { flunk("showed a message box") }) do
             MapFilter.report({})
         end
+    end
+
+    # A repository whose index holds MAP_TEXT, with the map left in the working tree as text
+    def with_text_map_left
+        init_repository
+        id = git("hash-object", "-w", "--stdin", input: MAP_TEXT).strip
+        git("update-index", "--add", "--cacheinfo", "100644,#{id},Data/Map001.rxdata")
+        write("Data/Map001.rxdata", MAP_TEXT)
+    end
+
+    # Runs the block with each of names stubbed on MapFilter to raise
+    def with_failing(names, &block)
+        return yield if names.empty?
+
+        MapFilter.stub(names[0], ->(*) { raise "#{names[0]} broke" }) { with_failing(names[1..], &block) }
+    end
+
+    def test_boot_converts_a_text_map_and_stages_it
+        with_text_map_left
+        MapFilter.boot(@root, nil)
+
+        assert read("Data/Map001.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
+        assert_equal "A  Data/Map001.rxdata\n", git("status", "--porcelain", "--", "Data")
+    end
+
+    def test_boot_runs_every_step_after_one_fails
+        with_text_map_left
+        steps = [:install, :stage_unchanged, :merge_conflicts, :renormalize_binary]
+        lines = with_failing(steps) { echoed { MapFilter.boot(@root, :windows) } }
+
+        assert read("Data/Map001.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
+        assert_equal ["Couldn't install the map filter: install broke",
+                      "Couldn't stage the converted maps: stage_unchanged broke",
+                      "Couldn't merge the conflicted data files: merge_conflicts broke",
+                      "Couldn't store the data files git still has as binary as text: renormalize_binary broke",], lines
+    end
+
+    def test_boot_merges_after_converting_fails
+        with_conflict(MAP_TEXT, TILESET_2, MAP_TEXT)
+        lines = with_failing([:convert_text_maps]) { echoed { MapFilter.boot(@root, nil) } }
+
+        assert_equal ["Couldn't convert the maps left as text: convert_text_maps broke"], lines
+        assert_equal TILESET_2, index_text
     end
 end

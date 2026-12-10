@@ -543,45 +543,50 @@ module MapFilter
     rescue SystemCallError
         nil
     end
+
+    # A debug boot's steps, each reporting its own failure so the rest and the game still run.
+    # Installs only for a platform with a launcher.
+    def boot(root, platform)
+        if platform
+            begin
+                install(root, platform)
+            rescue StandardError => e
+                echoln("Couldn't install the map filter: #{e.message}")
+            end
+        end
+
+        # Any platform, as the converter runs in the game's own Ruby
+        converted = []
+        begin
+            converted, unconverted = convert_text_maps(root)
+            report(unconverted)
+        rescue StandardError => e
+            echoln("Couldn't convert the maps left as text: #{e.message}")
+        end
+
+        begin
+            stage_unchanged(root, converted)
+        rescue StandardError => e
+            echoln("Couldn't stage the converted maps: #{e.message}")
+        end
+
+        begin
+            _merged, unmerged = merge_conflicts(root)
+            report(unmerged, UNMERGED)
+        rescue StandardError => e
+            echoln("Couldn't merge the conflicted data files: #{e.message}")
+        end
+
+        begin
+            renormalize_binary(root)
+        rescue StandardError => e
+            echoln("Couldn't store the data files git still has as binary as text: #{e.message}")
+        end
+    end
 end
 
 if $DEBUG
     # is_wine? is mkxp-z's, missing from some builds
     wine = System.respond_to?(:is_wine?) && System.is_wine?
-    platform = MapFilter.launcher_platform(System.platform, wine)
-    if platform
-        begin
-            MapFilter.install(Dir.pwd, platform)
-        rescue StandardError => e
-            echoln("Couldn't install the map filter: #{e.message}")
-        end
-    end
-
-    # Any platform, as the converter runs in the game's own Ruby
-    converted = []
-    begin
-        converted, unconverted = MapFilter.convert_text_maps(Dir.pwd)
-        MapFilter.report(unconverted)
-    rescue StandardError => e
-        echoln("Couldn't convert the maps left as text: #{e.message}")
-    end
-
-    begin
-        MapFilter.stage_unchanged(Dir.pwd, converted)
-    rescue StandardError => e
-        echoln("Couldn't stage the converted maps: #{e.message}")
-    end
-
-    begin
-        _merged, unmerged = MapFilter.merge_conflicts(Dir.pwd)
-        MapFilter.report(unmerged, MapFilter::UNMERGED)
-    rescue StandardError => e
-        echoln("Couldn't merge the conflicted data files: #{e.message}")
-    end
-
-    begin
-        MapFilter.renormalize_binary(Dir.pwd)
-    rescue StandardError => e
-        echoln("Couldn't store the data files git still has as binary as text: #{e.message}")
-    end
+    MapFilter.boot(Dir.pwd, MapFilter.launcher_platform(System.platform, wine))
 end
