@@ -95,3 +95,35 @@ resolved, the slots must still run 1, 2, 3 and so on: renumber one common event
 to the next free slot, and update the Call Common Event commands that use it.
 Tileset slots work the same way, but a tileset is used by each map's
 `tileset_id` instead.
+
+## Moving a game built on the engine to rxmap
+
+A fork of the engine that predates the introduction of rxmap will have to take a
+one-time migration process to resolve conflicts when syncing. I've endeavoured
+to make this as simple as I can on your end.
+
+You'll have to avoid the Sync button on GitHub, which won't work, and instead
+perform the merge in GitHub Desktop.
+
+1. Before merging, make sure your local copy of the repo is clean and up to
+   date - commit or stash any work in progress, and pull.
+2. Choose Branch, then Merge into current branch, pick `upstream/main` and
+   merge. GitHub Desktop reports conflicts in the data files. Close that dialog
+   without aborting the merge.
+3. Launch the game in debug mode. This automatically handles much of the
+   transition, converting the conflicting files to text and resolving any
+   changes from Engine. Wait for the game to reach its title screen, then close
+   it.
+4. Back in GitHub Desktop, the conflicts should be gone. Commit the merge, then
+   push.
+
+From then on, Sync works again, and everything should work like it does on
+Engine: New contributors set up with a single debug launch and map changes are
+tracked as text.
+
+### Troubleshooting
+
+If the launch shows a message box naming a file it couldn't merge, both sides
+changed the same part of it. Abort the merge in GitHub Desktop and start it
+again - rxmap is already installed from the first try, so now everything will be
+text and you can follow the usual process from "Resolving a conflict" above.
