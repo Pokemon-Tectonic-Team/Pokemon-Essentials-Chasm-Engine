@@ -347,11 +347,19 @@ class PokeBattle_CableClub < PokeBattle_Battle
 end
 
 class PokeBattle_CableClub_AI < PokeBattle_AI
-    # Empty because the opponent's choices arrive through
+    # Chooses only for the player's own battlers, which reach this under AutoPilot or
+    # @controlPlayer. The opponent's choices arrive through
     # NetworkPeerBackend#command_choice, at the last of their battlers; it has none for
-    # their others, which reach this first. The player's own battlers reach it too
-    # under AutoPilot or @controlPlayer, and are left with the choice :None.
-    def pbDefaultChooseEnemyCommand(index); end
+    # their others, which reach this first.
+    def pbDefaultChooseEnemyCommand(index)
+        return unless @battle.pbOwnedByPlayer?(index)
+        # Online, a battler with no move this extra phase still reaches the AI; like the
+        # player's, it keeps the choice :None.
+        return if @battle.commandPhasesThisRound > @battle.battlers[index].extraMovesPerTurn
+        # The player's battlers choose before the foes' loop, which clears these offline
+        resetPrecalculations
+        super
+    end
 
     def pbDefaultChooseNewEnemy(_index, _party)
         raise "Expected this to be unused."

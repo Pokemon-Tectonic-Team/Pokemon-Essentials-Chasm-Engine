@@ -11,7 +11,7 @@ class BattleCableClubTest < Minitest::Test
         end
         Battler = Struct.new(:getMoves)
 
-        attr_accessor :choices, :megaEvolution, :battlers
+        attr_accessor :choices, :megaEvolution, :battlers, :commandPhasesThisRound
         attr_reader :loops, :sent
         attr_writer :incoming
 
@@ -106,6 +106,36 @@ class BattleCableClubTest < Minitest::Test
 
     def test_the_peers_index_flips_the_side_but_keeps_no_battler
         assert_equal([-1, 1, 0, 3, 2, 5, 4], (-1..5).map { |index| CableClub.peer_index(index) })
+    end
+end
+
+# The AI online, which chooses for the player's battlers under AutoPilot and leaves the
+# opponent's to their client.
+class CableClubAITest < Minitest::Test
+    AIBattler = Struct.new(:extraMovesPerTurn)
+
+    # The indices the AI chose for, in a double battle in its second command phase. Battler 0
+    # has an extra move and battler 2 doesn't.
+    def chosen_for(indices)
+        battle = BattleCableClubTest::OfflineCableClubBattle.new([2, 2])
+        battle.battlers = [AIBattler.new(1), AIBattler.new(1), AIBattler.new(0), AIBattler.new(1)]
+        battle.commandPhasesThisRound = 1
+        ai = PokeBattle_CableClub_AI.new(battle)
+        chosen = []
+        battle.stub(:pbOwnedByPlayer?, :even?.to_proc) do
+            ai.stub(:chooseEnemyCommand, ->(index) { chosen.push(index) }) do
+                ai.stub(:pbEnemyCommandChosen, nil) { indices.each { |index| ai.pbDefaultChooseEnemyCommand(index) } }
+            end
+        end
+        return chosen
+    end
+
+    def test_it_chooses_for_the_players_battlers_with_a_move_this_phase
+        assert_equal [0], chosen_for([0, 2])
+    end
+
+    def test_it_leaves_the_opponents_battlers_to_their_client
+        assert_empty chosen_for([1, 3])
     end
 end
 
