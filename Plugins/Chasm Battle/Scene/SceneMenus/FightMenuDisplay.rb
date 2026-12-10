@@ -184,8 +184,9 @@ class FightMenuDisplay < BattleMenuBase
         @extraInfoToggled = !@extraInfoToggled
         @sprites["moveInfoDisplay"].visible = @extraInfoToggled && @visible if @sprites["moveInfoDisplay"]
         @sprites["extraInfoOverlay"].visible = @extraInfoToggled && @visible if @sprites["moveInfoDisplay"]
-        return unless extraInfoToggled && @battler && !$PokemonGlobal.adaptiveMovesTutorialized
-        playAdaptiveMovesTutorial if @battler.getMoves[@index]&.adaptiveMove?
+        return unless extraInfoToggled && @battler
+        playAdaptiveMovesTutorial if @battler.getMoves[@index]&.adaptiveMove? && !$PokemonGlobal.adaptiveMovesTutorialized
+        playFlexMovesTutorial if @battler.getMoves[@index]&.flexMove? && !$PokemonGlobal.flexMovesTutorialized
     end
 
     def refreshButtonNames

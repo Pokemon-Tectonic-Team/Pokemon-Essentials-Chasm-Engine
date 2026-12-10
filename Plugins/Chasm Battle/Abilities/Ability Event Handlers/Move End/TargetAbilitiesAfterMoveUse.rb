@@ -23,6 +23,7 @@ BattleHandlers::TargetAbilityAfterMoveUse.add(:MONKEYMISCHIEF,
       next unless move.damagingMove?
       next unless user.activatesTargetAbilities?
       next if user.dummy
+      next if target.damageState.calcDamage == 0
       move.knockOffItems(target, user, ability: ability, firstItemOnly: true)
   }
 )

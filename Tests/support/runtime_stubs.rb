@@ -334,8 +334,9 @@ module System
         return "Linux"
     end
 
-    # The game's pbGetLanguage reads it, so every new trainer's language is English.
+    # A non-US locale, so the MoveDex shows metric units. The game's pbGetLanguage reads only the
+    # language part, so every new trainer's language is still English.
     def self.user_language
-        return "en_US"
+        return "en_GB"
     end
 end

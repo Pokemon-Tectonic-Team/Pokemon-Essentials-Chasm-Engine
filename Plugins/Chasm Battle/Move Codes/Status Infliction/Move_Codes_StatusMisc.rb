@@ -26,9 +26,9 @@ class PokeBattle_Move_PoisonWaterlogOrLeechTarget < PokeBattle_Move
     def pbAdditionalEffect(user, target)
         return if target.damageState.substitute
         case @battle.pbRandom(3)
-        when 0 then target.applyPoison(user)	if target.canPoison?(user, true, self)
+        when 0 then target.applyPoison(user)    if target.canPoison?(user, true, self)
         when 1 then target.applyWaterlog(user)  if target.canWaterlog?(user, true, self)
-        when 2 then target.applyLeeched(user)	if target.canLeech?(user, true, self)
+        when 2 then target.applyLeeched(user)   if target.canLeech?(user, true, self)
         end
     end
 
@@ -96,8 +96,7 @@ end
 
 #===============================================================================
 # Burns or frostbites the target, whichever hits the target's better base stat.
-# Requires a charge up turn.
-# (Diametric Breath)
+# Requires a charge up turn. (Frostfire Blast)
 #===============================================================================
 class PokeBattle_Move_TwoTurnAttackBurnOrFrostbiteTargetBasedOnHigherStat < PokeBattle_TwoTurnMove
     def pbFailsAgainstTarget?(user, target, show_message)
@@ -115,23 +114,28 @@ class PokeBattle_Move_TwoTurnAttackBurnOrFrostbiteTargetBasedOnHigherStat < Poke
         @battle.pbDisplay(_INTL("{1} breathed in ice and fire!", user.pbThis))
     end
 
-    def pbFailsAgainstTarget?(user, target, show_message)
-        return false if damagingMove?
-        if !target.canBurn?(user, show_message, self) && !target.canFrostbite?(user, show_message, self)
-            if show_message
-                @battle.pbDisplay(_INTL("But it failed, since {1} can neither be burned or frostbitten!", target.pbThis(true)))
-            end
-            return true
-        end
-        return false
-    end
-
     def pbAttackingTurnEffect(user, target)
         burnOrFrostbite(user, target, self)
     end
 
     def getTargetAffectingEffectScore(user, target)
         return getBurnOrFrostbiteEffectScore(user, target)
+    end
+end
+
+#===============================================================================
+# If in eclipse, burns or frostbites the target, whichever hits the target's better base stat.
+# (Calamitous Slash)
+#===============================================================================
+class PokeBattle_Move_BurnOrFrostbiteTargetBasedOnHigherStatIfInEclipse < PokeBattle_Move_BurnOrFrostbiteTargetBasedOnHigherStat
+    def pbAdditionalEffect(user, target)
+        return unless @battle.eclipsed?
+        super
+    end
+
+    def getTargetAffectingEffectScore(user, target)
+        return 0 unless @battle.eclipsed?
+        super
     end
 end
 

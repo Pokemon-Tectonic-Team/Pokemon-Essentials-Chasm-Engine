@@ -366,6 +366,7 @@ class BattleEffectTest < Minitest::Test
     end
 
     def test_each_location_iterator_yields_only_its_locations_effects
+        GameData::BattleEffect::DATA.clear
         battler = register(:Battler, :BFX)
         position = register(:Position, :PFX)
         side = register(:Side, :SFX)
@@ -384,6 +385,7 @@ class BattleEffectTest < Minitest::Test
     end
 
     def test_each_effect_yields_all
+        GameData::BattleEffect::DATA.clear
         records = [register(:Battler, :BFX), register(:Position, :PFX), register(:Side, :SFX), register(:Field, :FFX)]
         yielded = []
         GameData::BattleEffect.each_effect { |data| yielded << data }

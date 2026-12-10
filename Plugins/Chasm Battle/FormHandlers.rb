@@ -140,12 +140,6 @@ end
 # Regular form differences
 #===============================================================================
 
-MultipleForms.register(:UNOWN,{
-  "getFormOnCreation" => proc { |pkmn|
-    next rand(28) # rubocop:disable Chasm/RawRandom -- on creation, not a battle roll
-  }
-})
-
 MultipleForms.register(:SPINDA,{
   "alterBitmap" => proc { |pkmn,bitmap|
     pbSpindaSpots(pkmn,bitmap)

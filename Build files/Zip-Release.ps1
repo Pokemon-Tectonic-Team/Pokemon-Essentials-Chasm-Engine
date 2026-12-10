@@ -22,8 +22,8 @@
     Release version in X.Y.Z form, e.g. 3.2.4.
 
 .PARAMETER GameTitle
-    Display name used in zip filenames. Downstream games should change the
-    default below to their own name.
+    Display name used in zip filenames. Defaults to GameTitle in
+    release.config.psd1, or release.defaults.psd1 without one.
 
 .EXAMPLE
     ./Zip-Release.ps1 -Version 3.2.4
@@ -37,7 +37,7 @@ param(
     [ValidatePattern('^\d+\.\d+\.\d+$')]
     [string]$Version,
 
-    [string]$GameTitle = "Pokemon Tectonic",
+    [string]$GameTitle,
 
     [switch]$Dev,
 
@@ -57,6 +57,10 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $BuildFilesDir = $PSScriptRoot
 $RepoRoot = Split-Path -Parent $BuildFilesDir
 $OutputDir = Join-Path $BuildFilesDir "Releases"
+
+. (Join-Path $BuildFilesDir "ReleaseConfig.ps1")
+$config = Get-ReleaseConfig $BuildFilesDir
+if (-not $GameTitle) { $GameTitle = $config.GameTitle }
 
 $versionParts = $Version.Split('.')
 $major = [int]$versionParts[0]
@@ -126,7 +130,7 @@ function Assert-Prerequisites {
         $baseVersion = if ($patch -gt 0) { "$major.$minor.0" } else { "$major.$($minor - 1).0" }
         $script:baseTag = @("v$baseVersion", $baseVersion) | Where-Object { $existingTags -contains $_ } | Select-Object -First 1
         if (-not $script:baseTag) {
-            $problems.Add("Diff-base tag 'v$baseVersion' (or '$baseVersion') for the patch zip not found. Existing tags: $(if ($existingTags) { $existingTags -join ', ' } else { '(none)' }). To build without a patch zip, pass -Only<Step> switches for the other steps.")
+            $problems.Add("Diff-base tag 'v$baseVersion' (or '$baseVersion') for the patch zip not found. Existing tags: $(if ($existingTags) { $existingTags -join ', ' } else { '(none)' }). To build without a patch zip, run Zip-Release-No-Patch.bat, or pass -OnlyVersionBump -OnlyCompile -OnlyInstallZip -OnlyTag.")
         }
     }
 
