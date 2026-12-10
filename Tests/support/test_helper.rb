@@ -21,6 +21,7 @@ if %w[1 all].include?(ENV["COVERAGE"])
 end
 
 require "minitest/autorun"
+require "minitest/mock"
 require_relative "harness_error"
 require_relative "runtime_stubs"
 require_relative "core_scripts"
@@ -38,6 +39,7 @@ require_relative "test_battler"
 require_relative "test_battle"
 require_relative "test_pokemon"
 require_relative "ai_test_battle"
+require_relative "weather_test_battle"
 
 TestReset.baseline = StateSnapshot.take
 Minitest::Test.include(TestReset)

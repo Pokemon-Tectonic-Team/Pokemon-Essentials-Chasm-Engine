@@ -255,10 +255,8 @@ class PokeBattle_Scene
     def pbCreateTrainerFrontSprite(idxTrainer,trainerType,numTrainers=1)
       
       monumTrainers = GameData::Trainer.getMonumentTrainers
-      tNames = monumTrainers.map { |t| t.name}
-      tClasses = monumTrainers.map { |t| t.trainer_type }
-            
-      if tNames.find_index(@battle.opponent[0].name) == tClasses.find_index(@battle.opponent[0].trainer_type) && !tNames.find_index(@battle.opponent[0].name).nil?
+      if monumTrainers.any? { |t|
+        t.name == @battle.opponent[0].name && t.trainer_type == @battle.opponent[0].trainer_type}
         trainerFile = GameData::TrainerType.front_sprite_filename_hologram(trainerType)
       else
         trainerFile = GameData::TrainerType.front_sprite_filename(trainerType)

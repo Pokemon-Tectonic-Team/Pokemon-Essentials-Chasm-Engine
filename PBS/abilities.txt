@@ -138,7 +138,7 @@ Description = Powers up each Pokémon's Fairy-type moves by 33%.
 #-------------------------------
 [FILTER]
 Name = Filter
-Description = Reduces damage from super-effective attacks by 25%.
+Description = This Pokémon receives 25% less move damage from super-effective and hyper-effective attacks.
 #-------------------------------
 [FLAMEBODY]
 Name = Flame Body
@@ -362,7 +362,7 @@ Flags = RainstormSynergy
 #-------------------------------
 [PRISMARMOR]
 Name = Prism Armor
-Description = This Pokémon receives 25% less move damage from super-effective attacks.
+Description = This Pokémon receives 25% less move damage from super-effective and hyper-effective attacks.
 #-------------------------------
 [PROTEAN]
 Name = Protean
@@ -603,5 +603,5 @@ Flags = ForceSignature
 #-------------------------------
 [WONDERGUARD]
 Name = Wonder Guard
-Description = Only super-effective moves will hit.
+Description = Only super-effective and hyper-effective moves will hit.
 Flags = Immutable

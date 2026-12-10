@@ -93,7 +93,7 @@ move, false, true)
 
     def moveFailsSemiInvulnerability?(move, user, target, aiCheck = false)
         return false if user.shouldAbilityApply?(:NOGUARD, aiCheck) || target.shouldAbilityApply?(:NOGUARD, aiCheck)
-        return false if @battle.foretoldMove
+        return false if move.is_a?(PokeBattle_ForetoldMove) && !@battle.foretoldMove
         return false if move.hitsInvulnerable?
 
         # Skip the expensive speed/priority check when the target is not semi-invulnerable at all.

@@ -17,7 +17,7 @@ end
 # Pseudomove parent for self-hit damage.
 #===============================================================================
 class PokeBattle_SelfHit < PokeBattle_Move
-    def initialize(battle, move, basePower = 50)
+    def initialize(battle, move, basePower = 50) # rubocop:disable Lint/MissingSuper -- built without move data, which the parent reads
         @battle     = battle
         @realMove   = move
         @id         = 0
@@ -72,7 +72,7 @@ end
 # For cases where the real move named Struggle is not defined.
 #===============================================================================
 class PokeBattle_Struggle < PokeBattle_Move
-    def initialize(battle, move)
+    def initialize(battle, move) # rubocop:disable Lint/MissingSuper -- built without move data, which the parent reads
         @battle     = battle
         @realMove   = nil # Not associated with a move
         @id         = move ? move.id : :STRUGGLE
@@ -538,8 +538,7 @@ end
 class PokeBattle_TwoTurnMove < PokeBattle_Move
     def chargingTurnMove?; return true; end
 
-    def worksWithNoTargets?(user = nil)
-        return false if user.nil?
+    def worksWithNoTargets?(_user = nil)
         return true if @chargingTurn && !@damagingTurn
         return false
     end
@@ -1265,6 +1264,8 @@ end
 
 # Each subclass must have an initialization method that defines the @statUp array
 class PokeBattle_TeamStatBuffMove < PokeBattle_Move
+    def buffsAllies?; return true; end
+
     def pbMoveFailed?(user, _targets, show_message)
         return false if damagingMove?
         failed = true
@@ -1718,5 +1719,44 @@ class PokeBattle_Move_StatusTargetLowerTargetDef2 < PokeBattle_Move
         score += ((@subEffectChance / 100.0) * getStatusSettingEffectScore(@statusToApply, user, target)).floor
         score += ((@subEffectChance / 100.0) * getMultiStatDownEffectScore([:DEFENSE, 2], user, target)).floor
         return score
+    end
+end
+
+#===============================================================================
+# Fails if user was hit by a damaging move this round.
+# Inheritor classes must define @focusTrackingEffect in their initialization methods
+# and define a method called displayFocusLostMessage which takes in the moves user.
+#===============================================================================
+class PokeBattle_Move_FailsIfUserDamagedThisTurn < PokeBattle_Move
+    def pbDisplayChargeMessage(user)
+        user.applyEffect(@focusTrackingEffect)
+    end
+
+    def pbDisplayUseMessage(user, targets)
+        super unless focusLost?(user)
+    end
+
+    def focusLost?(user)
+        return user.effectActive?(@focusTrackingEffect) && user.lastHPLost > 0 && !user.damageState.substitute
+    end
+
+    def displayFocusLostMessage(user)
+        # STUB
+    end
+
+    def pbMoveFailed?(user, _targets, show_message)
+        if focusLost?(user)
+            displayFocusLostMessage(user) if show_message
+            return true
+        end
+        return false
+    end
+
+    def pbMoveFailedAI?(user, _targets)
+        return false if user.substituted?
+        user.eachPotentialAttacker do |_b|
+            return true
+        end
+        return false
     end
 end

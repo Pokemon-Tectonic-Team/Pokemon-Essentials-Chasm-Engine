@@ -79,7 +79,7 @@ Target = NearOther
 FunctionCode = Numb
 Flags = CanProtect
 EffectChance = 30
-Description = The user drops onto the target with its full body weight. It has a 30% chance to numb.
+Description = The user drops onto the target with its full body weight. This has a 30% chance to numb.
 #-------------------------------
 [BOOMBURST]
 Name = Boomburst
@@ -114,7 +114,7 @@ TotalPP = 20
 Target = NearOther
 FunctionCode = StealsItem
 Flags = CanProtect
-Description = The user approaches the target, then steals their item. Items stolen from wild Pokémon are stored.
+Description = The user approaches the target, then steals its item. Items stolen from wild Pokémon are stored.
 #-------------------------------
 [DIZZYPUNCH]
 Name = Dizzy Punch
@@ -329,7 +329,7 @@ TotalPP = 30
 Target = AllNearFoes
 FunctionCode = LowerTargetAtk2
 Flags = CanProtect,CanMagicCoat,Sound
-Description = The user growls, scaring nearby foes. Their Attack is lowered by two steps.
+Description = The user growls, scaring nearby foes. This lowers each target's Attack by two steps.
 #-------------------------------
 [HARDEN]
 Name = Harden
@@ -353,7 +353,7 @@ Target = NearOther
 FunctionCode = Numb
 Flags = CanProtect
 EffectChance = 50
-Description = The user sticks out its head and attacks by slamming into the foe. It has a 50% chance to numb.
+Description = The user sticks out its head and attacks by slamming into the foe. This has a 50% chance to numb.
 #-------------------------------
 [HEALBELL]
 Name = Heal Bell
@@ -413,7 +413,7 @@ Target = NearOther
 FunctionCode = Flinch
 Flags = CanProtect,Biting
 EffectChance = 50
-Description = The user bites hard on the target with its sharp fangs. It has a 50% chance to flinch the target.
+Description = The user bites hard on the target with its sharp fangs. This has a 50% chance to flinch the target.
 #-------------------------------
 [HYPERVOICE]
 Name = Hyper Voice
@@ -460,7 +460,7 @@ TotalPP = 25
 Target = AllNearFoes
 FunctionCode = LowerTargetDef2
 Flags = CanProtect,CanMagicCoat
-Description = The user leers at nearby foes with sharp eyes. Their Defense is lowered by two steps.
+Description = The user leers at nearby foes with sharp eyes. This lowers each target's Defense by two steps.
 #-------------------------------
 [MEFIRST]
 Name = Me First
@@ -539,7 +539,7 @@ TotalPP = 25
 Target = AllNearFoes
 FunctionCode = LowerTargetAtkSpAtk2
 Flags = CanProtect,CanMagicCoat,Sound
-Description = The user intimidates all nearby foes, lowering their Attack and Sp. Atk by two steps.
+Description = The user intimidates all nearby foes. This lowers each target's Attack and Sp. Atk by two steps.
 #-------------------------------
 [PAYDAY]
 Name = Pay Day
@@ -581,7 +581,7 @@ Description = It enables the user to evade all attacks. It fails if used in succ
 Name = Quick Attack
 Type = NORMAL
 Category = Physical
-Power = 40
+Power = 45
 Accuracy = 100
 TotalPP = 10
 Target = NearOther
@@ -1013,7 +1013,7 @@ Target = NearOther
 FunctionCode = NumbBurnOrFrostbiteTarget
 Flags = CanProtect
 EffectChance = 45
-Description = The user strikes with a simultaneous three-beam attack. It has a 15% chance each to numb, burn, or frostbite.
+Description = The user strikes with a simultaneous three-beam attack. This has a 15% chance each to numb, burn, or frostbite.
 #-------------------------------
 [TRUMPCARD]
 Name = Trump Card
@@ -1069,7 +1069,7 @@ TotalPP = 8
 Target = NearOther
 FunctionCode = SleepTargetNextTurn
 Flags = CanProtect,CanMagicCoat,Sound
-Description = The user yawns, making the target drowsy. They'll fall asleep at the end of the next turn.
+Description = The user yawns, making the target drowsy. It'll fall asleep at the end of the next turn.
 #-------------------------------
 #		FIGHTING MOVES
 #-------------------------------
@@ -1140,7 +1140,7 @@ Accuracy = 0
 TotalPP = 10
 Target = NearAlly
 FunctionCode = RaiseTargetAtkDef2
-Description = The user coaches its ally Pokémon, raising their Attack and Defense by two steps.
+Description = The user coaches its ally Pokémon, raising its Attack and Defense by two steps.
 #-------------------------------
 [COUNTER]
 Name = Counter
@@ -1236,7 +1236,7 @@ Accuracy = 100
 TotalPP = 15
 Target = NearOther
 Priority = -3
-FunctionCode = FailsIfUserDamagedThisTurn
+FunctionCode = FocusPunch
 Flags = CanProtect,Punch,Uninvocable
 Description = The user focuses its mind before launching a punch. It will fail if the user is hit before it is used.
 #-------------------------------
@@ -1251,7 +1251,7 @@ Target = NearOther
 FunctionCode = Numb
 Flags = CanProtect
 EffectChance = 30
-Description = The target is attacked with a shock wave. It has a 30% chance to numb.
+Description = The target is attacked with a shock wave. This has a 30% chance to numb.
 #-------------------------------
 [HIGHJUMPKICK]
 Name = High Jump Kick
@@ -1338,7 +1338,7 @@ Target = User
 Priority = 3
 FunctionCode = RaiseUserMainStats2TrapUser
 Flags = CanSnatch
-Description = The user traps itself into the battle and raises all of their stats by two steps.
+Description = The user traps itself into the battle and raises all of its stats by two steps.
 #-------------------------------
 [OCTOLOCK]
 Name = Octolock
@@ -1499,7 +1499,7 @@ Target = NearOther
 FunctionCode = Flinch
 Flags = CanProtect
 EffectChance = 40
-Description = The user attacks with air that slices even the sky. It has a 40% chance to flinch the target.
+Description = The user attacks with air that slices even the sky. This has a 40% chance to flinch the target.
 #-------------------------------
 [BEAKBLAST]
 Name = Beak Blast
@@ -1525,7 +1525,7 @@ Target = AllNearFoes
 FunctionCode = Frostbite
 Flags = CanProtect,Wind
 EffectChance = 30
-Description = The user attacks foes with savagely cold winds. It has a 30% chance to frostbite.
+Description = The user attacks foes with savagely cold winds. This has a 30% chance to frostbite.
 Animation = HURRICANE
 #-------------------------------
 [BRAVEBIRD]
@@ -1706,7 +1706,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpDef1
 Flags = CanProtect
 EffectChance = 20
-Description = The foe is attacked with a spray of harsh acid. It has a 20% chance to lower Sp. Def.
+Description = The foe is attacked with a spray of harsh acid. This has a 20% chance to lower Sp. Def.
 #-------------------------------
 [ACIDSPRAY]
 Name = Acid Spray
@@ -1815,7 +1815,7 @@ Target = NearOther
 FunctionCode = Poison
 Flags = CanProtect,Punch
 EffectChance = 10
-Description = The target is stabbed with a tentacle or arm seeped with toxins. It has a 10% chance to poison.
+Description = The target is stabbed with a tentacle or arm seeped with toxins. This has a 10% chance to poison.
 #-------------------------------
 [POISONSTING]
 Name = Poison Sting
@@ -1866,7 +1866,7 @@ Target = NearOther
 FunctionCode = Poison
 Flags = CanProtect
 EffectChance = 30
-Description = Unsanitary sludge is hurled at the target. It has a 30% chance to poison.
+Description = Unsanitary sludge is hurled at the target. This has a 30% chance to poison.
 #-------------------------------
 [SLUDGEWAVE]
 Name = Sludge Wave
@@ -1891,7 +1891,7 @@ Target = NearOther
 FunctionCode = Poison
 Flags = CanProtect,Wind
 EffectChance = 30
-Description = The target is attacked with an emission of filthy gases. It has a 30% chance to poison.
+Description = The target is attacked with an emission of filthy gases. This has a 30% chance to poison.
 #-------------------------------
 [TOXICTHREAD]
 Name = Toxic Thread
@@ -1913,7 +1913,7 @@ TotalPP = 15
 Target = AllNearFoes
 FunctionCode = VenomDrench
 Flags = CanProtect,CanMagicCoat
-Description = Nearby poisoned foes have their Attack, Sp. Atk, and Speed lowered by three steps.
+Description = Nearby Pokémon are drenched in an odd liquid. This lowers each poisoned target's Attack, Sp. Atk, and Speed by three steps.
 #-------------------------------
 [VENOSHOCK]
 Name = Venoshock
@@ -1989,7 +1989,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpDef1
 Flags = CanProtect
 EffectChance = 20
-Description = The user makes the ground under the foe erupt with power. It has a 20% chance to lower Sp. Def.
+Description = The user makes the ground under the foe erupt with power. This has a 20% chance to lower Sp. Def.
 #-------------------------------
 [EARTHQUAKE]
 Name = Earthquake
@@ -2011,7 +2011,7 @@ Accuracy = 0
 TotalPP = 5
 Target = BothSides
 FunctionCode = StartGravity5
-Description = Gravity is intensified for five turns, grounding all Pokémon, doubling their weight, and doubling all move Accuracy.
+Description = Gravity is intensified for five turns, grounding all Pokémon, doubling weight, and doubling all move Accuracy.
 #-------------------------------
 [MUDSHOT]
 Name = Mud Shot
@@ -2049,7 +2049,7 @@ Target = AllNearFoes
 FunctionCode = Burn
 Flags = CanProtect,Wind
 EffectChance = 30
-Description = The user wraps foes in fierce winds and searingly hot sand. It has a 30% chance to burn.
+Description = The user wraps foes in fierce winds and searingly hot sand. This has a 30% chance to burn.
 Animation = SCORCHINGSANDS
 #-------------------------------
 [SCORCHINGSANDS]
@@ -2063,7 +2063,7 @@ Target = NearOther
 FunctionCode = Burn
 Flags = CanProtect
 EffectChance = 10
-Description = Throws scorching sand at the target to attack. It has a 10% chance to burn.
+Description = Throws scorching sand at the target to attack. This has a 10% chance to burn.
 #-------------------------------
 [SHOREUP]
 Name = Shore Up
@@ -2149,7 +2149,7 @@ Target = NearOther
 FunctionCode = RaiseUserMainStats1
 Flags = CanProtect
 EffectChance = 20
-Description = The user attacks with a prehistoric power. It has a 20% chance to raise all stats.
+Description = The user attacks with a prehistoric power. This has a 20% chance to raise all stats.
 #-------------------------------
 [DIAMONDSTORM]
 Name = Diamond Storm
@@ -2355,7 +2355,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpDef1
 Flags = CanProtect,Sound
 EffectChance = 20
-Description = The user vibrates its wings to make a damaging sound wave. It has a 20% chance to lower Sp. Def.
+Description = The user vibrates its wings to make a damaging sound wave. This has a 20% chance to lower Sp. Def.
 #-------------------------------
 [DEFENDORDER]
 Name = Defend Order
@@ -2487,7 +2487,7 @@ TotalPP = 6
 Target = User
 FunctionCode = RaiseUserSpAtkSpDef2Spd1
 Flags = CanSnatch,Dance
-Description = The user raises their Sp. Atk and Sp. Def by two steps, and Speed by one step.
+Description = The user raises its Sp. Atk and Sp. Def by two steps, and Speed by one step.
 #-------------------------------
 [SIGNALBEAM]
 Name = Signal Beam
@@ -2500,7 +2500,7 @@ Target = NearOther
 FunctionCode = Dizzy
 Flags = CanProtect,Light
 EffectChance = 30
-Description = The user attacks with a beam of light. It has a 30% chance to dizzy.
+Description = The user attacks with a beam of light. This has a 30% chance to dizzy.
 #-------------------------------
 [SILVERWIND]
 Name = Silver Wind
@@ -2513,7 +2513,7 @@ Target = NearOther
 FunctionCode = RaiseUserMainStats1
 Flags = CanProtect,Wind
 EffectChance = 20
-Description = The foe is attacked with powdery scales blown by wind. It has a 20% chance to raise all stats.
+Description = The foe is attacked with powdery scales blown by wind. This has a 20% chance to raise all stats.
 #-------------------------------
 [STEAMROLLER]
 Name = Steamroller
@@ -2526,7 +2526,7 @@ Target = NearOther
 FunctionCode = LowerTargetDef1
 Flags = CanProtect
 EffectChance = 40
-Description = The user rolls over its foes, crushing them. It has a 40% chance to lower the target's Defense.
+Description = The user rolls over its foe, crushing it. This has a 40% chance to lower Defense.
 #-------------------------------
 [STICKYWEB]
 Name = Sticky Web
@@ -2537,7 +2537,7 @@ TotalPP = 15
 Target = FoeSide
 FunctionCode = StickyWeb
 Flags = CanMagicCoat
-Description = Weaves a sticky net around the opposing team, a hazard which lowers their Speed by two steps upon switching in.
+Description = Weaves a sticky net around the opposing team, a hazard which lowers Speed by two steps upon switching in.
 #-------------------------------
 [STRINGSHOT]
 Name = String Shot
@@ -2604,14 +2604,14 @@ Description = The user slashes at the foe by crossing its scythes or claws. Can 
 Name = Astonish
 Type = GHOST
 Category = Physical
-Power = 40
+Power = 35
 Accuracy = 100
 TotalPP = 20
 Target = NearOther
 FunctionCode = Flinch
 Flags = CanProtect
 EffectChance = 40
-Description = The user attacks the target while shouting in a startling fashion. It has a 40% chance to flinch the target.
+Description = The user attacks the target while shouting in a startling fashion. This has a 40% chance to flinch the target.
 #-------------------------------
 [ASTRALBARRAGE]
 Name = Astral Barrage
@@ -2681,7 +2681,7 @@ Target = NearOther
 FunctionCode = Numb
 Flags = CanProtect
 EffectChance = 30
-Description = The target is licked with a long tongue, causing damage. It has a 30% chance to numb.
+Description = The target is licked with a long tongue, causing damage. This has a 30% chance to numb.
 #-------------------------------
 [MOONGEISTBEAM]
 Name = Moongeist Beam
@@ -2706,7 +2706,7 @@ Target = NearOther
 FunctionCode = RaiseUserMainStats1
 Flags = CanProtect,Wind
 EffectChance = 20
-Description = The user blasts the target with a gust of repulsive wind. It has a 20% chance to raise all stats.
+Description = The user blasts the target with a gust of repulsive wind. This has a 20% chance to raise all stats.
 #-------------------------------
 [PAINSPLIT]
 Name = Pain Split
@@ -2752,7 +2752,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpDef1
 Flags = CanProtect
 EffectChance = 20
-Description = The user hurls a shadowy blob at the target. It has a 20% chance to lower Sp. Def.
+Description = The user hurls a shadowy blob at the target. This has a 20% chance to lower Sp. Def.
 #-------------------------------
 [SHADOWBONE]
 Name = Shadow Bone
@@ -2765,7 +2765,7 @@ Target = NearOther
 FunctionCode = LowerTargetDef3
 Flags = CanProtect
 EffectChance = 100
-Description = The user beats the target with a bone containing a spirit. This lowers their Defense by three steps.
+Description = The user beats the target with a bone containing a spirit. This lowers its Defense by three steps.
 #-------------------------------
 [SHADOWCLAW]
 Name = Shadow Claw
@@ -2948,7 +2948,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpDef1
 Flags = CanProtect,Light
 EffectChance = 20
-Description = The user gathers all its light energy and releases it at once. It has a 20% chance to lower Sp. Def.
+Description = The user gathers all its light energy and releases it at once. This has a 20% chance to lower Sp. Def.
 #-------------------------------
 [GEARGRIND]
 Name = Gear Grind
@@ -3008,7 +3008,7 @@ Target = NearOther
 FunctionCode = Flinch
 Flags = CanProtect
 EffectChance = 40
-Description = The foe slams the target with its steel-hard head. It has a 40% chance to flinch the target.
+Description = The foe slams the target with its steel-hard head. This has a 40% chance to flinch the target.
 #-------------------------------
 [KINGSSHIELD]
 Name = King's Shield
@@ -3056,7 +3056,7 @@ Target = NearOther
 FunctionCode = RaiseUserAtk1
 Flags = CanProtect,Slice
 EffectChance = 20
-Description = The target is raked with steel claws. It has a 20% chance to raise Attack.
+Description = The target is raked with steel claws. This has a 20% chance to raise Attack.
 #-------------------------------
 [METALSOUND]
 Name = Metal Sound
@@ -3080,7 +3080,7 @@ Target = NearOther
 FunctionCode = RaiseUserAtk1
 Flags = CanProtect,Punch
 EffectChance = 20
-Description = The target is hit with a hard punch fired like a meteor. It has a 20% chance to raise Attack.
+Description = The target is hit with a hard punch fired like a meteor. This has a 20% chance to raise Attack.
 #-------------------------------
 [SHIFTGEAR]
 Name = Shift Gear
@@ -3128,7 +3128,7 @@ Target = NearOther
 FunctionCode = RaiseUserDef1
 Flags = CanProtect
 EffectChance = 30
-Description = The target is hit with wings of steel. It has a 30% chance to raise the user's Defense.
+Description = The target is hit with wings of steel. This has a 30% chance to raise Defense.
 #-------------------------------
 [SUNSTEELSTRIKE]
 Name = Sunsteel Strike
@@ -3178,7 +3178,7 @@ Target = NearOther
 FunctionCode = Burn
 Flags = CanProtect,Kick
 EffectChance = 10
-Description = The user launches a fiery kick. It has a 10% chance to burn.
+Description = The user launches a fiery kick. This has a 10% chance to burn.
 #-------------------------------
 [BURNINGJEALOUSY]
 Name = Burning Jealousy
@@ -3216,7 +3216,7 @@ Target = NearOther
 FunctionCode = Burn
 Flags = CanProtect
 EffectChance = 10
-Description = The target is attacked with small flames. It has a 10% chance to burn.
+Description = The target is attacked with small flames. This has a 10% chance to burn.
 #-------------------------------
 [ERUPTION]
 Name = Eruption
@@ -3253,7 +3253,7 @@ Target = NearOther
 FunctionCode = BurnTargetLowerTargetDef2
 Flags = CanProtect,Biting,FakeRandomEffect
 EffectChance = 100
-Description = The user bites with flame-cloaked fangs. It has a 20% chance to burn and a 20% chance to lower Defense by two steps.
+Description = The user bites with flame-cloaked fangs. This has a 20% chance to burn and a 20% chance to lower Defense by two steps.
 #-------------------------------
 [FIRELASH]
 Name = Fire Lash
@@ -3291,7 +3291,7 @@ Target = NearOther
 FunctionCode = Burn
 Flags = CanProtect,Punch
 EffectChance = 10
-Description = The target is punched with a fiery fist. It has a 10% chance to burn.
+Description = The target is punched with a fiery fist. This has a 10% chance to burn.
 #-------------------------------
 [FIRESPIN]
 Name = Fire Spin
@@ -3329,7 +3329,7 @@ Target = NearOther
 FunctionCode = Burn
 Flags = CanProtect
 EffectChance = 10
-Description = The target is scorched with an intense blast of fire. It has a 10% chance to burn.
+Description = The target is scorched with an intense blast of fire. This has a 10% chance to burn.
 #-------------------------------
 [FLAMEWHEEL]
 Name = Flame Wheel
@@ -3342,7 +3342,7 @@ Target = NearOther
 FunctionCode = Burn
 Flags = CanProtect
 EffectChance = 30
-Description = The user cloaks itself in fire and rushes at the target. It has a 30% chance to burn.
+Description = The user cloaks itself in fire and rushes at the target. This has a 30% chance to burn.
 #-------------------------------
 [FLAREBLITZ]
 Name = Flare Blitz
@@ -3379,7 +3379,7 @@ Target = AllNearFoes
 FunctionCode = Burn
 Flags = CanProtect,Wind
 EffectChance = 20
-Description = The user attacks by exhaling hot breath on the opposing team. It has a 20% chance to burn.
+Description = The user attacks by exhaling hot breath on the opposing team. This has a 20% chance to burn.
 #-------------------------------
 [INCINERATE]
 Name = Incinerate
@@ -3543,7 +3543,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpd1
 Flags = CanProtect
 EffectChance = 20
-Description = A spray of bubbles is jetted at the target. This has a 20% chance to lower their Speed.
+Description = A spray of bubbles is jetted at the target. This has a 20% chance to lower its Speed.
 #-------------------------------
 [BUBBLEBEAM]
 Name = Bubble Beam
@@ -3677,7 +3677,7 @@ Target = NearOther
 FunctionCode = LowerTargetDef1
 Flags = CanProtect,Slice
 EffectChance = 50
-Description = The user cuts the foe with sharp shells. It has a 50% chance to lower Defense.
+Description = The user cuts the foe with sharp shells. This has a 50% chance to lower Defense.
 #-------------------------------
 [SCALD]
 Name = Scald
@@ -3898,7 +3898,7 @@ TotalPP = 30
 Target = AllNearFoes
 FunctionCode = LowerTargetSpd4
 Flags = CanProtect,CanMagicCoat
-Description = The user releases cotton-like spores that cling to all foes nearby, lowering their Speed by four steps.
+Description = The user releases cotton-like spores that cling to all foes nearby. This lowers each target's Speed by four steps.
 #-------------------------------
 [ENERGYBALL]
 Name = Energy Ball
@@ -3911,7 +3911,7 @@ Target = NearOther
 FunctionCode = RaiseUserSpAtk1
 Flags = CanProtect,Pulse
 EffectChance = 20
-Description = The user attacks with the essence of life. It has a 20% chance to raise user's Sp. Atk.
+Description = The user attacks with the essence of life. This has a 20% chance to raise user's Sp. Atk.
 Animation = ENERGYBALL
 #-------------------------------
 [FRENZYPLANT]
@@ -4267,7 +4267,7 @@ Target = AllNearFoes
 FunctionCode = LowerTargetSpd2
 Flags = CanProtect
 EffectChance = 100
-Description = The user captures and attacks foes by using an electric net, which lowers their Speed by two steps.
+Description = The user captures and attacks foes by using an electric net. This lowers each target's Speed by two steps.
 #-------------------------------
 [MAGNETRISE]
 Name = Magnet Rise
@@ -4339,7 +4339,7 @@ Target = NearOther
 FunctionCode = Numb
 Flags = CanProtect
 EffectChance = 30
-Description = The user throws an electrical tackle at the target. It has a 30% chance to numb.
+Description = The user throws an electrical tackle at the target. This has a 30% chance to numb.
 #-------------------------------
 [THUNDER]
 Name = Thunder
@@ -4352,7 +4352,7 @@ Target = NearOther
 FunctionCode = NumbTargetAlwaysHitsInRainstormHitsTargetInSky
 Flags = CanProtect
 EffectChance = 30
-Description = Can't miss in rainstorm. It has a 30% chance to numb. Can hit targets flying high up.
+Description = Can't miss in rainstorm. This has a 30% chance to numb. Can hit targets flying high up.
 #-------------------------------
 [THUNDERBOLT]
 Name = Thunderbolt
@@ -4365,7 +4365,7 @@ Target = NearOther
 FunctionCode = Numb
 Flags = CanProtect
 EffectChance = 10
-Description = A strong electric blast is loosed at the target. It has a 10% chance to numb.
+Description = A strong electric blast is loosed at the target. This has a 10% chance to numb.
 #-------------------------------
 [THUNDERCAGE]
 Name = Thunder Cage
@@ -4390,7 +4390,7 @@ Target = NearOther
 FunctionCode = NumbTargetLowerTargetDef2
 Flags = CanProtect,Biting,FakeRandomEffect
 EffectChance = 100
-Description = The user bites with electrified fangs. It has a 20% chance to numb and a 20% chance to lower Defense by two steps.
+Description = The user bites with electrified fangs. This has a 20% chance to numb and a 20% chance to lower Defense by two steps.
 #-------------------------------
 [THUNDERPUNCH]
 Name = Thunder Punch
@@ -4403,7 +4403,7 @@ Target = NearOther
 FunctionCode = Numb
 Flags = CanProtect,Punch
 EffectChance = 10
-Description = The target is punched with an electrified fist. It has a 10% chance to numb.
+Description = The target is punched with an electrified fist. This has a 10% chance to numb.
 #-------------------------------
 [THUNDERSHOCK]
 Name = Thunder Shock
@@ -4416,7 +4416,7 @@ Target = NearOther
 FunctionCode = Numb
 Flags = CanProtect
 EffectChance = 10
-Description = A jolt of electricity is hurled at the foe to inflict damage. It has a 10% chance to numb.
+Description = A jolt of electricity is hurled at the foe to inflict damage. This has a 10% chance to numb.
 #-------------------------------
 [VOLTSWITCH]
 Name = Volt Switch
@@ -4453,7 +4453,7 @@ Target = AllNearFoes
 FunctionCode = Numb
 Flags = CanProtect,Wind
 EffectChance = 30
-Description = The user savagely attacks foes with lightning and wind. It has a 30% chance to numb.
+Description = The user savagely attacks foes with lightning and wind. This has a 30% chance to numb.
 Animation = THUNDER
 #-------------------------------
 [WILDCHARGE]
@@ -4492,7 +4492,7 @@ Target = NearOther
 FunctionCode = Flinch
 Flags = CanProtect
 EffectChance = 60
-Description = A strong electric blast crashes down on the target. It has a 60% chance to flinch the target.
+Description = A strong electric blast crashes down on the target. This has a 60% chance to flinch the target.
 #-------------------------------
 #		PSYCHIC MOVES
 #-------------------------------
@@ -4539,7 +4539,7 @@ TotalPP = 15
 Target = NearOther
 FunctionCode = LowerPPOfTargetLastMoveBy4
 Flags = CanProtect,Sound
-Description = The user casts a horrible spell on the opponent. This removes 4 PP from their last used move.
+Description = The user casts a horrible spell on the opponent. This removes 4 PP from its last used move.
 #-------------------------------
 [FREEZINGGLARE]
 Name = Freezing Glare
@@ -4551,7 +4551,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = Frostbite
 EffectChance = 20
-Description = The user shoots its psychic power from its eyes to attack. It has a 20% chance to frostbite.
+Description = The user shoots its psychic power from its eyes to attack. This has a 20% chance to frostbite.
 #-------------------------------
 [FUTURESIGHT]
 Name = Future Sight
@@ -4609,7 +4609,7 @@ Target = NearOther
 FunctionCode = Flinch
 Flags = CanProtect
 EffectChance = 40
-Description = The user unleashes a vicious blow after a cute act. It has a 40% chance to flinch the target.
+Description = The user unleashes a vicious blow after a cute act. This has a 40% chance to flinch the target.
 #-------------------------------
 [HEARTSWAP]
 Name = Heart Swap
@@ -4713,7 +4713,7 @@ Target = NearOther
 FunctionCode = Dizzy
 Flags = CanProtect,Light
 EffectChance = 30
-Description = The target is attacked with a peculiar ray. It has a 30% chance to dizzy.
+Description = The target is attacked with a peculiar ray. This has a 30% chance to dizzy.
 #-------------------------------
 [PSYCHICFANGS]
 Name = Psychic Fang
@@ -4806,7 +4806,7 @@ TotalPP = 5
 Target = User
 FunctionCode = HealUserFullyAndFallAsleep
 Flags = CanSnatch,Staple
-Description = The user goes to sleep to fully restore their HP and heal any non-volatile status conditions.
+Description = The user goes to sleep to fully restore its HP and heal any non-volatile status conditions.
 #-------------------------------
 [ROLEPLAY]
 Name = Role Play
@@ -4840,7 +4840,7 @@ Target = NearOther
 FunctionCode = Flinch
 Flags = CanProtect
 EffectChance = 40
-Description = The user focuses its willpower to its head and attacks the foe. It has a 40% chance to flinch the target.
+Description = The user focuses its willpower to its head and attacks the foe. This has a 40% chance to flinch the target.
 #-------------------------------
 #		ICE MOVES
 #-------------------------------
@@ -4855,7 +4855,7 @@ Target = NearOther
 FunctionCode = LowerTargetAtk1
 Flags = CanProtect,Light
 EffectChance = 40
-Description = The target is hit with a rainbow-colored beam. It has a 40% chance to lower Attack.
+Description = The target is hit with a rainbow-colored beam. This has a 40% chance to lower Attack.
 #-------------------------------
 [AURORAVEIL]
 Name = Aurora Veil
@@ -4879,7 +4879,7 @@ Target = AllNearFoes
 FunctionCode = FrostbiteTargetAlwaysHitsInHail
 Flags = CanProtect,Wind
 EffectChance = 30
-Description = A blizzard strikes all near foes. Can't miss in hail. It has a 30% chance to frostbite.
+Description = A blizzard strikes all near foes. Can't miss in hail. This has a 30% chance to frostbite.
 #-------------------------------
 [FROSTBREATH]
 Name = Frost Breath
@@ -4926,7 +4926,7 @@ Target = NearOther
 FunctionCode = Frostbite
 Flags = CanProtect
 EffectChance = 10
-Description = The target is struck with an icy-cold beam of energy. It has a 10% chance to frostbite.
+Description = The target is struck with an icy-cold beam of energy. This has a 10% chance to frostbite.
 #-------------------------------
 [ICEFANG]
 Name = Ice Fang
@@ -4939,7 +4939,7 @@ Target = NearOther
 FunctionCode = FrostbiteTargetLowerTargetDef2
 Flags = CanProtect,Biting,FakeRandomEffect
 EffectChance = 100
-Description = The user bites with cold-infused fangs. It has a 20% chance to frostbite and a 20% chance to lower Defense by two steps.
+Description = The user bites with cold-infused fangs. This has a 20% chance to frostbite and a 20% chance to lower Defense by two steps.
 #-------------------------------
 [ICEPUNCH]
 Name = Ice Punch
@@ -4952,7 +4952,7 @@ Target = NearOther
 FunctionCode = Frostbite
 Flags = CanProtect,Punch
 EffectChance = 10
-Description = The target is punched with an icy fist. It has a 10% chance to frostbite.
+Description = The target is punched with an icy fist. This has a 10% chance to frostbite.
 #-------------------------------
 [ICESHARD]
 Name = Ice Shard
@@ -5003,7 +5003,7 @@ Target = NearOther
 FunctionCode = Frostbite
 Flags = CanProtect,Wind
 EffectChance = 10
-Description = The user attacks with a chilling gust of powdery snow. It has a 10% chance to frostbite.
+Description = The user attacks with a chilling gust of powdery snow. This has a 10% chance to frostbite.
 #-------------------------------
 #		DRAGON MOVES
 #-------------------------------
@@ -5018,7 +5018,7 @@ Target = AllNearFoes
 FunctionCode = LowerTargetHighestStat2
 Flags = CanProtect
 EffectChance = 100
-Description = The user swings its tail wildly at opposing Pokémon, lowering their Attack or Sp. Atk (whichever is higher) by two steps.
+Description = The user swings its tail wildly at opposing Pokémon. This lowers each target's Attack or Sp. Atk (whichever is higher) by two steps.
 #-------------------------------
 [CLANGOROUSSOUL]
 Name = Clangorous Soul
@@ -5060,20 +5060,20 @@ Description = Comets are summoned down from the sky. This lowers the user's Sp. 
 Name = Dragon Breath
 Type = DRAGON
 Category = Special
-Power = 60
+Power = 65
 Accuracy = 100
 TotalPP = 15
 Target = NearOther
 FunctionCode = Numb
 Flags = CanProtect
-EffectChance = 30
-Description = The user exhales a mighty gust that inflicts damage. It has a 30% chance to numb.
+EffectChance = 50
+Description = The user exhales a mighty gust that inflicts damage. This has a 50% chance to numb.
 #-------------------------------
 [DRAGONCLAW]
 Name = Dragon Claw
 Type = DRAGON
 Category = Physical
-Power = 75
+Power = 80
 Accuracy = 100
 TotalPP = 12
 Target = NearOther
@@ -5096,11 +5096,11 @@ Description = The user vigorously performs a mystic, powerful dance, raising its
 Name = Dragon Energy
 Type = DRAGON
 Category = Special
-Power = 130
+Power = 140
 Accuracy = 100
 TotalPP = 5
 Target = AllNearFoes
-FunctionCode = ScalesWithUserHP
+FunctionCode = ScalesWithUserHPDragonEnergy
 Flags = CanProtect
 Description = Attacks all enemy Pokémon with pure vitality. Weakens in damage as the user loses HP. Weakest at half HP.
 #-------------------------------
@@ -5132,7 +5132,7 @@ Description = The target is attacked with a shock wave generated by the user's g
 Name = Dragon Tail
 Type = DRAGON
 Category = Physical
-Power = 55
+Power = 65
 Accuracy = 100
 TotalPP = 10
 Target = NearOther
@@ -5175,13 +5175,13 @@ TotalPP = 1
 Target = NearOther
 FunctionCode = IgnoreTargetAbilityChangeUserNecrozmaForm
 Flags = CanProtect,Light,ForceSignature
-Description = The user attacks with apocalyptic light. This ignores their ability. Changes Necrozma's form upon use.
+Description = The user attacks with apocalyptic light. This ignores the target's ability. Changes Necrozma's form upon use.
 #-------------------------------
 [OUTRAGE]
 Name = Outrage
 Type = DRAGON
 Category = Physical
-Power = 120
+Power = 135
 Accuracy = 100
 TotalPP = 10
 Target = ClosestNearFoe
@@ -5224,7 +5224,7 @@ Target = NearOther
 FunctionCode = Flinch
 Flags = CanProtect,Wind
 EffectChance = 40
-Description = A small tornado hits the target. It has a 40% chance to flinch the target.
+Description = A small tornado hits the target. This has a 40% chance to flinch the target.
 #-------------------------------
 #		DARK MOVES
 #-------------------------------
@@ -5250,7 +5250,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = HitOncePerUserTeamMemberPhysical
 Flags = CanProtect
-Description = Hits once for each party Pokémon. Deals more damage based on their Attack.
+Description = Hits once for each party Pokémon. Deals more damage based on each party member's Attack.
 #-------------------------------
 [BITE]
 Name = Bite
@@ -5263,7 +5263,7 @@ Target = NearOther
 FunctionCode = LowerTargetDef1
 Flags = CanProtect,Biting
 EffectChance = 20
-Description = The target is bitten with viciously sharp fangs. It has a 20% chance to lower Defense.
+Description = The target is bitten with viciously sharp fangs. This has a 20% chance to lower Defense.
 #-------------------------------
 [BRUTALSWING]
 Name = Brutal Swing
@@ -5313,7 +5313,7 @@ Target = NearOther
 FunctionCode = LowerTargetDef1
 Flags = CanProtect,Biting
 EffectChance = 20
-Description = The user crunches up the target with sharp fangs. It has a 20% chance to lower Defense.
+Description = The user crunches up the target with sharp fangs. This has a 20% chance to lower Defense.
 #-------------------------------
 [DARKESTLARIAT]
 Name = Darkest Lariat
@@ -5338,7 +5338,7 @@ Target = NearOther
 FunctionCode = Flinch
 Flags = CanProtect,Pulse
 EffectChance = 40
-Description = The user releases an aura imbued with dark thoughts. It has a 40% chance to flinch the target.
+Description = The user releases an aura imbued with dark thoughts. This has a 40% chance to flinch the target.
 #-------------------------------
 [FAKETEARS]
 Name = Fake Tears
@@ -5383,7 +5383,7 @@ TotalPP = 10
 Target = AllNearFoes
 FunctionCode = Flinch
 EffectChance = 50
-Description = The user transforms its wrath into a fire-like aura to attack. It has a 50% chance to flinch the target.
+Description = The user transforms its wrath into a fire-like aura to attack. This has a 50% chance to flinch each target.
 #-------------------------------
 [FLING]
 Name = Fling
@@ -5453,7 +5453,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = TrapUserAndTarget
 Flags = CanProtect,Biting
-Description = Traps the user and target until either of them faints or is switched out.
+Description = Traps the user and target until either of them faint or switch out.
 #-------------------------------
 [KNOCKOFF]
 Name = Knock Off
@@ -5465,7 +5465,7 @@ TotalPP = 15
 Target = NearOther
 FunctionCode = RemovesTargetItem
 Flags = CanProtect
-Description = The user slaps the target to knock off their item.
+Description = The user slaps the target to knock off its item.
 #-------------------------------
 [LASHOUT]
 Name = Lash Out
@@ -5548,7 +5548,7 @@ TotalPP = 5
 Target = NearOther
 FunctionCode = IgnoreTargetAbility
 Flags = CanProtect,Light
-Description = The user attacks with a pillar of dark light. This ignores their ability.
+Description = The user attacks with a pillar of dark light. This ignores the target's ability.
 #-------------------------------
 [PURSUIT]
 Name = Pursuit
@@ -5750,7 +5750,7 @@ Target = AllNearFoes
 FunctionCode = LowerTargetSpAtk1
 Flags = CanProtect,Light
 EffectChance = 40
-Description = The user emits a powerful damaging flash. It has a 40% chance to lower Sp. Atk.
+Description = The user emits a powerful damaging flash. This has a 40% chance to lower Sp. Atk.
 #-------------------------------
 [DISARMINGVOICE]
 Name = Disarming Voice
@@ -5833,7 +5833,7 @@ Target = NearOther
 FunctionCode = LowerTargetSpAtk1
 Flags = CanProtect,Light
 EffectChance = 20
-Description = The user attacks by borrowing the power of the moon. It has a 20% chance to lower Sp. Atk.
+Description = The user attacks by borrowing the power of the moon. This has a 20% chance to lower Sp. Atk.
 #-------------------------------
 [NATURESMADNESS]
 Name = Nature's Madness
@@ -5858,7 +5858,7 @@ Target = NearOther
 FunctionCode = LowerTargetAtk1
 Flags = CanProtect
 EffectChance = 20
-Description = The user plays rough with the target and attacks it. It has a 20% chance to lower Attack.
+Description = The user plays rough with the target and attacks it. This has a 20% chance to lower Attack.
 #-------------------------------
 [SPIRITBREAK]
 Name = Spirit Break
@@ -5884,7 +5884,7 @@ Target = AllNearFoes
 FunctionCode = LowerTargetAtkSpAtk1
 Flags = CanProtect,Wind
 EffectChance = 30
-Description = The user attacks foes with love and hate. It has a 30% chance to lower both Attack and Sp. Atk.
+Description = The user attacks foes with love and hate. This has a 30% chance to lower both Attack and Sp. Atk.
 Animation = HURRICANE
 #-------------------------------
 [SWEETKISS]

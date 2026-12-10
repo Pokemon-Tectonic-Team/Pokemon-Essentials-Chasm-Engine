@@ -95,7 +95,7 @@ class PokeBattle_Move_LowerTargetAtkSpAtk1SwitchOutUser < PokeBattle_TargetMulti
             switcher = b if b.effectActive?(:MagicCoat) || b.effectActive?(:EmpoweredMagicCoat) || b.effectActive?(:MagicBounce)
         end
         return if switcher.fainted? || numHits == 0
-        switchOutUser(switcher,switchedBattlers,switcher.index == user.index)
+        switchOutUser(switcher, switchedBattlers, switcher.index == user.index)
     end
 
     def getEffectScore(user, target)

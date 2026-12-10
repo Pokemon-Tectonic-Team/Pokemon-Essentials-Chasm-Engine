@@ -303,6 +303,12 @@ class PokemonGlobalMetadata
         return @adaptiveMovesTutorialized
     end
 
+    attr_writer :flexMovesTutorialized
+    def flexMovesTutorialized
+        @flexMovesTutorialized = false if @flexMovesTutorialized.nil?
+        return @flexMovesTutorialized
+    end
+
     attr_writer :donationBoxesTutorialized
     def donationBoxesTutorialized
         @donationBoxesTutorialized = false if @donationBoxesTutorialized.nil?

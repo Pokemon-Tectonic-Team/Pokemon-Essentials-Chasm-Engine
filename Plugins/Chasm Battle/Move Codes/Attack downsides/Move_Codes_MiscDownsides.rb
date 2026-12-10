@@ -80,7 +80,7 @@ class PokeBattle_Move_RaisesTargetSpd1 < PokeBattle_Move
     end
 
     def getTargetAffectingEffectScore(user, target)
-        return -getMultiStatUpEffectScore([:SPEED, 1], user, target, evaluateThreat: false)
+        return getMultiStatUpEffectScore([:SPEED, 1], user, target, evaluateThreat: false)
     end
 end
 
