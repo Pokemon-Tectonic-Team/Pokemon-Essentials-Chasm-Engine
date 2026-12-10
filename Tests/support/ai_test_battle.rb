@@ -4,7 +4,6 @@
 # message. Rather than working them out from move data, initializeKnownMoves seeds the moves the AI
 # knows of a Pokémon from the start from auto_known_moves (personalID => move IDs), and
 # aiAutoKnowsMove? answers from ai_auto_knows (move IDs the AI knows on sight, whoever has them).
-# aiAutoKnowsMove? isn't loaded by the harness, so keep its signature in step by hand.
 class AITestBattle < PokeBattle_Battle
     Trainer = Struct.new(:policies)
 

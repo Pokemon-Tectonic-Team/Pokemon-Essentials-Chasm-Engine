@@ -61,6 +61,24 @@ class AITestBattleTest < Minitest::Test
         assert_empty AITestBattle.new.aiKnownMoves(TestPokemon.new(personal_id: 9))
     end
 
+    def test_auto_knows_only_the_moves_given
+        create_move(id: :TACKLE, total_pp: 1)
+        create_move(id: :BITE, total_pp: 1)
+        battle = AITestBattle.new(ai_auto_knows: [:TACKLE])
+
+        assert battle.aiAutoKnowsMove?(Pokemon::Move.new(:TACKLE), nil)
+        refute battle.aiAutoKnowsMove?(Pokemon::Move.new(:BITE), nil)
+    end
+
+    def test_overrides_take_the_real_methods_parameters
+        %i[initializeKnownMoves aiAutoKnowsMove?].each do |name|
+            real = PokeBattle_Battle.instance_method(name).parameters
+            fake = AITestBattle.instance_method(name).parameters
+
+            assert_equal real.map(&:first), fake.map(&:first), "#{name} takes other kinds of argument"
+        end
+    end
+
     def test_battle_ai_and_predictions_are_what_was_given
         ai = Object.new
         predictions = [[:SwitchOut, 1]]
