@@ -9219,3 +9219,122 @@ FunctionCode = Rampage
 Flags = CanProtect
 Description = The user attacks with simple determination and rampages for two turns.
 Animation = THRASH
+#-------------------------------
+[SMITINGLIGHT]
+Name = Smiting Light
+Type = FIGHTING
+Category = Special
+Power = 90
+Accuracy = 100
+TotalPP = 12
+Target = NearOther
+FunctionCode = ExtraEffectiveAgainstDark
+Flags = CanProtect,Light
+Description = The user shoots a ray of light to bring justice to evil. Deals 50% more damage versus Dark-types.
+Animation = SWIFT
+#-------------------------------
+[WARCRY]
+Name = War Cry
+Type = FIGHTING
+Category = Special
+Power = 45
+Accuracy = 100
+TotalPP = 10
+Target = NearOther
+FunctionCode = Basic
+Flags = CanProtect,Sound
+Description = The user lets out a shrill war cry, causing pain to the target.
+Animation = SHOUT
+#-------------------------------
+[BATTLEBELLOW]
+Name = Battle Bellow
+Type = FIGHTING
+Category = Special
+Power = 50
+Accuracy = 100
+TotalPP = 10
+Target = NearOther
+FunctionCode = BonusDamageOnFirstTurn
+Flags = CanProtect,Sound
+Description = Anticipating battle, the user lets out an ear-piercing scream. Deals 50% more damage on the first turn.
+Animation = HYPERVOICE
+#-------------------------------
+[BERSERKERSCREAM]
+Name = Berserker Scream
+Type = FIGHTING
+Category = Special
+Power = 70
+Accuracy = 100
+TotalPP = 10
+Target = NearOther
+FunctionCode = DoubleDamageOnFirstTurn
+Flags = CanProtect,Sound
+Description = Overcome with lust for battle, the user splits the air with a strong roar. Deals double damage on the first turn.
+Animation = HYPERVOICE
+#-------------------------------
+[WARRIORDANCE]
+Name = Warrior Dance
+Type = FIGHTING
+Category = Special
+Power = 60
+Accuracy = 100
+TotalPP = 10
+Target = AllNearFoes
+FunctionCode = LowerTargetAtkSpAtk1
+Flags = CanProtect,Dance
+EffectChance = 100
+Description = The user shocks the opposing side with an intense war dance. This lowers their Attack and Sp. Atk.
+Animation = CLANGOROUSSOUL
+#-------------------------------
+[RAYOFRAGE]
+Name = Ray of Rage
+Type = FIGHTING
+Category = Special
+Power = 120
+Accuracy = 100
+TotalPP = 12
+Target = NearOther
+FunctionCode = UserBecomesTauntedLosesTenthOfTotalHP
+Flags = CanProtect,Light
+Description = The user unleashes all its anger into a beam of crimson light. It becomes taunted, and loses 10% of its total HP.
+Animation = SWIFT
+#-------------------------------
+[OVERAWE]
+Name = Overawe
+Type = FIGHTING
+Category = Special
+Power = 75
+Accuracy = 100
+TotalPP = 12
+Target = NearOther
+FunctionCode = LowerTargetAtk2
+Flags = CanProtect
+EffectChance = 100
+Description = Attacks the target and overwhelms its confidence. Lowers the target's Attack by two steps.
+Animation = AURAFLUX
+#-------------------------------
+[RAPIDKICOMBO]
+Name = Rapid Ki Combo
+Type = FIGHTING
+Category = Special
+Power = 25
+Accuracy = 100
+TotalPP = 15
+Target = NearOther
+FunctionCode = HitTwoToFiveTimes
+Flags = CanProtect
+Description = The user looses a barrage of energy blasts that multi-hit two to five times.
+Animation = VALORBOLT
+#-------------------------------
+[KIBLAST]
+Name = Ki Blast
+Type = FIGHTING
+Category = Special
+Power = 90
+Accuracy = 100
+TotalPP = 15
+Target = NearOther
+FunctionCode = Numb
+Flags = CanProtect
+EffectChance = 10
+Description = The user fires a shockwave of vital energy. This has a 10% chance to numb the target.
