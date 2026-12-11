@@ -23,8 +23,10 @@ class BattleCableClubTest < Minitest::Test
             @battlers = []
             @choices = []
             @rngCalls = 0
+            @turnCount = 0
             @loops = []
             @sent = []
+            startRecording
         end
 
         def pbCommandPhaseLoop(isPlayer) = @loops.push(isPlayer)
@@ -53,6 +55,17 @@ class BattleCableClubTest < Minitest::Test
         battle.pbExtraCommandPhase
 
         assert_equal [true, false], battle.loops
+    end
+
+    # Recorded as the VS Recorder records them, the peer's choices included.
+    def test_an_extra_command_phase_records_its_choices
+        battle = OfflineCableClubBattle.new([1, 1])
+        battle.beginRecordedTurn
+        battle.commandPhasesThisRound = 1
+        choose = ->(isPlayer) { battle.choices[isPlayer ? 0 : 1] = [:SwitchOut, isPlayer ? 2 : 3, nil] }
+        battle.stub(:pbCommandPhaseLoop, choose) { battle.pbExtraCommandPhase }
+
+        assert_equal [[nil, [:SwitchOut, 2, nil]], [nil, [:SwitchOut, 3, nil]]], battle.recorded_choices[0]
     end
 
     def test_side_indices_ascend_whatever_the_sides_sizes

@@ -7,30 +7,34 @@
 class BattleRandomSource
     attr_reader :log
 
-    def initialize(mode:, log: [])
+    # @param rolls [Array, nil] collects each roll returned, which :replay can
+    #   return again. Only :network_replay needs it, as its log holds the raw
+    #   values, which a replay can't bound without each roll's x.
+    def initialize(mode:, log: [], rolls: nil)
         @mode = mode
         @log = log
+        @rolls = rolls
         @cursor = 0
     end
 
     def next(x)
-        case @mode
-        when :live_logging
-            ret = rand(x) # rubocop:disable Chasm/RawRandom -- the live roll this source logs
-            @log.push(ret)
-            return ret
-        when :replay
-            ret = @log[@cursor]
-            @cursor += 1
-            return ret
-        when :live_unlogged
-            return rand(x) # rubocop:disable Chasm/RawRandom -- the live roll for an unlogged battle
-        when :network_replay
-            # Advanced before the mod, so reading past the end still counts as exhausted.
-            raw = @log[@cursor]
-            @cursor += 1
-            return raw % x
-        end
+        ret = case @mode
+              when :live_logging
+                  roll = rand(x) # rubocop:disable Chasm/RawRandom -- the live roll this source logs
+                  @log.push(roll)
+                  roll
+              when :replay
+                  @log[@cursor].tap { @cursor += 1 }
+              when :live_unlogged
+                  rand(x) # rubocop:disable Chasm/RawRandom -- the live roll for an unlogged battle
+              when :network_replay
+                  # Advanced before the mod, so reading past the end still counts as exhausted.
+                  raw = @log[@cursor]
+                  @cursor += 1
+                  raw % x
+              end
+        @rolls&.push(ret)
+        return ret
     end
 
     # How many logged values remain ahead of the cursor.

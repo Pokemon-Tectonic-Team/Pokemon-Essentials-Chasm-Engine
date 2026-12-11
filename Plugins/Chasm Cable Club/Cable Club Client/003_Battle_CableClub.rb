@@ -8,6 +8,7 @@ end
 
 class PokeBattle_CableClub < PokeBattle_Battle
     include PokeBattle_BattleRandomSync
+    include PokeBattle_ChoiceLog
 
     # How many random values to ask the server for at the start of the battle, and
     # at least how many whenever a roll finds none buffered.
@@ -19,6 +20,8 @@ class PokeBattle_CableClub < PokeBattle_Battle
     # notes can list previewed Pokémon the opponent never sent out, marking them "Not Brought"
     # once the pick cap is reached.
     attr_reader :previewed_opponent_party
+    # What a VS Recorder recording holds of the battle's decisions and rolls.
+    attr_reader :recorded_choices, :recorded_switches, :recorded_options, :random
 
     def initialize(connection, client_id, scene, player_party, opponent_party, opponent, previewed_opponent_party: nil, opponent_standby_party: nil)
         @connection = connection
@@ -40,10 +43,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
         opponent.standby_party = opponent_standby_party || opponent_party
         super(scene, player_party, opponent_party, [player], [opponent])
         @battleAI = PokeBattle_CableClub_AI.new(self)
-        # The relay server generates the random values and sends both peers the same ones, so
-        # neither client can dictate rolls to the other.
-        @random_source = BattleRandomSource.new(mode: :network_replay, log: [])
-        @decision_sync = BattleDecisionSync::NetworkPeerBackend.new(self)
+        startRecording
         @random_batch_pending = false
         @rngCalls = 0
         connection.begin_battle
@@ -61,9 +61,29 @@ class PokeBattle_CableClub < PokeBattle_Battle
         @desyncLogFilename = nil
     end
 
+    # The relay server generates the random values and sends both peers the same
+    # ones, so neither client can dictate rolls to the other. Each roll and
+    # decision is also recorded, as the VS Recorder records them.
+    def startRecording
+        @recorded_choices = []
+        @recorded_switches = {}
+        @recorded_options = {}
+        @random = []
+        @random_source = BattleRandomSource.new(mode: :network_replay, log: [], rolls: @random)
+        sink = BattleDecisionSync::LogSinkBackend.new(recorded_choices: @recorded_choices, recorded_switches: @recorded_switches,
+                                                      recorded_options: @recorded_options)
+        @decision_sync = BattleDecisionSync::TeeBackend.new(primary: BattleDecisionSync::NetworkPeerBackend.new(self), sink: sink)
+    end
+
     # Swaps the base method's order: the player chooses first, then the opponent's choices
     # are received.
     def pbCommandPhase
+        beginRecordedTurn
+        pbCommandPhaseChoices
+        recordChoices
+    end
+
+    def pbCommandPhaseChoices
         @scene.pbBeginCommandPhase
 
         resetPhaseChoices
@@ -111,6 +131,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
         resetPhaseChoices
         pbCommandPhaseLoop(true)
         pbCommandPhaseLoop(false)
+        recordChoices
     end
 
     # PokeBattle_BattleRandomSync hook: counts the roll for pbCheckRngCalls and

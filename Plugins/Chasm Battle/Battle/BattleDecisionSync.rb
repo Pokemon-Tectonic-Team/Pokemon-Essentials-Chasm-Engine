@@ -241,4 +241,69 @@ module BattleDecisionSync
             return result
         end
     end
+
+    # Cable Club recording: `primary` (the network peer) makes or receives each
+    # decision, and `sink`, a LogSinkBackend, records it as VS Recorder would.
+    class TeeBackend < Backend
+        def initialize(primary:, sink:)
+            super()
+            @primary = primary
+            @sink = sink
+        end
+
+        def resolution_choice(battler_index, turn, phase)
+            return @primary.resolution_choice(battler_index, turn, phase)
+        end
+
+        def record_resolution_choice(battler_index, turn, phase, choice)
+            @primary.record_resolution_choice(battler_index, turn, phase, choice)
+            @sink.record_resolution_choice(battler_index, turn, phase, choice)
+        end
+
+        # A switch the peer sent skips record_switch_choice, so it is recorded here.
+        def switch_choice(battler_index)
+            choice = @primary.switch_choice(battler_index)
+            @sink.record_switch_choice(battler_index, choice) unless choice.nil?
+            return choice
+        end
+
+        def record_switch_choice(battler_index, choice)
+            @primary.record_switch_choice(battler_index, choice)
+            @sink.record_switch_choice(battler_index, choice)
+        end
+
+        def option_choice(battler_index)
+            return @primary.option_choice(battler_index)
+        end
+
+        def record_option_choice(battler_index, choice)
+            @primary.record_option_choice(battler_index, choice)
+            @sink.record_option_choice(battler_index, choice)
+        end
+
+        # The peer's choices reach @battle.choices outside this call, so the
+        # battle records each phase's choices through record_command_choice.
+        def command_choice(battler_index, turn, phase)
+            return @primary.command_choice(battler_index, turn, phase)
+        end
+
+        def record_command_choice(battler_index, turn, phase, choice)
+            @primary.record_command_choice(battler_index, turn, phase, choice)
+            @sink.record_command_choice(battler_index, turn, phase, choice)
+        end
+
+        # An option the peer sent skips the caller's default, so it is recorded
+        # here, among the battler's option choices. The VS Recorder records
+        # those only for the player's battlers, so a replay that finds one for
+        # another battler knows it came from the peer.
+        def choose_option(user, options, optionNames, prompt, replayed_choice, ai_default_index)
+            ran_default = false
+            chosen = @primary.choose_option(user, options, optionNames, prompt, replayed_choice, ai_default_index) do
+                ran_default = true
+                yield
+            end
+            @sink.record_option_choice(user.index, options.index(chosen)) unless ran_default
+            return chosen
+        end
+    end
 end

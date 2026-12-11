@@ -1,5 +1,27 @@
+# Records each command phase's choices into @recorded_choices, through
+# @decision_sync, for the VS Recorder and for Cable Club, whose command phase
+# doesn't call the base one.
+module PokeBattle_ChoiceLog
+    # Called before a turn's first command phase.
+    def beginRecordedTurn
+        @recorded_choices.push(Array.new(maxBattlerIndex + 1) { [] })
+    end
+
+    # Called after each command phase.
+    def recordChoices
+        @choices.each_with_index do |c, i|
+            @decision_sync.record_command_choice(i, @turnCount, @commandPhasesThisRound + 1, c)
+        end
+    end
+
+    def recordSkippedTurn
+        @recorded_choices.push([])
+    end
+end
+
 module PokeBattle_BattleRecorder
     include PokeBattle_BattleRandomSync
+    include PokeBattle_ChoiceLog
 
     attr_accessor :type # Battle type. 0 for wild, 1 for trainer, 2 for avatar
 
@@ -92,15 +114,8 @@ module PokeBattle_BattleRecorder
         @random_log.push("#{result}#{$/}#{caller}#{$/}")
     end
 
-    def recordChoices
-        @choices.each_with_index do |c, i|
-            @decision_sync.record_command_choice(i, @turnCount, @commandPhasesThisRound + 1, c)
-        end
-    end
-
     def pbCommandPhase
-        @recorded_choices.push([]) # Add turn array
-        (maxBattlerIndex + 1).times { |_i| @recorded_choices[@turnCount].push([]) } # Add array for each battler
+        beginRecordedTurn
         super
         recordChoices
     end
@@ -108,10 +123,6 @@ module PokeBattle_BattleRecorder
     def pbExtraCommandPhase
         super
         recordChoices
-    end
-
-    def recordSkippedTurn
-        @recorded_choices.push([])
     end
 
     # Records the starting state, before the battle changes it.
