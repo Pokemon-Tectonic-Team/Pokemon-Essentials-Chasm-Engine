@@ -265,8 +265,12 @@ class PokeBattle_Battle
             effectHolder.effects.each do |effect, value|
                 effectData = GameData::BattleEffect.try_get(effect)
                 raise _INTL("Effect \"#{effectData.name}\" is not a defined effect.") if effectData.nil?
-                next if effectData.valid_value?(value)
-                raise _INTL("Effect \"#{effectData.name}\" is in invalid state: #{value}")
+                raise _INTL("Effect \"#{effectData.name}\" is in invalid state: #{value}") unless effectData.valid_value?(value)
+                # Logged rather than raised until playtests show no existing mismatches
+                effectData.sub_effects_active_without_main(effectHolder.effects).each do |subEffect|
+                    holderName = effectHolder.is_a?(PokeBattle_Battler) ? effectHolder.pbThis : effectHolder.class.name
+                    PBDebug.log("[Effect mismatch] #{subEffect} is active without #{effect} on #{holderName}")
+                end
             end
         end
     end
