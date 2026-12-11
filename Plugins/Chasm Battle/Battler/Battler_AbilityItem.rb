@@ -227,7 +227,7 @@ class PokeBattle_Battler
             GameData::Ability.getByFlag("MultipleItems").each do |doubleItemAbility|
                 next unless oldAbilities.include?(doubleItemAbility) && !hasAbility?(doubleItemAbility)
                 itemKept = items[0]
-                setItems(itemKept)
+                items[1..].each { |item| removeItem(item) }
                 @battle.pbDisplay(_INTL("{1} dropped all of its items except {2}!", pbThis, getItemName(itemKept)))
                 aiLearnsItem(itemKept)
                 break
