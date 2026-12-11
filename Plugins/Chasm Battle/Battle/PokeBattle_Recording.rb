@@ -257,23 +257,7 @@ module PokeBattle_BattleReplayer
         else
             pbCommandPhaseLoop(false)
         end
-        @choices = []
-        (maxBattlerIndex + 1).times do |i|
-            c = @decision_sync.command_choice(i, @turnCount, @commandPhasesThisRound + 1)
-            if c.nil?
-                @choices.push([])
-                next
-            end
-            @choices.push(c)
-            currentBattlerIndex = @choices.length - 1
-            if @choices[-1][0] == :UseMove
-                if @choices[-1][1] == -1
-                    @choices[-1][2] = @struggle
-                else
-                    @choices[-1][2] = @battlers[currentBattlerIndex].getMoves[@choices[-1][1]] # Restore move from index
-                end
-            end
-        end
+        replayCommandChoices
         investigatorAlerts # Rolls after the foes' choices and before the player's, which include running
         announceFoeAmbush if @turnCount == 0 && @foeAmbushing
         @choices.each_with_index do |c, i|
@@ -286,22 +270,13 @@ module PokeBattle_BattleReplayer
         @scene.pbBeginCommandPhase
         resetPhaseChoices
         pbCommandPhaseLoop(false)
-        @choices = []
-        (maxBattlerIndex + 1).times do |i|
-            c = @decision_sync.command_choice(i, @turnCount, @commandPhasesThisRound + 1)
-            if c.nil?
-                @choices.push([])
-                next
-            end
-            @choices.push(c)
-            currentBattlerIndex = @choices.length - 1
-            if @choices[-1][0] == :UseMove
-                if @choices[-1][1] == -1
-                    @choices[-1][2] = @struggle
-                else
-                    @choices[-1][2] = @battlers[currentBattlerIndex].getMoves[@choices[-1][1]] # Restore move from index
-                end
-            end
+        replayCommandChoices
+    end
+
+    # The decision log restores each move choice's move object.
+    def replayCommandChoices
+        @choices = Array.new(maxBattlerIndex + 1) do |i|
+            @decision_sync.command_choice(i, @turnCount, @commandPhasesThisRound + 1) || []
         end
     end
 end

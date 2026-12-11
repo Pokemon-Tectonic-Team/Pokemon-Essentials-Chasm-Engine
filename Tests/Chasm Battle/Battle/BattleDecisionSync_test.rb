@@ -7,13 +7,15 @@ class BattleDecisionSyncTest < Minitest::Test
     # What LogSourceBackend reads from its battle to restore a move: the battlers' moves and Struggle.
     ReplayBattle = Struct.new(:battlers, :struggle)
     ReplayBattler = Struct.new(:getMoves)
+    MoveStub = Struct.new(:id)
+    STRUGGLE = MoveStub.new(:STRUGGLE)
 
     def setup
         @choices = [[[], []]]
         @switches = {}
         @options = {}
         @sink = BattleDecisionSync::LogSinkBackend.new(recorded_choices: @choices, recorded_switches: @switches, recorded_options: @options)
-        @battle = ReplayBattle.new([ReplayBattler.new(%i[tackle growl]), ReplayBattler.new(%i[ember])], :struggle)
+        @battle = ReplayBattle.new([ReplayBattler.new(%i[tackle growl]), ReplayBattler.new(%i[ember])], STRUGGLE)
     end
 
     def source = BattleDecisionSync::LogSourceBackend.new(battle: @battle, recorded_choices: @choices, recorded_switches: @switches, recorded_options: @options)
@@ -25,9 +27,27 @@ class BattleDecisionSyncTest < Minitest::Test
     end
 
     def test_a_struggle_choice_replays_as_the_battles_struggle
-        @sink.record_command_choice(1, 0, 1, [:UseMove, -1, :struggle_object, 0])
+        @sink.record_command_choice(1, 0, 1, [:UseMove, -1, STRUGGLE, 0])
 
-        assert_equal [:UseMove, -1, :struggle, 0], source.command_choice(1, 0, 1)
+        assert_same STRUGGLE, source.command_choice(1, 0, 1)[2]
+    end
+
+    def test_a_recording_replays_the_same_way_twice
+        @sink.record_command_choice(1, 0, 1, [:UseMove, -1, STRUGGLE, 0])
+        source.command_choice(1, 0, 1)
+
+        assert_same STRUGGLE, source.command_choice(1, 0, 1)[2]
+    end
+
+    # An avatar's fallback move isn't one of its moves, so it is rebuilt from its recorded id.
+    def test_a_move_the_battler_doesnt_know_replays_as_that_move
+        @sink.record_command_choice(1, 0, 1, [:UseMove, -1, MoveStub.new(:EMBER), 0])
+
+        replayed = Pokemon::Move.stub(:new, ->(id) { MoveStub.new(id) }) do
+            PokeBattle_Move.stub(:from_pokemon_move, ->(_battle, move) { move.id }) { source.command_choice(1, 0, 1) }
+        end
+
+        assert_equal [:UseMove, -1, :EMBER, 0], replayed
     end
 
     # The move object isn't Marshal-safe, so the record holds nil in its place, and the battle's

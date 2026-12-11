@@ -61,12 +61,14 @@ module BattleDecisionSync
         end
 
         # For :UseMove, index 2 holds the move object, and recordings are plain
-        # data; replay restores it from the move index. Other choices keep index 2,
-        # which for :UseItem is the item's target. A battler summoned mid-round
-        # has no array for the turn until its first choice is recorded.
+        # data; replay restores it from the move index. Move index -1 is a move
+        # the battler doesn't know (Struggle, an avatar's fallback move), so its
+        # id is kept instead. Other choices keep index 2, which for :UseItem is
+        # the item's target. A battler summoned mid-round has no array for the
+        # turn until its first choice is recorded.
         def record_command_choice(battler_index, turn, phase, choice)
             clone = choice&.clone
-            clone[2] = nil if clone && clone[0] == :UseMove
+            clone[2] = (clone[1] == -1) ? clone[2].id : nil if clone && clone[0] == :UseMove
             (@recorded_choices[turn][battler_index] ||= [])[phase - 1] = clone
         end
     end
@@ -102,10 +104,18 @@ module BattleDecisionSync
             tuple_list = @recorded_choices[turn][battler_index]
             return nil if tuple_list.nil?
             choice = tuple_list[phase - 1]
-            if choice && choice[0] == :UseMove
-                choice[2] = (choice[1] == -1) ? @battle.struggle : @battle.battlers[battler_index].getMoves[choice[1]]
-            end
+            return choice unless choice && choice[0] == :UseMove
+            choice = choice.clone # The log keeps the move's id, so a replay can be read again
+            choice[2] = replayed_move(battler_index, choice)
             return choice
+        end
+
+        private
+
+        def replayed_move(battler_index, choice)
+            return @battle.battlers[battler_index].getMoves[choice[1]] unless choice[1] == -1
+            return @battle.struggle if choice[2] == @battle.struggle.id
+            return PokeBattle_Move.from_pokemon_move(@battle, Pokemon::Move.new(choice[2]))
         end
     end
 
