@@ -1442,6 +1442,8 @@ GameData::BattleEffect.register_effect(:Battler, {
     end,
 })
 
+DEFAULT_TAUNT_DURATION = 4
+
 GameData::BattleEffect.register_effect(:Battler, {
     :id => :Taunt,
     :real_name => "Taunted Turns",

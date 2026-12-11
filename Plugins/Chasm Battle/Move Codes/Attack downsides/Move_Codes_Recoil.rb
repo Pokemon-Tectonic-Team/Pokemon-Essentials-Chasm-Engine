@@ -234,3 +234,23 @@ class PokeBattle_Move_RecoilQuarterOfDamageDealtCriticalHits < PokeBattle_Recoil
     def recoilFactor; return 0.25; end
     def pbCriticalOverride(_user, _target); return 1; end
 end
+
+#===============================================================================
+# User loses one tenth of their total hp in recoil, and becomes taunted for
+# 4 turns. (Ray of Rage)
+#===============================================================================
+class PokeBattle_Move_DisableUserStatusMoves4UserLosesTenthOfTotalHP < PokeBattle_Move
+    def pbEffectAfterAllHits(user, target)
+        return if target.damageState.unaffected
+        user.applyEffect(:Taunt, applyEffectDurationModifiers(getTauntTurns(user), user))
+        return unless user.takesIndirectDamage?
+        @battle.pbDisplay(_INTL("{1} lost some of its HP!", user.pbThis))
+        user.applyFractionalDamage(1.0 / 10.0, true)
+    end
+
+    def getEffectScore(user, _target)
+        score = getHPLossEffectScore(user, 0.1)
+        score -= getTauntEffectScore(user, user)
+        return score
+    end
+end
