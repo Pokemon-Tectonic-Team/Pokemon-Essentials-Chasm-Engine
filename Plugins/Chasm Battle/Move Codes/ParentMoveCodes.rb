@@ -1574,6 +1574,14 @@ class PokeBattle_TypeSuperMove < PokeBattle_Move
     end
 end
 
+# Each subclass must have an initialization method that defines the @typeHated variable
+class PokeBattle_50PercentBonusDamageAgainstTypeMove < PokeBattle_Move
+    def pbBaseDamage(baseDmg, user, target)
+        baseDmg *= 1.5 if target.pbHasType?(@typeHated)
+        return baseDmg
+    end
+end
+
 module EmpoweredMove
     def worksWithNoTargets?; return true; end
 

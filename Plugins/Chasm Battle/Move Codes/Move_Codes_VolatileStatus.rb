@@ -192,6 +192,11 @@ end
 #===============================================================================
 # For 4 rounds, disables the target's non-damaging moves. (Taunt)
 #===============================================================================
+
+def getTauntTurns(target, defaultTurns = DEFAULT_TAUNT_DURATION)
+    return target.boss? ? defaultTurns / 2 : defaultTurns
+end
+
 class PokeBattle_Move_DisableTargetStatusMoves4 < PokeBattle_Move
     def ignoresSubstitute?(_user); return statusMove?; end
 
@@ -210,67 +215,21 @@ class PokeBattle_Move_DisableTargetStatusMoves4 < PokeBattle_Move
         return false
     end
 
-    def getTauntTurns(target)
-        return target.boss? ? @tauntTurns / 2 : @tauntTurns
-    end
-
     def pbEffectAgainstTarget(user, target)
         return if damagingMove?
-        target.applyEffect(:Taunt, applyEffectDurationModifiers(getTauntTurns(target), user))
+        target.applyEffect(:Taunt, applyEffectDurationModifiers(getTauntTurns(target, @tauntTurns), user))
     end
 
     def pbAdditionalEffect(user, target)
         return if target.damageState.substitute
         return if target.effectActive?(:Taunt)
         return true if pbMoveFailedAromaVeil?(user, target)
-        target.applyEffect(:Taunt, applyEffectDurationModifiers(getTauntTurns(target), user))
+        target.applyEffect(:Taunt, applyEffectDurationModifiers(getTauntTurns(target, @tauntTurns), user))
     end
 
     def getTargetAffectingEffectScore(user, target)
         return 0 if target.substituted? && statusMove? && !ignoresSubstitute?(user)
-        return 0 if target.mentalBlockActiveAI?
-        unkownHate = target.unknownMovesCountAI
-        return 0 unless target.hasStatusMove? || unkownHate == 4
-        firstTurnScore = 0
-        lastingScore = 0
-
-        # AI taunts if it has no idea what target is doing
-        if unkownHate == 4
-            firstTurnScore = 50
-            lastingScore += 30
-        end
-
-        # Setup
-        if target.hasSetupStatusMove? && [-1, 2].include?(target.lastRoundMoveCategory) # No point stopping setup that already happened
-            firstTurnScore = 50
-            lastingScore += 30
-        end
-
-        # Hazard
-        if target.hasUseableStatusHazardMove?
-            firstTurnScore = 50
-            lastingScore += 30
-        end
-
-        # Recovery
-        if target.hasRecoveryMove?
-            if target.hp <= target.totalhp * 0.7
-                firstTurnScore = 50
-                lastingScore += 30
-            else
-                lastingScore += 25
-            end
-        end
-
-        if @battle.battleAI.userMovesFirst?(self, user, target)
-            firstTurnScore *= 2
-            firstTurnScore *= 1.3 if user.firstTurn? # Prevent hazards over setting them on lead
-        end
-
-        lastingScore *= (applyEffectDurationModifiers(getTauntTurns(target), user) - 1)
-        score = firstTurnScore + lastingScore
-        score = 220 if score >= 220 # AI shouldnt taunt over kills
-        return score
+        return getTauntEffectScore(user, target)
     end
 end
 
