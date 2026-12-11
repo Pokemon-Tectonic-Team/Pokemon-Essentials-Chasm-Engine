@@ -1,6 +1,6 @@
 require_relative "../../../support/test_helper"
 
-# INVESTIGATOR's alert, live and in a replay.
+# INVESTIGATOR's alert, live and in a replay, and the replay's command phase.
 class BattlePhaseCommandTest < Minitest::Test
     # A TestBattler whose foes are those given.
     class AlertBattler < TestBattler
@@ -33,26 +33,40 @@ class BattlePhaseCommandTest < Minitest::Test
         def pbShowAbilitySplash(*); end
         def pbHideAbilitySplash(*); end
         def pbDisplay(message) = @events.push([:display, message])
+        def pbDisplayBossNarration(message) = @events.push([:narration, message])
         def pbRun(index) = @events.push([:run, index])
         def pbCommandPhaseLoop(_isPlayer); end
         def maxBattlerIndex = @battlers.length - 1
     end
 
+    class Scene
+        def pbBeginCommandPhase; end
+    end
+
     # The replayer's own command phase over those battlers, without opening a recording.
+    # loop_saw holds each battler's choice when the foes' command loop starts.
     class ReplayBattle < AlertBattle
         include PokeBattle_BattleReplayer
 
-        def initialize(battlers, recorded) # rubocop:disable Lint/MissingSuper -- skips the replayer's initialize, which opens a recording
+        attr_reader :loop_saw
+
+        def initialize(battlers, recorded, choices: battlers.map { [:None, 0, nil, -1] }, ambush: nil) # rubocop:disable Lint/MissingSuper -- skips the replayer's initialize, which opens a recording
             @battlers = battlers
-            @choices = battlers.map { [:None, 0, nil, -1] }
+            @playerAmbushing = ambush == :player
+            @foeAmbushing = ambush == :foe
+            @choices = choices
             @events = []
             @decision = 0
             @turnCount = 0
             @commandPhasesThisRound = 0
+            @scene = Scene.new
+            @megaEvolution = [[-1, -1], [-1, -1]]
             @decision_sync = BattleDecisionSync::LogSourceBackend.new(
                 battle: self, recorded_choices: [recorded.map { |choice| [choice] }], recorded_switches: {}, recorded_options: {}
             )
         end
+
+        def pbCommandPhaseLoop(_isPlayer) = @loop_saw = @choices.map(&:first)
 
         def pbRandomSample(array)
             @events.push([:sample, array.map(&:index)])
@@ -60,10 +74,13 @@ class BattlePhaseCommandTest < Minitest::Test
         end
     end
 
+    # Holds the extra moves an ambush takes away.
+    FakePokemon = Struct.new(:extraMovesPerTurn)
+
     def battlers(abilities: [:INVESTIGATOR])
-        user = AlertBattler.new(index: 0, name: "Sleuth", abilities: abilities)
-        left = AlertBattler.new(index: 1, name: "Left")
-        right = AlertBattler.new(index: 3, name: "Right")
+        user = AlertBattler.new(index: 0, name: "Sleuth", abilities: abilities, pokemon: FakePokemon.new(1))
+        left = AlertBattler.new(index: 1, name: "Left", pokemon: FakePokemon.new(1))
+        right = AlertBattler.new(index: 3, name: "Right", pokemon: FakePokemon.new(1))
         ally = AlertBattler.new(index: 2, name: "Ally", fainted: true)
         user.foes = [left, right]
         [left, right].each { |foe| foe.getMoves = [TestMove.new(false), TestMove.new(true)] }
@@ -100,5 +117,48 @@ class BattlePhaseCommandTest < Minitest::Test
         battle.pbCommandPhase
 
         assert_equal [ROLL, [:display, "Sleuth predicts that Right will switch out!"], [:run, 0]], battle.events
+    end
+
+    # A choice left over from last turn would make the loop skip that battler, so its AI
+    # hooks (an avatar's extra moves and target rolls) wouldn't run. The fainted ally
+    # can't choose, so it keeps its own.
+    def test_a_replay_clears_last_turns_choices_before_the_foes_choose
+        stale = [[:UseMove, 0, nil, 1], [:UseMove, 0, nil, 0], [:SwitchOut, 1, nil], [:UseMove, 0, nil, 0]]
+        battle = ReplayBattle.new(battlers, [[:UseMove, 0, nil, 1], [:UseMove, 0, nil, 0], [], [:UseMove, 0, nil, 0]], choices: stale)
+        battle.pbCommandPhase
+
+        assert_equal %i[None None SwitchOut None], battle.loop_saw
+    end
+
+    def test_a_replays_extra_command_phase_clears_last_phases_choices
+        stale = [[:UseMove, 0, nil, 1], [:UseMove, 0, nil, 0], [:SwitchOut, 1, nil], [:UseMove, 0, nil, 0]]
+        battle = ReplayBattle.new(battlers, [], choices: stale)
+        battle.pbExtraCommandPhase
+
+        assert_equal %i[None None SwitchOut None], battle.loop_saw
+    end
+
+    # The extra moves per turn of the player's battler and each foe, the fainted ally skipped.
+    def extra_moves(battle) = [0, 1, 3].map { |i| battle.battlers[i].pokemon.extraMovesPerTurn }
+
+    # The ambushed foes' choices were recorded as :None; running them would make a wild foe flee.
+    def test_a_replayed_player_ambush_skips_the_foes_turn_without_running_them
+        recorded = [[:UseMove, 0, nil, 1], [:None, 0, nil, -1], [], [:None, 0, nil, -1]]
+        battle = ReplayBattle.new(battlers(abilities: []), recorded, ambush: :player)
+        battle.pbCommandPhase
+
+        assert_equal [[:narration, "Your foe was <imp>ambushed</imp>! You get a free turn!"]], battle.events
+        assert_nil battle.loop_saw
+        assert_equal [1, 0, 0], extra_moves(battle)
+    end
+
+    # The ambushed player's choices were recorded as :None; running them would forfeit.
+    def test_a_replayed_foe_ambush_doesnt_make_the_player_forfeit
+        recorded = [[:None, 0, nil, -1], [:UseMove, 0, nil, 0], [], [:UseMove, 0, nil, 0]]
+        battle = ReplayBattle.new(battlers(abilities: []), recorded, ambush: :foe)
+        battle.pbCommandPhase
+
+        assert_equal [[:narration, "You were <imp>ambushed</imp>! The foe gets a free turn!"]], battle.events
+        assert_equal [0, 1, 1], extra_moves(battle)
     end
 end

@@ -29,7 +29,7 @@ class BattleRecordingFormatTest < Minitest::Test
         data = {
             :recorded_choices => [[[[:UseMove, 0, nil, 1, nil, :FIRE]], []], []],
             :recorded_switches => { 1 => [2, 0] },
-            :rules => { "canLose" => true, "size" => "double", "turnstosurvive" => nil },
+            :prepared_settings => { :canLose => true, :sideSizes => [2, 2], :backdropBase => nil },
             :pp_mult => 1.5,
         }
 
@@ -52,6 +52,58 @@ class BattleRecordingFormatTest < Minitest::Test
 
     class Replayer
         include PokeBattle_BattleReplayer
+    end
+
+    FieldWeather = Struct.new(:defaultWeather)
+
+    # What pbPrepareBattle would set for a double lane battle in the rain, with the player ambushing.
+    PREPARED = {
+        :sideSizes => [2, 2], :canLose => false, :canRun => true, :expGain => false, :moneyGain => true,
+        :switchStyle => false, :turnsToSurvive => -1, :showAnims => true, :environment => :Grass,
+        :backdrop => "field", :backdropBase => "grass", :time => 2, :playerAmbushing => true,
+        :foeAmbushing => false, :laneTargeting => true, :doubleShift => false, :shiftEnabled => false
+    }.freeze
+
+    # Records a battle's prepared settings, saves and reads them back, and restores them on a replay.
+    def replayed_settings(prepared, default_weather:, always_flee:)
+        recorder = Replayer.allocate
+        prepared.each { |field, value| recorder.instance_variable_set(:"@#{field}", value) }
+        recorder.instance_variable_set(:@field, FieldWeather.new(default_weather))
+        recorder.instance_variable_set(:@rules, { "alwaysflee" => always_flee })
+        recorder.registerRules
+        saved = round_trip({ :prepared_settings => recorder.instance_variable_get(:@prepared_settings) })
+
+        replay = Replayer.allocate
+        replay.instance_variable_set(:@field, FieldWeather.new(:None))
+        replay.instance_variable_set(:@rules, {})
+        replay.restorePreparedSettings(saved[:prepared_settings])
+        replay
+    end
+
+    # False settings stay false: replaying them as battle rules turned each on.
+    def test_a_replay_restores_the_settings_the_battle_was_prepared_with
+        replay = replayed_settings(PREPARED, default_weather: :Rainstorm, always_flee: true)
+        restored = PokeBattle_BattleRecorder::PREPARED_FIELDS.to_h { |field| [field, replay.instance_variable_get(:"@#{field}")] }
+
+        assert_equal PREPARED, restored
+        assert_equal :Rainstorm, replay.instance_variable_get(:@field).defaultWeather
+        assert_equal({ "alwaysflee" => true }, replay.instance_variable_get(:@rules))
+    end
+
+    def test_a_record_without_prepared_settings_is_refused
+        bytes = PokeBattle_BattleRecorder.encode_record({ :version => Settings::GAME_VERSION, :rules => {} })
+        error = Dir.mktmpdir do |dir|
+            Dir.chdir(dir) do
+                FileUtils.mkdir_p("VSRecorder/File1")
+                File.binwrite("VSRecorder/File1/Battle.dat", bytes)
+                $current_save_file_name = "Saves/File1.rxdata"
+                assert_raises(LoadError) { Replayer.new(nil, "Battle") }
+            end
+        ensure
+            $current_save_file_name = nil
+        end
+
+        assert_equal "Record is not in this version's format.", error.message
     end
 
     def test_a_record_from_another_game_version_is_refused

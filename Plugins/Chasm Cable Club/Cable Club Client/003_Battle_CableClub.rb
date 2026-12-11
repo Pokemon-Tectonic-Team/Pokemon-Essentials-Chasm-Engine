@@ -87,22 +87,14 @@ class PokeBattle_CableClub < PokeBattle_Battle
 
         # Turn skipped due to ambush
         if @turnCount == 0 && @foeAmbushing
-            # The player is ambushed by the foe!
-            pbDisplayBossNarration(_INTL("You were <imp>ambushed</imp>! The foe gets a free turn!"))
-            eachSameSideBattler do |b|
-                b.extraMovesPerTurn = 0
-            end
+            announceFoeAmbush
         else
             pbCommandPhaseLoop(true) # Player chooses their actions
         end
 
         # Turn skipped due to ambush
         if @turnCount == 0 && @playerAmbushing
-            # Player ambushes successfully!
-            pbDisplayBossNarration(_INTL("Your foe was <imp>ambushed</imp>! You get a free turn!"))
-            eachOtherSideBattler do |b|
-                b.extraMovesPerTurn = 0
-            end
+            announcePlayerAmbush
         else
             # Sends the player's choices and receives the opponent's
             pbCommandPhaseLoop(false)

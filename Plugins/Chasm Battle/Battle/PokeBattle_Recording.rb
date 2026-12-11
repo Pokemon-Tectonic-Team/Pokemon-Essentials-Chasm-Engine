@@ -23,7 +23,6 @@ module PokeBattle_BattleRecorder
     attr_accessor :held_items
 
     attr_accessor :save_battle
-    attr_accessor :battle_rules
 
     # A recording holds only these, so loading it doesn't depend on any game
     # class's layout.
@@ -136,23 +135,17 @@ module PokeBattle_BattleRecorder
         super
     end
 
+    # The battle's fields pbPrepareBattle sets from the battle rules and the overworld,
+    # other than the default weather and the "alwaysflee" rule, kept elsewhere.
+    PREPARED_FIELDS = %i[sideSizes canLose canRun expGain moneyGain switchStyle turnsToSurvive showAnims environment
+                         backdrop backdropBase time playerAmbushing foeAmbushing laneTargeting doubleShift shiftEnabled].freeze
+
+    # Records what pbPrepareBattle set, which a replay restores as is: replaying the
+    # battle rules would need each rule's name and value, and the overworld as it was.
     def registerRules
-        @battle_rules = $PokemonTemp.battleRules.clone
-        @battle_rules["canLose"] = @canLose
-        @battle_rules["canRun"] = @canRun
-        @battle_rules["noexp"] = true if !@expGain
-        @battle_rules["nomoney"] = true if !@moneyGain
-        @battle_rules["turnstosurvive"] = @turnsToSurvive
-        @battle_rules["anims"] = true if @showAnims
-        @battle_rules["noanims"] = true if !@showAnims
-        @battle_rules["weather"] = @defaultWeather
-        @battle_rules["environment"] = @environment
-        @battle_rules["backdrop"] = @backdrop
-        @battle_rules["base"] = @backdropBase
-        @battle_rules["playerambush"] = @playerAmbushing
-        @battle_rules["foeambush"] = @foeAmbushing
-        @battle_rules["lanetargeting"] = @laneTargeting
-        @battle_rules["doubleshift"] = @doubleShift
+        @prepared_settings = PREPARED_FIELDS.to_h { |field| [field, instance_variable_get(:"@#{field}")] }
+        @prepared_settings[:defaultWeather] = @field.defaultWeather
+        @prepared_settings[:alwaysflee] = @rules["alwaysflee"]
     end
 
     def getBattleData
@@ -171,16 +164,9 @@ module PokeBattle_BattleRecorder
             :starting_weather => @starting_weather,
             :starting_weather_duration => @starting_weather_duration,
             :held_items => @held_items,
-            :rules => @battle_rules,
+            :prepared_settings => @prepared_settings,
             :endSpeeches => @endSpeeches ? @endSpeeches.clone : "",
             :endSpeechesWin => @endSpeechesWin ? @endSpeechesWin.clone : "",
-            :canRun => @canRun,
-            :switchStyle => @switchStyle,
-            :showAnims => @showAnims,
-            :backdrop => @backdrop,
-            :backdropBase => @backdropBase,
-            :time => @time,
-            :environment => @environment,
             :level_cap => getLevelCap,
             :version => Settings::GAME_VERSION
         })
@@ -209,28 +195,17 @@ module PokeBattle_BattleReplayer
         raise _INTL("Record {1} does not exist", file_name) unless File.exist?("./VSRecorder/#{save_file_name}/#{file_name}.dat")
         battle = PokeBattle_BattleRecorder.decode_record(File.binread("./VSRecorder/#{save_file_name}/#{file_name}.dat"))
         raise LoadError, _INTL("Record is from a different version ({1}), and cannot be opened.", battle[:version]) if battle[:version] != Settings::GAME_VERSION
+        # Records made before the prepared settings were recorded hold battle rules instead
+        raise LoadError, _INTL("Record is not in this version's format.") unless battle[:prepared_settings]
 
         @player_info               = PokeBattle_BattleRecorder.load_trainers(battle[:player_info])
         @opponent_info             = PokeBattle_BattleRecorder.load_trainers(battle[:opponent_info])
         @player_party              = PokeBattle_BattleRecorder.load_party(battle[:player_party])
         @opponent_party            = PokeBattle_BattleRecorder.load_party(battle[:opponent_party])
 
-        echo_rules_debug = false
-        arg_rules = ["terrain", "weather", "environment", "environ", "backdrop", "battleback", "base", "outcome", "outcomevar", "turnstosurvive"]
-        echoln("=====REPLAY RULES BEGIN=====") if echo_rules_debug
-        battle[:rules].each_pair { |rule, val|
-            echoln("RULE : #{rule} - #{val}") if echo_rules_debug
-            if arg_rules.include?(rule)
-                setBattleRule(rule, val)
-            elsif rule == "size"
-                setBattleRule(val)
-            else
-                setBattleRule(rule)
-            end
-        }
-        echoln("=====REPLAY RULES END=====") if echo_rules_debug
-
         super(scene, @player_party, @opponent_party, @player_info, @opponent_info, battle[:type])
+
+        restorePreparedSettings(battle[:prepared_settings])
 
         @player_party_starts       = battle[:player_party_starts]
         @opponent_party_starts     = battle[:opponent_party_starts]
@@ -239,9 +214,6 @@ module PokeBattle_BattleReplayer
         @starting_weather_duration = battle[:starting_weather_duration]
         @endSpeeches               = battle[:endSpeeches]
         @endSpeechesWin            = battle[:endSpeechesWin]
-        @canRun                    = battle[:canRun]
-        @switchStyle               = battle[:switchStyle]
-        @showAnims                 = battle[:showAnims]
         @level_cap                 = battle[:level_cap]
         @recorded_choices          = battle[:recorded_choices]
         @recorded_switches         = battle[:recorded_switches]
@@ -253,10 +225,6 @@ module PokeBattle_BattleReplayer
         @save_battle               = false
         @is_replayed               = true
         @is_recorded               = false
-        @backdrop                  = battle[:backdrop]
-        @backdropBase              = battle[:backdropBase]
-        @time                      = battle[:time]
-        @environment               = battle[:environment]
         @expGain                   = false
 
         @party1starts              = @player_party_starts
@@ -268,12 +236,27 @@ module PokeBattle_BattleReplayer
         @bossBattle = true if battle[:type] == 2
     end
 
+    # Stands in for pbPrepareBattle, which a replay doesn't run.
+    # @param settings [Hash] what registerRules recorded
+    def restorePreparedSettings(settings)
+        PREPARED_FIELDS.each { |field| instance_variable_set(:"@#{field}", settings[field]) }
+        @field.defaultWeather = settings[:defaultWeather]
+        @rules["alwaysflee"] = settings[:alwaysflee]
+    end
+
     def pbLogRandomRoll(result)
         @random_log.push("#{result}\n#{caller}\n")
     end
 
     def pbCommandPhase
-        pbCommandPhaseLoop(false)
+        @scene.pbBeginCommandPhase
+        resetPhaseChoices # Otherwise pbCommandPhaseLoop skips each battler still holding last turn's choice
+        preSelectionAlerts
+        if @turnCount == 0 && @playerAmbushing
+            announcePlayerAmbush
+        else
+            pbCommandPhaseLoop(false)
+        end
         @choices = []
         (maxBattlerIndex + 1).times do |i|
             c = @decision_sync.command_choice(i, @turnCount, @commandPhasesThisRound + 1)
@@ -292,12 +275,16 @@ module PokeBattle_BattleReplayer
             end
         end
         investigatorAlerts # Rolls after the foes' choices and before the player's, which include running
+        announceFoeAmbush if @turnCount == 0 && @foeAmbushing
         @choices.each_with_index do |c, i|
-            pbRun(i) if c[0] == :None && !@battlers[i].fainted? # If no action was taken and the battler is able (run/forfeit)
+            next if c[0] != :None || @battlers[i].fainted? || ambushedThisTurn?(i)
+            pbRun(i) # The battler could act but took no action, so it ran or forfeited
         end
     end
 
     def pbExtraCommandPhase
+        @scene.pbBeginCommandPhase
+        resetPhaseChoices
         pbCommandPhaseLoop(false)
         @choices = []
         (maxBattlerIndex + 1).times do |i|
@@ -349,10 +336,6 @@ def playRecordedBattle(record_name)
         pbMessage(_INTL("This record cannot be opened ({1}).", e.message))
         return
     end
-
-    pbPrepareBattle(battle)
-    battle.registerRules
-    $PokemonTemp.clearBattleRules
 
     setLevelCap(battle.level_cap, false)
 

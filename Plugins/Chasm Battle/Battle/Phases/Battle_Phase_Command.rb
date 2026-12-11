@@ -225,11 +225,7 @@ class PokeBattle_Battle
 
         # Turn skipped due to ambush
         if @turnCount == 0 && @playerAmbushing
-            # Player ambushes successfully!
-            pbDisplayBossNarration(_INTL("Your foe was <imp>ambushed</imp>! You get a free turn!"))
-            eachOtherSideBattler do |b|
-                b.extraMovesPerTurn = 0
-            end
+            announcePlayerAmbush
         else
             # AI chooses their actions
             pbCommandPhaseLoop(false)
@@ -241,16 +237,34 @@ class PokeBattle_Battle
 
         # Turn skipped due to ambush
         if @turnCount == 0 && @foeAmbushing
-            # The player is ambushed by the foe!
-            pbDisplayBossNarration(_INTL("You were <imp>ambushed</imp>! The foe gets a free turn!"))
-            eachSameSideBattler do |b|
-                b.extraMovesPerTurn = 0
-            end
+            announceFoeAmbush
         else
             pbCommandPhaseLoop(true) # Player chooses their actions
         end
 
         triggerAllChoicesDialogue
+    end
+
+    # The player ambushes the foes, who choose nothing on turn 0.
+    def announcePlayerAmbush
+        pbDisplayBossNarration(_INTL("Your foe was <imp>ambushed</imp>! You get a free turn!"))
+        eachOtherSideBattler do |b|
+            b.extraMovesPerTurn = 0
+        end
+    end
+
+    # The foes ambush the player, who chooses nothing on turn 0.
+    def announceFoeAmbush
+        pbDisplayBossNarration(_INTL("You were <imp>ambushed</imp>! The foe gets a free turn!"))
+        eachSameSideBattler do |b|
+            b.extraMovesPerTurn = 0
+        end
+    end
+
+    # Whether an ambush took the battler's choice on turn 0.
+    def ambushedThisTurn?(idxBattler)
+        return false unless @turnCount == 0
+        return @battlers[idxBattler].opposes? ? @playerAmbushing : @foeAmbushing
     end
 
     def preSelectionAlerts
