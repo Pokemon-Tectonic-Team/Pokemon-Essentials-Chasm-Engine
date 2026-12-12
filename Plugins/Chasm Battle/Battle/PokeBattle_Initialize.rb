@@ -61,7 +61,7 @@ class PokeBattle_Battle
     attr_accessor :autoTestingIndex
     attr_accessor :honorAura
     attr_accessor :expStored
-    attr_reader	  :curses
+    attr_reader   :curses
     attr_accessor :expCapped
     attr_accessor :turnsToSurvive
     attr_accessor :playerAmbushing
@@ -157,14 +157,14 @@ class PokeBattle_Battle
         @ballsUsed = 0
         @lastUsedPokeball = nil
         @messagesBlocked = false
-        @bossBattle		   = false
-        @autoTesting	   = false
+        @bossBattle        = false
+        @autoTesting       = false
         @autoTestingIndex = 1
         @commandPhasesThisRound = 0
         @honorAura = false
         @curses = []
-        @expStored		   = 0
-        @expCapped		   = false
+        @expStored         = 0
+        @expCapped         = false
         @turnsToSurvive = -1
         @playerAmbushing = false
         @foeAmbushing = false
@@ -255,8 +255,9 @@ class PokeBattle_Battle
         # end
     end
 
+    # move is a Pokémon's move or a battle move; a battle move is read as it is.
     def aiAutoKnowsMove?(move, pokemon)
-        battleMove = getBattleMoveInstanceFromID(move.id)
+        battleMove = move.is_a?(PokeBattle_Move) ? move : getBattleMoveInstanceFromID(move.id)
         autoKnow = battleMove.aiAutoKnows?(pokemon)
         autoKnowTypes = [:FLEX]
         return true if battleMove.types.intersect?(autoKnowTypes)
