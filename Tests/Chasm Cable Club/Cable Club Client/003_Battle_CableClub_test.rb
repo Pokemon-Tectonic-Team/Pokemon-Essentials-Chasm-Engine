@@ -133,7 +133,7 @@ class CableClubRecordingTest < Minitest::Test
     class RecordedCableClubBattle < PokeBattle_CableClub
         Field = Struct.new(:weather, :weatherDuration, :defaultWeather)
 
-        def initialize(player, opponent) # rubocop:disable Lint/MissingSuper -- a fake: sets only its own state, skipping the real initializer by design
+        def initialize(player, opponent, client_id: 1) # rubocop:disable Lint/MissingSuper -- a fake: sets only its own state, skipping the real initializer by design
             @player = [player]
             @opponent = [opponent]
             @party1 = player.party
@@ -145,7 +145,7 @@ class CableClubRecordingTest < Minitest::Test
             @items = []
             @endSpeeches = ["Lost"]
             @endSpeechesWin = ["Won"]
-            @client_id = 1
+            @client_id = client_id
             @internalBattle = false
             startRecording
         end
@@ -168,6 +168,56 @@ class CableClubRecordingTest < Minitest::Test
         include PokeBattle_BattleReplayer
 
         attr_reader :internalBattle
+    end
+
+    # A replay in which both battlers have fainted, and each has Investigator. It notes what it
+    # does, rather than doing it.
+    class FaintedReplay < ReplayedCableClubBattle
+        Battler = Struct.new(:battle, :index, :fainted) do
+            def fainted? = fainted
+            def hasActiveAbility?(ability) = ability == :INVESTIGATOR
+            def eachOpposing = yield(battle.battlers[index ^ 1])
+            def pbThis(_lowerCase = false) = "Battler #{index}"
+            def pbEffectsOnSwitchIn(_switchIn); end
+        end
+
+        attr_reader :battlers, :replaced, :messages, :samples
+
+        def initialize(*)
+            super
+            @battlers = [0, 1].map { |index| Battler.new(self, index, true) }
+            @choices = [[:None], [:None]]
+            @decision = 0
+            @battleAI = Struct.new(:resetPrecalculations).new
+            @replaced = []
+            @messages = []
+            @samples = 0
+        end
+
+        def pbJudge; end
+        def pbCanChooseNonActive?(_index) = true
+        def pbOwnedByPlayer?(index) = index.even?
+        def wildBattle? = false
+        def trainerBattle? = true
+        def pbSwitchInBetween(_index, **) = 1
+        def pbGetReplacementPokemonIndex(_index) = 1
+        def pbPriority(_ignoreQuickClaw) = []
+
+        def pbRecallAndReplace(index, _party_index)
+            @replaced.push(index)
+            @battlers[index].fainted = false
+        end
+
+        def pbCheckGlobalAbility(_ability) = true
+        def eachSameSideBattler = yield(@battlers[0])
+        def pbShowAbilitySplash(*); end
+        def pbHideAbilitySplash(*); end
+        def pbDisplay(message) = @messages.push(message)
+
+        def pbRandomSample(array)
+            @samples += 1
+            array.first
+        end
     end
 
     def setup
@@ -193,8 +243,8 @@ class CableClubRecordingTest < Minitest::Test
 
     # Starts the battle, which desyncs after a roll and a switch, then saves it as do_battle does.
     # @return [Hash] the saved recording, or what the block returns, run where the file can be opened
-    def desynced_recording
-        battle = RecordedCableClubBattle.new(@player, @partner)
+    def desynced_recording(client_id: 1)
+        battle = RecordedCableClubBattle.new(@player, @partner, client_id: client_id)
         battle.registerRules
         desync = lambda { |*|
             battle.random.push(7)
@@ -224,6 +274,39 @@ class CableClubRecordingTest < Minitest::Test
         replay = desynced_recording { ReplayedCableClubBattle.new(nil, "Last online battle") }
 
         assert_attributes({ :client_id => 1, :built_online => true, :internalBattle => false }, replay)
+    end
+
+    def replay_of(client_id)
+        desynced_recording(client_id: client_id) { FaintedReplay.new(nil, "Last online battle") }
+    end
+
+    # Client 1 goes through the battlers in client 0's order, so the foe's comes first.
+    def test_a_replay_replaces_fainted_battlers_in_the_battles_order
+        replaced = [nil, 0, 1].map do |client_id|
+            replay = replay_of(client_id)
+            replay.pbEORSwitch
+            replay.replaced
+        end
+
+        assert_equal [[0, 1], [0, 1], [1, 0]], replaced
+    end
+
+    def test_a_replay_goes_through_battlers_in_the_battles_order
+        assert_equal([[0, 1], [0, 1], [1, 0]], [nil, 0, 1].map { |client_id| replay_of(client_id).pbSyncedBattlerIndices })
+    end
+
+    # As online, where the foe's last battler always reaches the exchange of choices.
+    def test_only_an_online_replay_always_lets_the_foes_last_battler_show_commands
+        assert_equal([false, true], [nil, 1].map { |client_id| replay_of(client_id).pbCanShowCommands?(1) })
+    end
+
+    # A roll the battle didn't take would shift every later one.
+    def test_investigator_takes_no_roll_in_an_online_replay
+        replay = replay_of(1)
+        replay.investigatorAlerts
+
+        assert_equal ["Battler 0 cannot get a read on the opposing team!"], replay.messages
+        assert_equal 0, replay.samples
     end
 
     def test_a_failed_save_does_not_raise

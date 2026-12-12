@@ -222,6 +222,7 @@ module PokeBattle_BattleReplayer
         @opponent_party            = PokeBattle_BattleRecorder.load_party(battle[:opponent_party])
 
         @client_id                 = battle[:client_id] # Before super, which reads is_online?
+        extend(PokeBattle_OnlineOrder) if is_online?
 
         super(scene, @player_party, @opponent_party, @player_info, @opponent_info, battle[:type])
 

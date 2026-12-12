@@ -96,6 +96,7 @@ module PluginFiles
         "Chasm Battle/Abilities/Ability Event Handlers/Other Triggers/OnItemActivatedAbilities.rb",
         "Chasm Battle/Battle/PokeBattle_Battle.rb",
         "Chasm Battle/Battle/Actions/Battle_Action_AttacksPriority.rb",
+        "Chasm Battle/Battle/Actions/Battle_Action_Switching.rb",
         "Chasm Battle/Battle/BattleDecisionSync.rb",
         "Chasm Battle/Battle/BattleRandomSource.rb",
         "Chasm Battle/Battle/PokeBattle_BattleRandomSync.rb",
