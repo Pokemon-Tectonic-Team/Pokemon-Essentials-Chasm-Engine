@@ -36,6 +36,12 @@ class TestHelperTest < Minitest::Test
         assert_empty GameData::Type::DATA
     end
 
+    def test_git_reads_no_global_or_system_config
+        scopes = IO.popen(["git", "config", "--list", "--show-scope"], err: File::NULL, &:read)
+
+        assert_empty scopes.lines.grep(/\A(global|system)\t/)
+    end
+
     def test_requiring_the_helper_again_returns_false
         assert_same false, require_relative("../support/test_helper")
     end
