@@ -1,3 +1,4 @@
+require "tmpdir"
 require_relative "../../support/test_helper"
 
 # The command phase of an online battle: its order, and the choices exchanged with the peer
@@ -119,6 +120,101 @@ class BattleCableClubTest < Minitest::Test
 
     def test_the_peers_index_flips_the_side_but_keeps_no_battler
         assert_equal([-1, 1, 0, 3, 2, 5, 4], (-1..5).map { |index| CableClub.peer_index(index) })
+    end
+end
+
+# The VS Recorder file of an online battle.
+class CableClubRecordingTest < Minitest::Test
+    include RulesHelpers
+
+    PokemonTemp = Struct.new(:regionalDexes)
+
+    # A battle with its parties and trainers, but no connection or scene.
+    class RecordedCableClubBattle < PokeBattle_CableClub
+        Field = Struct.new(:weather, :weatherDuration, :defaultWeather)
+
+        def initialize(player, opponent) # rubocop:disable Lint/MissingSuper -- a fake: sets only its own state, skipping the real initializer by design
+            @player = [player]
+            @opponent = [opponent]
+            @party1 = player.party
+            @party2 = opponent.party
+            @party1starts = @party2starts = [0]
+            @sideSizes = [1, 1]
+            @field = Field.new(:None, 0, :None)
+            @rules = {}
+            @items = []
+            @endSpeeches = ["Lost"]
+            @endSpeechesWin = ["Won"]
+            startRecording
+        end
+    end
+
+    def setup
+        create_type(id: :NORMAL)
+        create_ability(id: :RUNAWAY)
+        create_species(id: :EEVEE, abilities: [:RUNAWAY], happiness: 0)
+        $PokemonTemp = PokemonTemp.new([])
+        $game_variables = { LEVEL_CAP_VAR => 40 }
+        $current_save_file_name = "Saves/File1.rxdata"
+        @player = with_party(Player.new("Luna", :PLAYER), 2)
+        @partner = with_party(NPCTrainer.new("Blue", :RIVAL), 1)
+        @partner.standby_party = [make_pokemon(:EEVEE, level: 30)]
+    end
+
+    def teardown
+        $PokemonTemp = $game_variables = $current_save_file_name = $battle = nil
+    end
+
+    def with_party(trainer, size)
+        trainer.party = Array.new(size) { make_pokemon(:EEVEE, level: 20) }
+        trainer
+    end
+
+    # Starts the battle, which desyncs after a roll and a switch, then saves it as do_battle does.
+    # @return [Hash] the saved recording
+    def desynced_recording
+        battle = RecordedCableClubBattle.new(@player, @partner)
+        battle.registerRules
+        desync = lambda { |*|
+            battle.random.push(7)
+            battle.recorded_switches[1] = [2]
+            @player.party.first.hp = 1
+            raise CableClub::DesyncError, "RNG call count mismatch"
+        }
+        Dir.mktmpdir do |dir|
+            Dir.chdir(dir) do
+                PBDebug.stub(:log, desync) { assert_raises(CableClub::DesyncError) { battle.pbStartBattle } }
+                CableClub.save_recording(battle)
+                PokeBattle_BattleRecorder.decode_record(File.binread("VSRecorder/File1/Last online battle.dat"))
+            end
+        end
+    end
+
+    def test_a_desynced_battle_saves_what_it_recorded
+        saved = desynced_recording
+
+        assert_equal [1, [7], { 1 => [2] }, 40], saved.values_at(:type, :random, :recorded_switches, :level_cap)
+        assert_equal [1, 1], saved[:prepared_settings][:sideSizes]
+    end
+
+    def test_a_failed_save_does_not_raise
+        battle = RecordedCableClubBattle.new(@player, @partner)
+        failed = ->(*) { raise Errno::EACCES }
+        warnings = []
+        CableClub.stub(:echoln, ->(line) { warnings.push(line) }) do
+            battle.stub(:saveBattle, failed) { CableClub.save_recording(battle) }
+        end
+
+        assert_equal ["WARNING: Couldn't save the online battle's recording (Permission denied)"], warnings
+    end
+
+    # Tribes count the partner's whole roster, not only the Pokémon picked.
+    def test_a_saved_battle_holds_both_sides_as_they_started
+        party = @player.party.map(&:to_record)
+        partner = @partner.to_record
+        saved = desynced_recording
+
+        assert_equal [party, [partner], partner[:party]], saved.values_at(:player_party, :opponent_info, :opponent_party)
     end
 end
 

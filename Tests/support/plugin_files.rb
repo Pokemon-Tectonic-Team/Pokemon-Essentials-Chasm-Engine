@@ -46,6 +46,7 @@ module PluginFiles
         "Chasm Game Data/Trainers and Player/Player_PokeDex.rb",
         "Chasm Battle/TribalBonus.rb",
         "Chasm Battle/FormHandlers.rb",
+        "Chasm Battle/LevelingAndStats/LevelCaps.rb",
         "Chasm Battle/LevelingAndStats/StyleValues.rb",
         "Chasm Battle/LevelingAndStats/GlobalStatCalc.rb",
         "Chasm Battle/Pokemon/Pokemon.rb",

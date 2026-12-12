@@ -100,6 +100,7 @@ module CableClub
         setBattleRule("terrain", :None)
         setBattleRule("backdrop", "indoor1")
         pbPrepareBattle(battle)
+        battle.registerRules
         $PokemonTemp.clearBattleRules
         exc = nil
         pbBattleAnimation(trainerbgm, battle.singleBattle? ? 1 : 3, [partner]) {
@@ -139,7 +140,17 @@ module CableClub
                 end
             }
         }
+        # Here, not in pbEndOfBattle, which a desync or a disconnection skips.
+        save_recording(battle)
         raise exc if exc
+    end
+
+    # Saves the battle for the VS Recorder. A failure mustn't end the session, or hide
+    # the disconnection that ended the battle.
+    def self.save_recording(battle)
+        battle.saveBattle("Last online battle")
+    rescue StandardError => e
+        echoln("WARNING: Couldn't save the online battle's recording (#{e.message})")
     end
 
     def self.do_trade(index, you, your_pkmn)

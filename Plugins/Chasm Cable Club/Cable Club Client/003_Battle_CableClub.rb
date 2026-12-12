@@ -9,6 +9,7 @@ end
 class PokeBattle_CableClub < PokeBattle_Battle
     include PokeBattle_BattleRandomSync
     include PokeBattle_ChoiceLog
+    include PokeBattle_RecordingFile
 
     # How many random values to ask the server for at the start of the battle, and
     # at least how many whenever a roll finds none buffered.
@@ -65,6 +66,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
     # ones, so neither client can dictate rolls to the other. Each roll and
     # decision is also recorded, as the VS Recorder records them.
     def startRecording
+        @type = 1 # A trainer battle
         @recorded_choices = []
         @recorded_switches = {}
         @recorded_options = {}
