@@ -20,7 +20,7 @@ class PokeBattle_Move_UseRandomUserMoveIfAsleep < PokeBattle_Move
             @battle.pbDisplay(_INTL("But it failed, since {1} isn't asleep!", user.pbThis(true))) if show_message
             return true
         end
-        if getSleepTalkMoves(user).length == 0
+        if getSleepTalkMoves(user).empty?
             if show_message
                 @battle.pbDisplay(_INTL("But it failed, since none of {1}'s moves can be used from Sleep Talk!", user.pbThis(true)))
             end
@@ -39,8 +39,8 @@ class PokeBattle_Move_UseRandomUserMoveIfAsleep < PokeBattle_Move
     end
 
     def getDetailsForMoveDex(detailsList = [])
-        detailsList << _INTL("Can't call focusing moves, moves that call other moves, " +
-        "Two Turn moves, Mimic, or Sketch.")
+        detailsList << _INTL("Can't call focusing moves, moves that call other moves, " \
+                             "Two Turn moves, Mimic, or Sketch.")
     end
 end
 
@@ -64,13 +64,13 @@ class PokeBattle_Move_UseRandomMoveFromUserParty < PokeBattle_Move
     end
 
     def pbMoveFailed?(user, _targets, show_message)
-        if getAssistMoves(user).length == 0
+        if getAssistMoves(user).empty?
             if show_message
                 @battle.pbDisplay(_INTL("But it failed, since there are no moves {1} can use!", user.pbThis(true)))
             end
             return true
         end
-        
+
         return false
     end
 
@@ -80,9 +80,9 @@ class PokeBattle_Move_UseRandomMoveFromUserParty < PokeBattle_Move
     end
 
     def getDetailsForMoveDex(detailsList = [])
-        detailsList << _INTL("Can't call moves that alter the moveset, moves that counter, moves that " +
-            "redirect or steal moves, moves that steal items, Focusing moves, moves that force switches, " +
-            "two turn moves, Protect moves, Helping Hand moves, moves that call other moves, or Destiny Bond.")
+        detailsList << _INTL(
+            "Can't call moves that alter the moveset, moves that counter, moves that redirect or steal moves, moves that steal items, Focusing moves, moves that force switches, two turn moves, Protect moves, Helping Hand moves, moves that call other moves, or Destiny Bond." # rubocop:disable Layout/LineLength
+        )
     end
 end
 
@@ -95,7 +95,7 @@ class PokeBattle_Move_UseRandomNonSignatureMove < PokeBattle_Move
     def initialize(battle, move)
         super
         @metronomeMoves = []
-        GameData::Move::DATA.keys.each do |move_id|
+        GameData::Move::DATA.each_key do |move_id|
             move_data = GameData::Move.get(move_id)
             next unless move_data.learnable?
             next if move_data.uninvocable?
@@ -103,8 +103,8 @@ class PokeBattle_Move_UseRandomNonSignatureMove < PokeBattle_Move
             next if move_data.empoweredMove?
             if battle
                 next unless battle.canInvokeMove?(move_id)
-            else
-                next if move_data.uninvocable?
+            elsif move_data.uninvocable?
+                next
             end
             @metronomeMoves.push(move_data.id)
         end
@@ -128,9 +128,9 @@ class PokeBattle_Move_UseRandomNonSignatureMove < PokeBattle_Move
     end
 
     def getDetailsForMoveDex(detailsList = [])
-        detailsList << _INTL("Can't call moves that affect the moveset, moves that redirect or steal moves, " +
-            "moves that steal items, Recharge moves, moves that counter, Focus moves, " +
-            "Protect moves, Helping Hand moves, Snore, After You, or Quash.")
+        detailsList << _INTL(
+            "Can't call moves that affect the moveset, moves that redirect or steal moves, moves that steal items, Recharge moves, moves that counter, Focus moves, Protect moves, Helping Hand moves, Snore, After You, or Quash." # rubocop:disable Layout/LineLength
+        )
     end
 end
 
@@ -143,7 +143,7 @@ class PokeBattle_Move_UseChoiceOf3RandomNonSignatureStatusMoves < PokeBattle_Mov
     def initialize(battle, move)
         super
         @discoverableMoves = []
-        GameData::Move::DATA.keys.each do |move_id|
+        GameData::Move::DATA.each_key do |move_id|
             move_data = GameData::Move.get(move_id)
             next unless move_data.category == 2 # Status moves only
             next if move_data.function_code == "Invalid"
@@ -151,8 +151,8 @@ class PokeBattle_Move_UseChoiceOf3RandomNonSignatureStatusMoves < PokeBattle_Mov
             next unless move_data.learnable?
             if battle
                 next unless battle.canInvokeMove?(move_id)
-            else
-                next if move_data.uninvocable?
+            elsif move_data.uninvocable?
+                next
             end
             @discoverableMoves.push(move_data.id)
         end
@@ -169,17 +169,8 @@ class PokeBattle_Move_UseChoiceOf3RandomNonSignatureStatusMoves < PokeBattle_Mov
             end
         end
 
-        if @battle.autoTesting
-            @chosenMove = validMoves.sample
-        elsif !user.pbOwnedByPlayer? # Trainer AI
-            @chosenMove = validMoves[0]
-        elsif !replayed_choice.nil?
-            @chosenMove = replayed_choice
-        else
-            chosenIndex = @battle.scene.pbChooseWithThinkingLoop(_INTL("Which move should {1} use?", user.pbThis(true)),validMoveNames)
-            @chosenMove = validMoves[chosenIndex]
-            return @chosenMove
-        end
+        @chosenMove = pbChooseOption(user, validMoves, validMoveNames,
+                                      _INTL("Which move should {1} use?", user.pbThis(true)), replayed_choice)
     end
 
     def pbEffectGeneral(user)
@@ -195,9 +186,9 @@ class PokeBattle_Move_UseChoiceOf3RandomNonSignatureStatusMoves < PokeBattle_Mov
     end
 
     def getDetailsForMoveDex(detailsList = [])
-        detailsList << _INTL("Can't call Signature moves, moves that affect the moveset, " + 
-            "Recharge moves, moves that counter, Focus moves, Protect moves, Helping Hand moves, " +
-            "or moves that call another move.")
+        detailsList << _INTL(
+            "Can't call Signature moves, moves that affect the moveset, Recharge moves, moves that counter, Focus moves, Protect moves, Helping Hand moves, or moves that call another move."
+        )
     end
 end
 
@@ -296,17 +287,8 @@ class PokeBattle_Move_UseChoiceOf3RandomNonSignatureNonPsychicDamagingMoves < Po
             end
         end
 
-        if @battle.autoTesting
-            @chosenMove = validMoves.sample
-        elsif !user.pbOwnedByPlayer? # Trainer AI
-            @chosenMove = validMoves[0]
-        elsif !replayed_choice.nil?
-            @chosenMove = replayed_choice
-        else
-            chosenIndex = @battle.scene.pbChooseWithThinkingLoop(_INTL("Which move should {1} use?", user.pbThis(true)),validMoveNames)
-            @chosenMove = validMoves[chosenIndex]
-            return @chosenMove
-        end
+        @chosenMove = pbChooseOption(user, validMoves, validMoveNames,
+                                      _INTL("Which move should {1} use?", user.pbThis(true)), replayed_choice)
     end
 
     def pbEffectGeneral(user)
@@ -320,7 +302,7 @@ class PokeBattle_Move_UseChoiceOf3RandomNonSignatureNonPsychicDamagingMoves < Po
     def getEffectScore(user, _target)
         return randomMovesEffectScore(user, self)
     end
-    
+
     def getDetailsForMoveDex(detailsList = [])
         detailsList << _INTL("Moves that can be rolled:")
         @selectableMoves.each do |moveID|

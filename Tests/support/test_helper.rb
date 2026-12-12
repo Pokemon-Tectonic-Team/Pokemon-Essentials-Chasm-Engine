@@ -42,6 +42,7 @@ require_relative "test_reset"
 require_relative "record_factories"
 require_relative "move_factory"
 require_relative "assertions"
+require_relative "rules_helpers"
 
 CoreScripts.load(File.join(repo_root, "Data", "Scripts.rxdata"), PluginFiles::CORE_SCRIPTS)
 require_relative "localisation_stubs"
