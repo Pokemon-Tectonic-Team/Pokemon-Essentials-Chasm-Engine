@@ -60,7 +60,7 @@ class Interpreter
             return
         end
         # Check all map events for one that wants to start, and set it up
-        for event in $game_map.events.values
+        $game_map.events.each_value do |event|
             next unless event.starting
             if event.trigger < 3 # Isn't autorun or parallel processing
                 event.lock
@@ -70,7 +70,7 @@ class Interpreter
             return
         end
         # Check all common events for one that is autorun, and set it up
-        for common_event in $data_common_events.compact
+        $data_common_events.compact.each do |common_event|
             next if common_event.trigger != 1 || !$game_switches[common_event.switch_id]
             setup(common_event.list, 0)
             return
@@ -106,7 +106,7 @@ class Interpreter
             # Do nothing if any event or the player is in the middle of a move route
             if @move_route_waiting
                 return if $game_player.move_route_forcing
-                for event in $game_map.events.values
+                $game_map.events.each_value do |event|
                     return if event.move_route_forcing
                 end
                 @move_route_waiting = false
@@ -134,11 +134,11 @@ class Interpreter
     # * Execute script
     #-----------------------------------------------------------------------------
     def execute_script(script)
-        result = eval(script)
+        result = eval(script) # rubocop:disable Security/Eval -- runs the event's own Script command
         return result
-    	rescue Exception
+    rescue Exception # rubocop:disable Lint/RescueException -- a broken event script raises SyntaxError and others outside StandardError; exits and resets are re-raised below
         e = $!
-        raise if e.is_a?(SystemExit) || "#{e.class}" == "Reset"
+        raise if e.is_a?(SystemExit) || e.instance_of?(::Reset)
         event = get_self
         s = "Backtrace:\r\n"
         message = pbGetExceptionMessage(e)
@@ -148,20 +148,20 @@ class Interpreter
                 if line[/^\s*\(/]
                     message += "\r\n***Line '#{line}' shouldn't begin with '('. Try\r\n"
                     message += "putting the '(' at the end of the previous line instead,\r\n"
-                    message += "or using 'extendtext.exe'."
+                    message += "or using 'Tools/extendtext.exe'."
                 end
                 if line[/::\s*$/]
                     message += "\r\n***Line '#{line}' can't end with '::'. Try putting\r\n"
-                    message += "the next word on the same line, e.g. 'PBSpecies:" + ":MEW'"
+                    message += "the next word on the same line, e.g. 'PBSpecies::MEW'"
                 end
             end
         else
-            for bt in e.backtrace[0, 10]
-                s += bt + "\r\n"
+            e.backtrace[0, 10].each do |bt|
+                s += "#{bt}\r\n"
             end
             s.gsub!(/Section(\d+)/) { $RGSS_SCRIPTS[::Regexp.last_match(1).to_i][1] }
         end
-        message = "Exception: #{e.class}\r\nMessage: " + message + "\r\n"
+        message = "Exception: #{e.class}\r\nMessage: #{message}\r\n"
         message += "\r\n***Full script:\r\n#{script}\r\n"
         if event && $game_map
             map_name = begin
@@ -171,10 +171,6 @@ class Interpreter
             end || "???"
             err  = "Script error in event #{event.id} (coords #{event.x},#{event.y}), map #{$game_map.map_id} (#{map_name}):\r\n"
             err += "#{message}\r\n#{s}"
-            if e.is_a?(Hangup)
-                $EVENTHANGUPMSG = err
-                raise
-            end
         elsif $game_map
             map_name = begin
                 $game_map.name
@@ -183,16 +179,13 @@ class Interpreter
             end || "???"
             err = "Script error in map #{$game_map.map_id} (#{map_name}):\r\n"
             err += "#{message}\r\n#{s}"
-            if e.is_a?(Hangup)
-                $EVENTHANGUPMSG = err
-                raise
-            end
         else
             err = "Script error in interpreter:\r\n#{message}\r\n#{s}"
-            if e.is_a?(Hangup)
-                $EVENTHANGUPMSG = err
-                raise
-            end
+
+        end
+        if e.is_a?(Hangup)
+            $EVENTHANGUPMSG = err
+            raise
         end
         raise err
     end
@@ -230,21 +223,21 @@ class Interpreter
     # * Freezes all events on the map (for use at the beginning of common events)
     #-----------------------------------------------------------------------------
     def pbGlobalLock
-        $game_map.events.values.each { |event| event.minilock }
+        $game_map.events.each_value(&:minilock)
     end
 
     #-----------------------------------------------------------------------------
     # * Unfreezes all events on the map (for use at the end of common events)
     #-----------------------------------------------------------------------------
     def pbGlobalUnlock
-        $game_map.events.values.each { |event| event.unlock }
+        $game_map.events.each_value(&:unlock)
     end
 
     #-----------------------------------------------------------------------------
     # * Gets the next index in the interpreter, ignoring certain commands between messages
     #-----------------------------------------------------------------------------
     def pbNextIndex(index)
-        return -1 if !@list || @list.length == 0
+        return -1 if !@list || @list.empty?
         i = index + 1
         loop do
             return i if i >= @list.length - 1
@@ -307,7 +300,7 @@ class Interpreter
     def pbEraseThisEvent
         if $game_map.events[@event_id]
             $game_map.events[@event_id].erase
-            $PokemonMap.addErasedEvent(@event_id) if $PokemonMap
+            $PokemonMap&.addErasedEvent(@event_id)
         end
         @index += 1
         return true
@@ -359,7 +352,7 @@ class Interpreter
     end
 
     def getVariable(*arg)
-        if arg.length == 0
+        if arg.empty?
             return nil unless $PokemonGlobal.eventvars
             return $PokemonGlobal.eventvars[[@map_id, @event_id]]
         else
@@ -377,7 +370,7 @@ class Interpreter
         end
     end
 
-    def setGlobalSwitch(switchID,value = true)
+    def setGlobalSwitch(switchID, value = true)
         $game_switches[switchID] = value
         $game_map.need_refresh = true
     end
@@ -392,7 +385,7 @@ class Interpreter
         time = time.to_i
         pbSetSelfSwitch(@event_id, "A", true)
         $PokemonGlobal.eventvars[[@map_id, @event_id]] = time
-        for otherevt in arg
+        arg.each do |otherevt|
             pbSetSelfSwitch(otherevt, "A", true)
             $PokemonGlobal.eventvars[[@map_id, otherevt]] = time
         end
@@ -410,7 +403,7 @@ class Interpreter
             new_x = old_x + xOffsetFromDir($game_player.direction)
             new_y = old_y + yOffsetFromDir($game_player.direction)
 
-            $game_map.events.values.each do |otherEvent|
+            $game_map.events.each_value do |otherEvent|
                 next if event == otherEvent
                 next unless otherEvent.at_coordinate?(new_x, new_y)
                 next unless otherEvent.name[/boulderhole/]
@@ -437,7 +430,7 @@ class Interpreter
         when 8 then event.move_up
         end
 
-        $PokemonMap.addMovedEvent(@event_id) if $PokemonMap
+        $PokemonMap&.addMovedEvent(@event_id)
 
         if old_x != event.x || old_y != event.y
             $game_player.lock
@@ -458,7 +451,7 @@ class Interpreter
 
             trackObjectModifiedInPast(holeEvent) if holeEvent.name[/timelinked/]
 
-            trackBoulderHoleFilledInFuture(event,holeEvent) unless holeEvent.name[/timelinked/]
+            trackBoulderHoleFilledInFuture(event, holeEvent) unless holeEvent.name[/timelinked/]
         else
             pbSEPlay("Anim/Earth3", 40, rand(110, 140))
         end
@@ -489,14 +482,14 @@ class Interpreter
     def pbTrainerEnd
         pbGlobalUnlock
         event = get_self
-        event.erase_route if event
+        event&.erase_route
     end
 
     def setPrice(item, buy_price = -1, sell_price = -1)
         item = GameData::Item.get(item).id
         $game_temp.mart_prices[item] = [-1, -1] unless $game_temp.mart_prices[item]
         $game_temp.mart_prices[item][0] = buy_price if buy_price > 0
-        if sell_price >= 0   # 0=can't sell
+        if sell_price >= 0 # 0=can't sell
             $game_temp.mart_prices[item][1] = sell_price * 2
         elsif buy_price > 0
             $game_temp.mart_prices[item][1] = buy_price
@@ -509,75 +502,75 @@ class Interpreter
 
     SCROLL_SPEED_DEFAULT = 4
 
-
-  #-----------------------------------------------------------------------------
-  # * Map Autoscroll to Coordinates
-  #     x     : x coordinate to scroll to and center on
-  #     y     : y coordinate to scroll to and center on
-  #     speed : (optional) scroll speed (from 1-6, default being 4)
-  #-----------------------------------------------------------------------------
-  def autoscroll(x,y,speed=SCROLL_SPEED_DEFAULT)
-    if $game_map.scrolling?
-      return false
-    elsif !$game_map.valid?(x,y)
-      print 'Map Autoscroll: given x,y is invalid'
-      return command_skip
-    elsif !(1..6).include?(speed)
-      print 'Map Autoscroll: invalid speed (1-6 only)'
-      return command_skip
-    end
-    center_x = (Graphics.width/2 - Game_Map::TILE_WIDTH/2) * 4    # X coordinate in the center of the screen
-    center_y = (Graphics.height/2 - Game_Map::TILE_HEIGHT/2) * 4   # Y coordinate in the center of the screen
-    max_x = ($game_map.width - Graphics.width*1.0/Game_Map::TILE_WIDTH) * 4 * Game_Map::TILE_WIDTH
-    max_y = ($game_map.height - Graphics.height*1.0/Game_Map::TILE_HEIGHT) * 4 * Game_Map::TILE_HEIGHT
-    count_x = ($game_map.display_x - [0,[x*Game_Map::REAL_RES_X-center_x,max_x].min].max)/Game_Map::REAL_RES_X
-    count_y = ($game_map.display_y - [0,[y*Game_Map::REAL_RES_Y-center_y,max_y].min].max)/Game_Map::REAL_RES_Y
-    if !@diag
-      @diag = true
-      dir = nil
-      if count_x > 0
-        if count_y > 0
-          dir = 7
-        elsif count_y < 0
-          dir = 1
+    #-----------------------------------------------------------------------------
+    # * Map Autoscroll to Coordinates
+    #     x     : x coordinate to scroll to and center on
+    #     y     : y coordinate to scroll to and center on
+    #     speed : (optional) scroll speed (from 1-6, default being 4)
+    #-----------------------------------------------------------------------------
+    def autoscroll(x, y, speed = SCROLL_SPEED_DEFAULT)
+        if $game_map.scrolling?
+            return false
+        elsif !$game_map.valid?(x, y)
+            print "Map Autoscroll: given x,y is invalid"
+            return command_skip
+        elsif !(1..6).include?(speed)
+            print "Map Autoscroll: invalid speed (1-6 only)"
+            return command_skip
         end
-      elsif count_x < 0
-        if count_y > 0
-          dir = 9
-        elsif count_y < 0
-          dir = 3
+        center_x = ((Graphics.width / 2) - (Game_Map::TILE_WIDTH / 2)) * 4 # X coordinate in the center of the screen
+        center_y = ((Graphics.height / 2) - (Game_Map::TILE_HEIGHT / 2)) * 4 # Y coordinate in the center of the screen
+        max_x = ($game_map.width - (Graphics.width * 1.0 / Game_Map::TILE_WIDTH)) * 4 * Game_Map::TILE_WIDTH
+        max_y = ($game_map.height - (Graphics.height * 1.0 / Game_Map::TILE_HEIGHT)) * 4 * Game_Map::TILE_HEIGHT
+        # A map smaller than the screen has a negative maximum, which clamp would raise on
+        count_x = ($game_map.display_x - ((x * Game_Map::REAL_RES_X) - center_x).clamp(0, [max_x, 0].max)) / Game_Map::REAL_RES_X
+        count_y = ($game_map.display_y - ((y * Game_Map::REAL_RES_Y) - center_y).clamp(0, [max_y, 0].max)) / Game_Map::REAL_RES_Y
+        if @diag
+            @diag = false
+            dir = nil
+            if count_x != 0 && count_y != 0
+                return false
+            elsif count_x > 0
+                dir = 4
+            elsif count_x < 0
+                dir = 6
+            elsif count_y > 0
+                dir = 8
+            elsif count_y < 0
+                dir = 2
+            end
+            count = count_x == 0 ? count_y.abs : count_x.abs
+        else
+            @diag = true
+            dir = nil
+            if count_x > 0
+                if count_y > 0
+                    dir = 7
+                elsif count_y < 0
+                    dir = 1
+                end
+            elsif count_x < 0
+                if count_y > 0
+                    dir = 9
+                elsif count_y < 0
+                    dir = 3
+                end
+            end
+            count = [count_x.abs, count_y.abs].min
         end
-      end
-      count = [count_x.abs,count_y.abs].min
-    else
-      @diag = false
-      dir = nil
-      if count_x != 0 && count_y != 0
-        return false
-      elsif count_x > 0
-        dir = 4
-      elsif count_x < 0
-        dir = 6
-      elsif count_y > 0
-        dir = 8
-      elsif count_y < 0
-        dir = 2
-      end
-      count = count_x != 0 ? count_x.abs : count_y.abs
+        $game_map.start_scroll(dir, count, speed) if !dir.nil?
+        if @diag
+            return false
+        else
+            return true
+        end
     end
-    $game_map.start_scroll(dir, count, speed) if dir != nil
-    if @diag
-      return false
-    else
-      return true
-    end
-  end
 
-  #-----------------------------------------------------------------------------
-  # * Map Autoscroll (to Player)
-  #     speed : (optional) scroll speed (from 1-6, default being 4)
-  #-----------------------------------------------------------------------------
-  def autoscroll_player(speed=SCROLL_SPEED_DEFAULT)
-    autoscroll($game_player.x,$game_player.y,speed)
-  end
+    #-----------------------------------------------------------------------------
+    # * Map Autoscroll (to Player)
+    #     speed : (optional) scroll speed (from 1-6, default being 4)
+    #-----------------------------------------------------------------------------
+    def autoscroll_player(speed = SCROLL_SPEED_DEFAULT)
+        autoscroll($game_player.x, $game_player.y, speed)
+    end
 end

@@ -20,11 +20,11 @@ knownpoint.bmp
 GitIgnored Files.zip
 Game.ini
 Game.exe
-extendtext.txt
-extendtext.exe
+Tools/extendtext.txt
+Tools/extendtext.exe
 Essentials Docs Wiki.URL
-animmaker.exe
-animmaker.txt
+Tools/animmaker.exe
+Tools/animmaker.txt
 cable_club_v19.py
 Game Linux.x86_64
 Debug Game.bat

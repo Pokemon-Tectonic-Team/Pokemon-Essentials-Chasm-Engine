@@ -12,7 +12,11 @@
     after a failure partway through, or to test one step). -DryRun logs
     every action without touching the repo or filesystem. The selected
     steps' prerequisites (Game.exe, git, the diff-base tag, etc.) are all
-    checked before any step runs, dry run included.
+    checked before any step runs, dry run included. The one exception is
+    maps left as text by git: when the Compile step runs, its debug boot
+    converts them, so they are checked after it instead. Before the zips,
+    it sets System's magic_number from the version, so that saves reload
+    their map on the new data.
 
     This script is intentionally dependency-free so any dev can run it with
     nothing but PowerShell. Publishing the built zips (Drive upload, etc.)
@@ -96,6 +100,95 @@ function Test-StepEnabled([string]$Name) {
 function Write-Step($msg) { Write-Host "==> $msg" -ForegroundColor Cyan }
 function Write-DryRun($msg) { Write-Host "[DryRun] $msg" -ForegroundColor Yellow }
 
+function Test-ZipStepEnabled { (Test-StepEnabled 'InstallZip') -or (Test-StepEnabled 'PatchZip') }
+
+# Git stores the tracked data files as text (see MapFilter.rb). A debug boot
+# converts any the checkout left as text, but the zips take Data/ as it is on
+# disk, so they must not be built while one still lacks the Marshal header.
+function Get-TextMaps {
+    $dataDir = Join-Path $RepoRoot "Data"
+    if (-not (Test-Path $dataDir)) { return @() }
+    # The tracked data files, which MapFilter::FILTERED_NAME names
+    $maps = Get-ChildItem $dataDir -File | Where-Object { $_.Name -match '^(Map\d+|CommonEvents|MapInfos|Tilesets|System|PkmnAnimations|Animations)\.rxdata$' }
+    foreach ($map in $maps) {
+        $stream = [System.IO.File]::OpenRead($map.FullName)
+        try {
+            $header = [byte[]]::new(2)
+            $read = $stream.Read($header, 0, 2)
+        }
+        finally { $stream.Dispose() }
+        if ($read -lt 2 -or $header[0] -ne 4 -or $header[1] -ne 8) { $map.Name }
+    }
+}
+
+function Format-TextMaps([string[]]$Names) {
+    $shown = ($Names | Select-Object -First 5) -join ', '
+    if ($Names.Count -gt 5) { $shown += ", and $($Names.Count - 5) more" }
+    return "$($Names.Count) file(s) in Data/ are stored as text, not RMXP data: $shown."
+}
+
+function Assert-MapsConverted {
+    if (-not (Test-ZipStepEnabled)) { return }
+    $textMaps = @(Get-TextMaps)
+    if ($textMaps.Count -gt 0) {
+        throw "$(Format-TextMaps $textMaps) The compile's debug boot should have converted them; resolve any conflicted file it reported, then rerun with -OnlyInstallZip -OnlyPatchZip -OnlyTag."
+    }
+}
+
+# The release's magic_number: FNV-1a over the version, kept to 30 bits as
+# rxmap.rb's text_hash is, so that Marshal writes a plain integer. A save
+# records the number, and Game.load_map reloads its map when the data's differs.
+# Git's text for System leaves it out, so a release must change it itself; from
+# the version, a rerun for one release writes the same number.
+function Get-ReleaseMagicNumber {
+    [uint64]$hash = 2166136261
+    foreach ($byte in [System.Text.Encoding]::UTF8.GetBytes($Version)) {
+        # 0xFFFFFFFF alone would be the int -1, a mask of nothing
+        $hash = (($hash -bxor $byte) * 16777619) -band [uint64]4294967295
+    }
+    return [int]($hash -band 0x3FFFFFFF)
+}
+
+# Marshal's encoding of a non-negative integer below 2**30: the byte n + 5 up
+# to 122, else a byte count and the little-endian bytes.
+function ConvertTo-MarshalInteger([int]$Value) {
+    if ($Value -eq 0) { return [byte[]]@(0) }
+    if ($Value -le 122) { return [byte[]]@($Value + 5) }
+    $bytes = [System.Collections.Generic.List[byte]]::new()
+    while ($Value -gt 0) { $bytes.Add($Value -band 0xFF); $Value = $Value -shr 8 }
+    $bytes.Insert(0, $bytes.Count)
+    return $bytes.ToArray()
+}
+
+# Writes the release's magic_number into Data/System.rxdata in place, splicing
+# the bytes after its one :@magic_number so that nothing else changes.
+function Set-SystemMagicNumber {
+    $systemPath = Join-Path $RepoRoot "Data/System.rxdata"
+    $value = Get-ReleaseMagicNumber
+    if ($DryRun) { Write-DryRun "Would set magic_number in $systemPath to $value"; return }
+    Write-Step "Setting System's magic_number to $value"
+
+    $data = [System.IO.File]::ReadAllBytes($systemPath)
+    # Latin-1 maps each byte to one char, so string offsets are byte offsets
+    $latin1 = [System.Text.Encoding]::GetEncoding(28591)
+    $text = $latin1.GetString($data)
+    $marker = ":$([char]0x12)@magic_numberi"
+    $at = $text.IndexOf($marker, [System.StringComparison]::Ordinal)
+    if ($at -lt 0 -or $at -ne $text.LastIndexOf($marker, [System.StringComparison]::Ordinal)) {
+        throw "Could not find one integer magic_number in $systemPath."
+    }
+    $start = $at + $marker.Length
+    # The old integer's first byte, signed: -4 to 4 but 0 is a byte count
+    $lead = [int]$data[$start]
+    if ($lead -gt 127) { $lead -= 256 }
+    $oldLength = if ($lead -eq 0 -or [Math]::Abs($lead) -gt 4) { 1 } else { 1 + [Math]::Abs($lead) }
+
+    $stamped = [System.Collections.Generic.List[byte]]::new($data)
+    $stamped.RemoveRange($start, $oldLength)
+    $stamped.InsertRange($start, [byte[]](ConvertTo-MarshalInteger $value))
+    [System.IO.File]::WriteAllBytes($systemPath, $stamped.ToArray())
+}
+
 function Assert-Prerequisites {
     # Windows PowerShell 5.1 turns redirected native stderr into a terminating
     # error under 'Stop'; a failing check must be collected, not thrown.
@@ -121,8 +214,20 @@ function Assert-Prerequisites {
         $problems.Add("Game.exe not found at $gameExePath")
     }
 
-    if (((Test-StepEnabled 'InstallZip') -or (Test-StepEnabled 'PatchZip')) -and -not (Test-Path $installFilesListPath)) {
+    if ((Test-ZipStepEnabled) -and -not (Test-Path $installFilesListPath)) {
         $problems.Add("install_files.txt not found at $installFilesListPath")
+    }
+
+    if ((Test-ZipStepEnabled) -and -not (Test-Path (Join-Path $RepoRoot "Data/System.rxdata"))) {
+        $problems.Add("Data/System.rxdata not found, so its magic_number can't be set.")
+    }
+
+    # With Compile enabled, its debug boot converts text maps; Assert-MapsConverted checks after it.
+    if ((Test-ZipStepEnabled) -and -not (Test-StepEnabled 'Compile')) {
+        $textMaps = @(Get-TextMaps)
+        if ($textMaps.Count -gt 0) {
+            $problems.Add("$(Format-TextMaps $textMaps) Launch the game in debug mode to convert them, or include the Compile step.")
+        }
     }
 
     if ((Test-StepEnabled 'PatchZip') -and $hasGit) {
@@ -286,6 +391,10 @@ Assert-Prerequisites
 if (-not (Test-StepEnabled 'VersionBump')) { Write-Step "Skipping version bump" } else { Update-GameVersion }
 
 Invoke-GameCompile
+
+if (-not $DryRun -and (Test-StepEnabled 'Compile')) { Assert-MapsConverted }
+
+if (Test-ZipStepEnabled) { Set-SystemMagicNumber }
 
 if (-not $DryRun) { New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null }
 
