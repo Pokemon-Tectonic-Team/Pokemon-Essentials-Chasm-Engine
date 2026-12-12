@@ -90,8 +90,10 @@ class BattleRecordingFormatTest < Minitest::Test
         assert_equal({ "alwaysflee" => true }, replay.instance_variable_get(:@rules))
     end
 
-    def test_a_record_without_prepared_settings_is_refused
-        bytes = PokeBattle_BattleRecorder.encode_record({ :version => Settings::GAME_VERSION, :rules => {} })
+    # @param data [Hash] what the file holds besides the game version
+    # @return [String] why the replayer refuses the file
+    def refusal_of(data)
+        bytes = PokeBattle_BattleRecorder.encode_record({ :version => Settings::GAME_VERSION }.merge(data))
         error = Dir.mktmpdir do |dir|
             Dir.chdir(dir) do
                 FileUtils.mkdir_p("VSRecorder/File1")
@@ -102,24 +104,21 @@ class BattleRecordingFormatTest < Minitest::Test
         ensure
             $current_save_file_name = nil
         end
+        error.message
+    end
 
-        assert_equal "Record is not in this version's format.", error.message
+    def test_a_record_without_prepared_settings_is_refused
+        assert_equal "Record is not in this version's format.", refusal_of({ :rules => {}, :internalBattle => true })
+    end
+
+    def test_a_record_not_saying_whether_it_was_online_is_refused
+        assert_equal "Record is not in this version's format.", refusal_of({ :prepared_settings => PREPARED })
     end
 
     def test_a_record_from_another_game_version_is_refused
-        bytes = PokeBattle_BattleRecorder.encode_record({ :version => "#{Settings::GAME_VERSION}-other" })
-        error = Dir.mktmpdir do |dir|
-            Dir.chdir(dir) do
-                FileUtils.mkdir_p("VSRecorder/File1")
-                File.binwrite("VSRecorder/File1/Battle.dat", bytes)
-                $current_save_file_name = "Saves/File1.rxdata"
-                assert_raises(LoadError) { Replayer.new(nil, "Battle") }
-            end
-        ensure
-            $current_save_file_name = nil
-        end
+        version = "#{Settings::GAME_VERSION}-other"
 
-        assert_equal "Record is from a different version (#{Settings::GAME_VERSION}-other), and cannot be opened.", error.message
+        assert_equal "Record is from a different version (#{version}), and cannot be opened.", refusal_of({ :version => version })
     end
 
     def test_a_party_loads_from_a_saved_record

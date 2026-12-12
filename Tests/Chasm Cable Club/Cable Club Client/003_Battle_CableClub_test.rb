@@ -145,8 +145,29 @@ class CableClubRecordingTest < Minitest::Test
             @items = []
             @endSpeeches = ["Lost"]
             @endSpeechesWin = ["Won"]
+            @client_id = 1
+            @internalBattle = false
             startRecording
         end
+    end
+
+    # Stands in for building a battle, which starts as an offline one. Notes whether it counted
+    # as online by then.
+    class BuiltBattle < PokeBattle_Battle
+        attr_reader :built_online
+
+        def initialize(*) # rubocop:disable Lint/MissingSuper -- a fake: sets only its own state, skipping the real initializer by design
+            @built_online = is_online?
+            @internalBattle = true
+            @field = RecordedCableClubBattle::Field.new(:None, 0, :None)
+            @rules = {}
+        end
+    end
+
+    class ReplayedCableClubBattle < BuiltBattle
+        include PokeBattle_BattleReplayer
+
+        attr_reader :internalBattle
     end
 
     def setup
@@ -171,7 +192,7 @@ class CableClubRecordingTest < Minitest::Test
     end
 
     # Starts the battle, which desyncs after a roll and a switch, then saves it as do_battle does.
-    # @return [Hash] the saved recording
+    # @return [Hash] the saved recording, or what the block returns, run where the file can be opened
     def desynced_recording
         battle = RecordedCableClubBattle.new(@player, @partner)
         battle.registerRules
@@ -185,6 +206,7 @@ class CableClubRecordingTest < Minitest::Test
             Dir.chdir(dir) do
                 PBDebug.stub(:log, desync) { assert_raises(CableClub::DesyncError) { battle.pbStartBattle } }
                 CableClub.save_recording(battle)
+                next yield if block_given?
                 PokeBattle_BattleRecorder.decode_record(File.binread("VSRecorder/File1/Last online battle.dat"))
             end
         end
@@ -195,6 +217,13 @@ class CableClubRecordingTest < Minitest::Test
 
         assert_equal [1, [7], { 1 => [2] }, 40], saved.values_at(:type, :random, :recorded_switches, :level_cap)
         assert_equal [1, 1], saved[:prepared_settings][:sideSizes]
+    end
+
+    # Building the battle already reads whether it is online.
+    def test_a_replay_is_marked_online_from_the_start
+        replay = desynced_recording { ReplayedCableClubBattle.new(nil, "Last online battle") }
+
+        assert_attributes({ :client_id => 1, :built_online => true, :internalBattle => false }, replay)
     end
 
     def test_a_failed_save_does_not_raise

@@ -52,6 +52,8 @@ module PokeBattle_RecordingFile
     def getBattleData
         return PokeBattle_BattleRecorder.encode_record({
             :type => @type,
+            :client_id => @client_id, # nil unless the battle was online
+            :internalBattle => @internalBattle,
             :recorded_choices => @recorded_choices,
             :recorded_switches => @recorded_switches,
             :recorded_options => @recorded_options,
@@ -211,16 +213,19 @@ module PokeBattle_BattleReplayer
         raise _INTL("Record {1} does not exist", file_name) unless File.exist?("./VSRecorder/#{save_file_name}/#{file_name}.dat")
         battle = PokeBattle_BattleRecorder.decode_record(File.binread("./VSRecorder/#{save_file_name}/#{file_name}.dat"))
         raise LoadError, _INTL("Record is from a different version ({1}), and cannot be opened.", battle[:version]) if battle[:version] != Settings::GAME_VERSION
-        # Records made before the prepared settings were recorded hold battle rules instead
-        raise LoadError, _INTL("Record is not in this version's format.") unless battle[:prepared_settings]
+        # Older records lack the prepared settings, or don't say whether the battle was online
+        raise LoadError, _INTL("Record is not in this version's format.") unless battle[:prepared_settings] && battle.key?(:internalBattle)
 
         @player_info               = PokeBattle_BattleRecorder.load_trainers(battle[:player_info])
         @opponent_info             = PokeBattle_BattleRecorder.load_trainers(battle[:opponent_info])
         @player_party              = PokeBattle_BattleRecorder.load_party(battle[:player_party])
         @opponent_party            = PokeBattle_BattleRecorder.load_party(battle[:opponent_party])
 
+        @client_id                 = battle[:client_id] # Before super, which reads is_online?
+
         super(scene, @player_party, @opponent_party, @player_info, @opponent_info, battle[:type])
 
+        @internalBattle = battle[:internalBattle]
         restorePreparedSettings(battle[:prepared_settings])
 
         @player_party_starts       = battle[:player_party_starts]
