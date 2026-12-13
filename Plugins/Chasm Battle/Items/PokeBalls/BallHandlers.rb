@@ -21,6 +21,7 @@ module BallHandlers
         battle.ballsUsed = 0
         OnCatch.trigger(ball, battle, pkmn)
         OnPokemonCaught.trigger(ball, battle, pkmn)
+        return if battle.is_replayed # The catch was counted when it happened
         incrementSuccessfulCaptureCount(ball)
         checkForCaptureAchievements(ball, battle, pkmn)
     end

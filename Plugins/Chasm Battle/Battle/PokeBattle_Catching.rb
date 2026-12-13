@@ -28,7 +28,10 @@ class PokeBattle_Battle
     end
 
     # Register all caught Pokémon in the Pokédex, and store them.
+    # A replay skips this, as it would store duplicates in the real party and PC.
     def pbRecordAndStoreCaughtPokemon
+        return if @is_replayed
+
         @caughtPokemon.each do |pkmn|
             pbPlayer.pokedex.register(pkmn) # In case the form changed upon leaving battle
 
