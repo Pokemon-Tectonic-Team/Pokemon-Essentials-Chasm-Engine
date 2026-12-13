@@ -57,6 +57,7 @@ module PokeBattle_RecordingFile
             :recorded_choices => @recorded_choices,
             :recorded_switches => @recorded_switches,
             :recorded_options => @recorded_options,
+            :recorded_throws => @recorded_throws, # nil if the battle was online, where no ball can be thrown
             :random => @random,
             :player_info => @player_info,
             :player_party => @player_party,
@@ -157,6 +158,7 @@ module PokeBattle_BattleRecorder
         @recorded_choices = []
         @recorded_switches = {}
         @recorded_options = {}
+        @recorded_throws = [] # What throwConditions returned for each Poké Ball thrown
         @random = []
         @random_log = []
         @random_source = BattleRandomSource.new(mode: :live_logging, log: @random)
@@ -190,6 +192,12 @@ module PokeBattle_BattleRecorder
         recordChoices
     end
 
+    def throwConditions(*)
+        conditions = super
+        @recorded_throws.push(conditions)
+        return conditions
+    end
+
     def pbEndOfBattle
         saveBattle("Last battle") if @save_battle
         save_random_log = true
@@ -217,8 +225,8 @@ module PokeBattle_BattleReplayer
         raise _INTL("Record {1} does not exist", file_name) unless File.exist?("./VSRecorder/#{save_file_name}/#{file_name}.dat")
         battle = PokeBattle_BattleRecorder.decode_record(File.binread("./VSRecorder/#{save_file_name}/#{file_name}.dat"))
         raise LoadError, _INTL("Record is from a different version ({1}), and cannot be opened.", battle[:version]) if battle[:version] != Settings::GAME_VERSION
-        # Older records lack the prepared settings, or don't say whether the battle was online
-        raise LoadError, _INTL("Record is not in this version's format.") unless battle[:prepared_settings] && battle.key?(:internalBattle)
+        # Older records lack the prepared settings or throws, or don't say whether the battle was online
+        raise LoadError, _INTL("Record is not in this version's format.") unless battle[:prepared_settings] && battle.key?(:internalBattle) && battle.key?(:recorded_throws)
 
         @player_info               = PokeBattle_BattleRecorder.load_trainers(battle[:player_info])
         @opponent_info             = PokeBattle_BattleRecorder.load_trainers(battle[:opponent_info])
@@ -244,6 +252,7 @@ module PokeBattle_BattleReplayer
         @recorded_choices          = battle[:recorded_choices]
         @recorded_switches         = battle[:recorded_switches]
         @recorded_options          = battle[:recorded_options]
+        @recorded_throws           = battle[:recorded_throws]
         @random                    = battle[:random]
         @random_source             = BattleRandomSource.new(mode: :replay, log: @random)
         @decision_sync             = BattleDecisionSync::LogSourceBackend.new(battle: self, recorded_choices: @recorded_choices, recorded_switches: @recorded_switches,
@@ -306,6 +315,11 @@ module PokeBattle_BattleReplayer
         @choices = Array.new(maxBattlerIndex + 1) do |i|
             @decision_sync.command_choice(i, @turnCount, @commandPhasesThisRound + 1) || []
         end
+    end
+
+    # The live values would give other shakes, or another number of rolls.
+    def throwConditions(*)
+        return @recorded_throws.shift || raise(RecordingEndedError)
     end
 
     # Before the phase starts, as the AI would choose for a foe with no recorded choice.

@@ -157,6 +157,10 @@ class BattleRecordingFormatTest < Minitest::Test
         assert_equal "Record is not in this version's format.", refusal_of({ :prepared_settings => PREPARED })
     end
 
+    def test_a_record_without_its_throws_is_refused
+        assert_equal "Record is not in this version's format.", refusal_of({ :prepared_settings => PREPARED, :internalBattle => true })
+    end
+
     def test_a_record_from_another_game_version_is_refused
         version = "#{Settings::GAME_VERSION}-other"
 
@@ -313,5 +317,105 @@ class BattleRecordingFormatTest < Minitest::Test
 
         assert_equal [avatar.to_record, true, avatar.totalhp, [:INTIMIDATE], [:TACKLE]],
                      [loaded.to_record, loaded.boss?, loaded.totalhp, loaded.extraAbilities, loaded.extraMoves]
+    end
+end
+
+# A Poké Ball thrown in a recorded battle, then in its replay after the player's save has changed.
+class ReplayedThrowTest < Minitest::Test
+    Pokedex = Struct.new(:owned_count)
+    Player = Struct.new(:name, :pokedex, :party)
+    PartyMember = Struct.new(:ability) do
+        def hasAbility?(id) = ability == id
+    end
+
+    # Throws one ball at a wild Pokémon, with the given rolls.
+    module BallThrow
+        attr_accessor :ballsUsed
+        attr_reader :messages, :shakes, :recorded_throws
+
+        def initialize(rolls, throws = []) # rubocop:disable Lint/MissingSuper -- a fake: sets only its own state
+            @recorded_throws = throws
+            @rolls = rolls
+            @random_source = BattleRandomSource.new(mode: :replay, log: rolls)
+            @random_log = []
+            @battlers = [nil, TestBattler.new(index: 1, hp: 100, totalhp: 100)]
+            @player = [$Trainer]
+            @scene = self
+            @ballsUsed = 0
+            @magneticGauntletBallsRecovered = 0
+            @messages = []
+        end
+
+        def pbDisplay(message) = @messages.push(message)
+        def pbDisplayBrief(message) = @messages.push(message)
+        def pbDisplayWithFormatting(message) = @messages.push(message)
+
+        # The scene's throw animation.
+        def pbThrow(_ball, shakes, *) = @shakes = shakes
+
+        # @return [Array] the shakes, the rolls left over, the messages shown and whether the ball was used up
+        def outcome
+            used_up = pbThrowPokeBall(1, :POKEBALL, 100)
+            [@shakes, @random_source.buffered_ahead, @messages, used_up]
+        end
+    end
+
+    class RecordedThrow < PokeBattle_Battle
+        include PokeBattle_BattleRecorder
+        include BallThrow
+    end
+
+    class ReplayedThrow < PokeBattle_Battle
+        include PokeBattle_BattleReplayer
+        include BallThrow
+    end
+
+    # No critical capture, two shakes that need Ball Mimic's bonus, then a break-out.
+    ROLLS = [50, 43_000, 43_000, 65_535].freeze
+
+    def setup
+        create_item(id: :POKEBALL)
+        create_item(id: :MAGNETICGAUNTLET)
+        create_item(id: :CATCHINGCHARM)
+        $PokemonBag = PokemonBag.new
+        $PokemonBag.pbStoreItem(:MAGNETICGAUNTLET)
+        $Trainer = Player.new("Luna", Pokedex.new(51), [PartyMember.new(:BALLMIMIC)])
+    end
+
+    def teardown
+        $PokemonBag = nil
+        $Trainer = nil
+    end
+
+    # The Pokédex, party and Bag no longer help the throw.
+    def change_save
+        $PokemonBag = PokemonBag.new
+        $Trainer = Player.new("Luna", Pokedex.new(0), [])
+    end
+
+    def saved_throws(battle)
+        PokeBattle_BattleRecorder.decode_record(PokeBattle_BattleRecorder.encode_record({ :throws => battle.recorded_throws }))[:throws]
+    end
+
+    def test_a_replayed_throw_goes_as_recorded_after_the_save_changes
+        recorder = RecordedThrow.new(ROLLS)
+        recorded = recorder.outcome
+        change_save
+
+        assert_equal [2, 0, false], recorded.values_at(0, 1, 3)
+        assert_equal recorded, ReplayedThrow.new(ROLLS, saved_throws(recorder)).outcome
+        refute_equal recorded, RecordedThrow.new(ROLLS).outcome
+    end
+
+    def test_a_replayed_debug_catch_is_certain_and_takes_no_rolls
+        recorder = RecordedThrow.new([])
+        conditions = recorder.stub(:debugControl, true) { recorder.throwConditions(nil, nil, 100, :POKEBALL) }
+        replay = ReplayedThrow.new([], saved_throws(recorder))
+
+        assert_equal [4, 4], [recorder.pbCaptureCalc(conditions), replay.pbCaptureCalc(replay.throwConditions(nil, nil, 100, :POKEBALL))]
+    end
+
+    def test_a_replay_ends_at_a_throw_the_recording_lacks
+        assert_raises(PokeBattle_BattleReplayer::RecordingEndedError) { ReplayedThrow.new(ROLLS).outcome }
     end
 end
