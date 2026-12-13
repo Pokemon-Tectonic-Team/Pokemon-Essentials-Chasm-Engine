@@ -5,7 +5,9 @@ require_relative "../../support/test_helper"
 # array per battler that was on the field at the start of the turn.
 class BattleDecisionSyncTest < Minitest::Test
     # What LogSourceBackend reads from its battle to restore a move: the battlers' moves and Struggle.
-    ReplayBattle = Struct.new(:battlers, :struggle)
+    ReplayBattle = Struct.new(:battlers, :struggle, :online) do
+        def is_online? = online
+    end
     ReplayBattler = Struct.new(:getMoves)
     MoveStub = Struct.new(:id)
     STRUGGLE = MoveStub.new(:STRUGGLE)
@@ -139,6 +141,26 @@ class BattleDecisionSyncTest < Minitest::Test
         replayed = [0, 0, 2, 0, 4].map { |index| replay.option_choice(index) }
 
         assert_equal [1, 0, 0, nil, nil], replayed
+    end
+
+    def test_an_online_recording_ends_where_its_switches_or_options_run_out
+        @battle.online = true
+        @sink.record_switch_choice(0, 3)
+        @sink.record_option_choice(1, 1)
+        replay = source
+        peer = OptionUser.new(1, false)
+        pick = -> { replay.choose_option(peer, %i[FIRE WATER], [], "", nil, 0) { :default } }
+
+        assert_equal [3, :WATER], [replay.switch_choice(0), pick.call]
+        [-> { replay.switch_choice(0) }, pick].each { |ask| assert_raises(PokeBattle_BattleReplayer::RecordingEndedError, &ask) }
+    end
+
+    # A battler that ran is recorded as :None, unlike a phase the recording was cut off in.
+    def test_a_phase_is_recorded_once_any_battler_has_a_choice
+        @sink.record_command_choice(1, 0, 1, [:None, 0, nil, -1])
+        @choices.push([])
+
+        assert_equal([true, false, false, false], [[0, 1], [0, 2], [1, 1], [2, 1]].map { |turn, phase| source.phase_recorded?(turn, phase) })
     end
 
     # Only Cable Club records an option for a battler the player doesn't own: the peer's pick.

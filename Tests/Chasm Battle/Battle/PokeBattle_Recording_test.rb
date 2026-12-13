@@ -54,6 +54,48 @@ class BattleRecordingFormatTest < Minitest::Test
         include PokeBattle_BattleReplayer
     end
 
+    # A replay whose battle takes rolls in a phase until it has had the given number.
+    class RollingReplay < Replayer
+        attr_reader :rolls
+
+        def initialize(log, rolls_wanted) # rubocop:disable Lint/MissingSuper -- skips the replayer's initialize, which opens a recording
+            @random_source = BattleRandomSource.new(mode: :replay, log: log)
+            @random_log = []
+            @rolls_wanted = rolls_wanted
+            @rolls = []
+        end
+
+        def pbStartBattle
+            $battle = self
+            PBDebug.logonerr { @rolls_wanted.times { @rolls.push(pbRandom(100)) } }
+        end
+    end
+
+    class EndingScene
+        attr_reader :ended
+
+        def pbEndBattle(decision) = @ended = decision
+    end
+
+    # @return [Array] the rolls taken, the messages shown, what the scene ended with and whether $battle is set
+    def run_replay(log, rolls_wanted)
+        replay = RollingReplay.new(log, rolls_wanted)
+        scene = EndingScene.new
+        messages = []
+        stub(:pbMessage, ->(message) { messages.push(message) }) { runRecordedBattle(replay, scene) }
+        [replay.rolls, messages, scene.ended, !$battle.nil?]
+    ensure
+        $battle = nil
+    end
+
+    def test_a_replay_ends_with_a_message_where_its_rolls_run_out
+        assert_equal [[7, 8], ["The recording ends here."], 0, false], run_replay([7, 8], 3)
+    end
+
+    def test_a_replay_with_all_its_rolls_shows_no_message
+        assert_equal [[7, 8], [], nil, true], run_replay([7, 8], 2)
+    end
+
     FieldWeather = Struct.new(:defaultWeather)
 
     # What pbPrepareBattle would set for a double lane battle in the rain, with the player ambushing.

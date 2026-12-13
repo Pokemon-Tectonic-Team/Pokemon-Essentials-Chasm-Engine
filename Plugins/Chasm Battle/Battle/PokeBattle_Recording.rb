@@ -205,6 +205,10 @@ end
 module PokeBattle_BattleReplayer
     include PokeBattle_BattleRecorder
 
+    # The recording has no more rolls or choices, as a desync or disconnection cut it off.
+    # A BattleInterruptedError, so it gets out of the battle's phases.
+    class RecordingEndedError < PokeBattle_Battle::BattleInterruptedError; end
+
     attr_accessor :level_cap
 
     def initialize(scene, file_name)
@@ -271,6 +275,7 @@ module PokeBattle_BattleReplayer
     end
 
     def pbCommandPhase
+        checkPhaseRecorded
         @scene.pbBeginCommandPhase
         resetPhaseChoices # Otherwise pbCommandPhaseLoop skips each battler still holding last turn's choice
         preSelectionAlerts
@@ -289,6 +294,7 @@ module PokeBattle_BattleReplayer
     end
 
     def pbExtraCommandPhase
+        checkPhaseRecorded
         @scene.pbBeginCommandPhase
         resetPhaseChoices
         pbCommandPhaseLoop(false)
@@ -300,6 +306,18 @@ module PokeBattle_BattleReplayer
         @choices = Array.new(maxBattlerIndex + 1) do |i|
             @decision_sync.command_choice(i, @turnCount, @commandPhasesThisRound + 1) || []
         end
+    end
+
+    # Before the phase starts, as the AI would choose for a foe with no recorded choice.
+    def checkPhaseRecorded
+        raise RecordingEndedError unless @decision_sync.phase_recorded?(@turnCount, @commandPhasesThisRound + 1)
+    end
+
+    private
+
+    # PokeBattle_BattleRandomSync hook.
+    def pbEnsureRandomAvailable(count)
+        raise RecordingEndedError if @random_source.buffered_ahead < count
     end
 end
 
@@ -324,6 +342,15 @@ class PokeBattle_TectonicReplayedBattle < PokeBattle_Battle
     include PokeBattle_BattleReplayer
 end
 
+# Runs a replay, which ends with a message if its recording was cut off.
+def runRecordedBattle(battle, scene)
+    battle.pbStartBattle
+rescue PokeBattle_BattleReplayer::RecordingEndedError
+    pbMessage(_INTL("The recording ends here."))
+    scene.pbEndBattle(0)
+    $battle = nil # pbStartBattle clears it only when the battle finishes
+end
+
 def playRecordedBattle(record_name)
     original_level_cap = getLevelCap
     scene = pbNewBattleScene
@@ -340,21 +367,21 @@ def playRecordedBattle(record_name)
     when 0 # Wild battle
         pbBattleAnimation(pbGetWildBattleBGM(battle.party2), (battle.party2.length == 1) ? 0 : 2, battle.party2) do
             pbSceneStandby do
-                battle.pbStartBattle
+                runRecordedBattle(battle, scene)
             end
         end
         Input.update
     when 1 # Trainer battle
         pbBattleAnimation(pbGetTrainerBattleBGM(battle.opponent), battle.singleBattle? ? 1 : 3, battle.opponent) do
             pbSceneStandby do
-                battle.pbStartBattle
+                runRecordedBattle(battle, scene)
             end
         end
         Input.update
     when 2 # Avatar battle
         pbBattleAnimation(pbGetAvatarBattleBGM(battle.party2), (battle.party2.length == 1) ? 0 : 2, battle.party2) do
             pbSceneStandby do
-                battle.pbStartBattle
+                runRecordedBattle(battle, scene)
             end
         end
         Input.update
