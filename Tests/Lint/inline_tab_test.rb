@@ -29,7 +29,7 @@ class InlineTabTest < Minitest::Test
             SOURCES.each { |name, source| File.binwrite(File.join(dir, "#{name}.rb"), source) }
             command = ["bundle", "exec", "rubocop", "--config", File.join(REPO, ".rubocop.yml"), "--only", "Chasm/InlineTab",
                        "--autocorrect", "--cache", "false", "--format", "json", dir]
-            stdout, stderr, status = Open3.capture3(*command, chdir: REPO)
+            stdout, stderr, status = Open3.capture3({ "RUBYOPT" => nil }, *command, chdir: REPO)
             raise "RuboCop exited #{status.exitstatus}: #{stderr}" if status.exitstatus > 1
 
             JSON.parse(stdout)["files"].to_h do |file|
