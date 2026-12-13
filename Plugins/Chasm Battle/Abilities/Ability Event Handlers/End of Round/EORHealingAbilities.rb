@@ -152,15 +152,9 @@ BattleHandlers::EORHealingAbility.add(:DIRECTCURRENT,
       if battler.pbCanLowerStatStep?(:SPECIAL_ATTACK, battler)
           battler.showMyAbilitySplash(ability)
           battler.tryLowerStat(:SPECIAL_ATTACK, battler)
-          choices = [_INTL("Speed"), _INTL("Healing")]
-          if battle.autoTesting
-              choice = rand(2)
-          elsif !battler.pbOwnedByPlayer? # Trainer AI
-              choice = 0
-          else
-              choice = battle.scene.pbChooseWithThinkingLoop(_INTL("Where to direct power?"), choices)
-          end
-          if choice == 0
+          choice = battle.pbChooseTriggeredOption(battler, %i[speed healing], [_INTL("Speed"), _INTL("Healing")],
+                                                  _INTL("Where to direct power?"), ai_default_index: 0)
+          if choice == :speed
               battler.tryRaiseStat(:SPEED, battler)
           else
               battler.applyFractionalHealing(DIRECT_CURRENT_HEALING_FRACTION)

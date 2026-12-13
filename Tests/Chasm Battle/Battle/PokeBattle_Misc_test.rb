@@ -21,7 +21,9 @@ class PokeBattleMiscTest < Minitest::Test
             @prompt_answer
         end
 
-        def choose(battler, options = %i[a b c]) = pbChooseTriggeredOption(battler, options, options.map(&:to_s), "Which?")
+        def choose(battler, options = %i[a b c], ai_default_index: nil)
+            pbChooseTriggeredOption(battler, options, options.map(&:to_s), "Which?", ai_default_index: ai_default_index)
+        end
     end
 
     Chooser = Struct.new(:index, :owned) do
@@ -51,6 +53,18 @@ class PokeBattleMiscTest < Minitest::Test
         battle = OptionBattle.new(live)
 
         assert_equal [:c, 0], [battle.choose(FOES), battle.prompts]
+    end
+
+    def test_the_ai_takes_its_default_without_a_roll
+        battle = OptionBattle.new(live)
+
+        assert_equal [:b, 0], [battle.choose(FOES, ai_default_index: 1), battle.prompts]
+    end
+
+    def test_auto_testing_rolls_despite_an_ai_default
+        battle = OptionBattle.new(live, auto_testing: true)
+
+        assert_equal :c, battle.choose(FOES, ai_default_index: 1)
     end
 
     def test_auto_testing_picks_for_the_player
