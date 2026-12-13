@@ -7,7 +7,7 @@ BattleHandlers::OnItemActivatedAbility.add(:JUGGLING,
         user.eachAlly { |b| valid_allies << b if b.canAddItem?(item) }
         next if valid_allies.empty?
         battle.pbShowAbilitySplash(user, ability)
-        ally = battle.pbChooseTriggeredOption(user, valid_allies, valid_allies.map { |b| b.pbThis },
+        ally = battle.pbChooseTriggeredOption(user, valid_allies, valid_allies.map(&:pbThis),
                                               _INTL("Pass {1} to which ally?", getItemName(item)))
         user.applyEffect(:JugglingThrown)
         ally.giveItem(item)

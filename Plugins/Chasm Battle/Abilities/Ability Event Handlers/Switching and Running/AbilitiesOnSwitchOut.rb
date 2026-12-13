@@ -1,12 +1,12 @@
 BattleHandlers::AbilityOnSwitchOut.add(:REGENERATOR,
-  proc { |ability, battler, battle, endOfBattle|
+  proc { |_ability, battler, _battle, endOfBattle|
       next if endOfBattle
       battler.pbRecoverHP(battler.totalhp / 4.0, false, false, false)
   }
 )
 
 BattleHandlers::AbilityOnSwitchOut.add(:NATURALCURE,
-  proc { |ability, battler, battle, endOfBattle|
+  proc { |ability, battler, _battle, endOfBattle|
       next if endOfBattle
       next unless battler.pbHasAnyStatus?
       battler.pbCureStatus(false)
@@ -22,7 +22,7 @@ BattleHandlers::AbilityOnSwitchOut.add(:FLYBY,
 )
 
 BattleHandlers::AbilityOnSwitchOut.add(:REFUGE,
-  proc { |ability, battler, battle, endOfBattle|
+  proc { |_ability, battler, _battle, endOfBattle|
       next if endOfBattle
       battler.position.applyEffect(:Refuge, battler.pokemonIndex)
   }
@@ -34,28 +34,28 @@ BattleHandlers::AbilityOnSwitchOut.add(:POORCONDUCT,
       battle.pbShowAbilitySplash(battler, ability)
       battle.eachOtherSideBattler(battler.index) do |b|
           next unless b.near?(battler)
-          b.pbLowerMultipleStatSteps([:ATTACK,1,:SPECIAL_ATTACK,1],battler,showFailMsg: true)
+          b.pbLowerMultipleStatSteps([:ATTACK, 1, :SPECIAL_ATTACK, 1], battler, showFailMsg: true)
       end
       battle.pbHideAbilitySplash(battler)
   }
 )
 
 BattleHandlers::AbilityOnSwitchOut.add(:STORMTRAIL,
-  proc { |ability, battler, battle, endOfBattle|
+  proc { |_ability, battler, _battle, endOfBattle|
       next if endOfBattle
       battler.position.applyEffect(:StormTrail, battler.pokemonIndex)
   }
 )
 
 BattleHandlers::AbilityOnSwitchOut.add(:MISTTRAIL,
-  proc { |ability, battler, battle, endOfBattle|
+  proc { |_ability, battler, _battle, endOfBattle|
       next if endOfBattle
       battler.position.applyEffect(:MistTrail, battler.pokemonIndex)
   }
 )
 
 BattleHandlers::AbilityOnSwitchOut.add(:MAGMATRAIL,
-  proc { |ability, battler, battle, endOfBattle|
+  proc { |_ability, battler, _battle, endOfBattle|
       next if endOfBattle
       battler.position.applyEffect(:MagmaTrail, battler.pokemonIndex)
   }
@@ -73,17 +73,17 @@ BattleHandlers::AbilityOnSwitchOut.add(:CLUMSYKINESIS,
       next if endOfBattle
       droppableItems = battler.loseableItems
       next if droppableItems.empty?
-      battle.pbShowAbilitySplash(battler,ability)
+      battle.pbShowAbilitySplash(battler, ability)
       chosenItem = battle.pbChooseTriggeredOption(battler, droppableItems, droppableItems.map { |item| getItemName(item) },
                                                   _INTL("Which item should {1} drop?", battler.pbThis(true)), ai_default_index: 0)
       battler.removeItem(chosenItem)
-      battle.pbDisplay(_INTL("{1} dropped its {2}!",battler.pbThis,getItemName(chosenItem)))
+      battle.pbDisplay(_INTL("{1} dropped its {2}!", battler.pbThis, getItemName(chosenItem)))
       battle.pbHideAbilitySplash(battler)
   }
 )
 
 BattleHandlers::AbilityOnSwitchOut.add(:COSTUMECHANGE,
-  proc { |ability, battler, battle, endOfBattle|
+  proc { |_ability, battler, battle, endOfBattle|
       next if endOfBattle
       next unless battler.species == :ORICORIO
       forms = [0, 1, 2, 3]
@@ -93,6 +93,3 @@ BattleHandlers::AbilityOnSwitchOut.add(:COSTUMECHANGE,
       battler.pbChangeForm(chosenForm, _INTL("{1} takes on a new style!", battler.pbThis))
   }
 )
-
-
-

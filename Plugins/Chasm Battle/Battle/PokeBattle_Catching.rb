@@ -63,7 +63,7 @@ class PokeBattle_Battle
             incrementDexNavCounts(true)
 
             # Nickname the Pokémon
-            showPrompt = (!defined?($Options.nicknaming_prompt) || $Options.nicknaming_prompt == 0)
+            showPrompt = !defined?($Options.nicknaming_prompt) || $Options.nicknaming_prompt == 0
             if showPrompt && pbDisplayConfirm(_INTL("Would you like to give a nickname to {1}?", pkmn.name))
                 nickname = @scene.pbNameEntry(_INTL("{1}'s nickname?", pkmn.speciesName), pkmn)
                 pkmn.name = nickname
@@ -78,7 +78,10 @@ class PokeBattle_Battle
                     pbChoosePokemon(1, 3)
                     chosenIndex = $game_variables[1]
                     # Didn't cancel
-                    if chosenIndex != -1
+                    if chosenIndex == -1
+                        # Store caught Pokémon if cancelled
+                        pbStorePokemon(pkmn)
+                    else
                         chosenPokemon = $Trainer.party[chosenIndex]
                         @peer.pbOnLeavingBattle(self, chosenPokemon, @usedInBattle[0][chosenIndex], true) # Reset form
 
@@ -91,10 +94,8 @@ class PokeBattle_Battle
                         end
 
                         # Handle the chosen pokemon leaving battle, if it was in battle
-                        if !chosenBattler.nil?
-                            chosenBattler.eachActiveAbility do |ability|
-                                BattleHandlers.triggerAbilityOnSwitchOut(ability, chosenBattler, self, true)
-                            end
+                        chosenBattler&.eachActiveAbility do |ability|
+                            BattleHandlers.triggerAbilityOnSwitchOut(ability, chosenBattler, self, true)
                         end
 
                         chosenPokemon.setItems(@initialItems[0][chosenIndex])
@@ -104,9 +105,6 @@ class PokeBattle_Battle
 
                         pbStorePokemon(chosenPokemon)
                         $Trainer.party[chosenIndex] = pkmn
-                    else
-                        # Store caught Pokémon if cancelled
-                        pbStorePokemon(pkmn)
                     end
                 else
                     # Store caught Pokémon
@@ -218,7 +216,7 @@ class PokeBattle_Battle
             # Save the Pokémon for storage at the end of battle
             @caughtPokemon.push(pkmn)
         end
-        
+
         if numShakes < 4 && !launching && conditions[:has_gauntlet] && @magneticGauntletBallsRecovered == 0
             pbDisplayWithFormatting(_INTL("\\i[MAGNETICGAUNTLET]You recovered the lost {1} with the {2}!", getItemName(ball), getItemName(:MAGNETICGAUNTLET)))
             @magneticGauntletBallsRecovered += 1
@@ -258,7 +256,7 @@ class PokeBattle_Battle
         end
         # Calculate the number of shakes
         numShakes = 0
-        for i in 0...4
+        (0...4).each do |i|
             break if numShakes < i
             numShakes += 1 if pbRandom(CATCH_BASE_CHANCE) < y
         end
@@ -296,7 +294,7 @@ class PokeBattle_Battle
     def captureChanceCalc(pkmn, battler, catch_rate, ball)
         return 1 if BallHandlers.isUnconditional?(ball, self, battler)
         y = captureThresholdCalc(pkmn, battler, catch_rate, ball)
-        chancePerShake = y.to_f / CATCH_BASE_CHANCE.to_f
+        chancePerShake = y.to_f / CATCH_BASE_CHANCE
         overallChance = chancePerShake**4
         return overallChance
     end
@@ -309,7 +307,7 @@ class PokeBattle_Battle
         if status == :SLEEP
             x *= 2.0
         elsif status == :POISON
-            x *= 1.25 + 0.5 * (statusCount / 2)
+            x *= 1.25 + (0.5 * (statusCount / 2))
         elsif status != :NONE
             x *= 1.25
         end
@@ -324,18 +322,18 @@ end
 
 def ballMimicActive?
     $Trainer.party.each do |partyMember|
-      next unless partyMember
-      return true if partyMember.hasAbility?(:BALLMIMIC)
+        next unless partyMember
+        return true if partyMember.hasAbility?(:BALLMIMIC)
     end
     return false
 end
 
-def runCaptureTest(species = :MEWTWO,level = 50,hpPercentile = 0.2,status = :SLEEP,ball=:ULTRABALL,trialCount = 500)
+def runCaptureTest(species = :MEWTWO, level = 50, hpPercentile = 0.2, status = :SLEEP, _ball = :ULTRABALL, trialCount = 500)
     scene = pbNewBattleScene
-    enemyTrainer = pbLoadTrainer(:BATTLEGIRL,"Tester")
+    enemyTrainer = pbLoadTrainer(:BATTLEGIRL, "Tester")
     fakeBattle = PokeBattle_Battle.new(scene, $Trainer.party, enemyTrainer.party, [$Trainer], [enemyTrainer])
     fakeBattler = PokeBattle_Battler.new(fakeBattle, 0, true)
-    pokemon = Pokemon.new(species,level)
+    pokemon = Pokemon.new(species, level)
     fakeBattler.pbInitializeFake(pokemon, 0)
     fakeBattler.status = status
     fakeBattler.hp = (fakeBattler.totalhp * hpPercentile).ceil
@@ -353,7 +351,7 @@ def runCaptureTest(species = :MEWTWO,level = 50,hpPercentile = 0.2,status = :SLE
         successes += 1
     end
 
-    percentile = ((successes.to_f / trialCount.to_f) * 100).truncate(1)
+    percentile = ((successes.to_f / trialCount) * 100).truncate(1)
     echoln("The pokemon was captured #{percentile} percent of the time in #{trialCount} trials.")
     echoln("=========================================================================")
 end

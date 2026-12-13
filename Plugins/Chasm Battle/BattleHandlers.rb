@@ -156,7 +156,7 @@ module BattleHandlers
     # Other triggers
     ItemOnEnemyStatGain                 = ItemHandlerHash.new
     ItemOnStatLoss                      = ItemHandlerHash.new
-    FieldEffectStatLossItem	            = ItemHandlerHash.new
+    FieldEffectStatLossItem             = ItemHandlerHash.new
     # Special Weather Effect abilities
     TotalEclipseAbility                 = AbilityHandlerHash.new
     FullMoonAbility                     = AbilityHandlerHash.new
