@@ -60,6 +60,7 @@ class PokeBattle_Battle
 
     def pbReturnUnusedItemToBag(item, idxBattler)
         return if item.nil?
+        return if @is_replayed # A replay takes no items out to use them
         itemData = GameData::Item.get(item)
         return if itemData.battle_use == 0 || !itemData.consumed_after_use?
         if pbOwnedByPlayer?(idxBattler)
@@ -127,6 +128,8 @@ class PokeBattle_Battle
         battler = @battlers[idxBattler]
         if ItemHandlers.triggerUseInBattle(item, battler, self)
             @choices[userBattler.index][1] = nil # Delete item from choice
+        elsif @is_replayed
+            return # The ball never left the Bag
         elsif $PokemonBag&.pbCanStore?(item)
             $PokemonBag.pbStoreItem(item)
         else
