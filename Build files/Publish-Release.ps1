@@ -11,10 +11,14 @@
     Azure, SSH access, gh CLI) and is only expected to be run by whoever is
     actually publishing a release.
 
-    Four steps, all run by default. Pass one or more -Only<Step> switches to
-    isolate just those steps (e.g. to update the version list for zips
-    already uploaded in a prior run), or one or more -Skip<Step> switches to
-    run everything except those (e.g. to publish while a step's credentials
+    Per-game settings live in release.config.psd1 over the engine's
+    release.defaults.psd1, which documents each one. The version-list step
+    instead reads VERSION_SERVER_FILE_URL from GameSettings.rb.
+
+    Four steps, each run by default if its settings aren't empty. Pass one
+    or more -Only<Step> switches to isolate just those steps (e.g. to update
+    the version list for zips already uploaded in a prior run), or one or
+    more -Skip<Step> switches to run everything except those (e.g. to publish while a step's credentials
     aren't set up yet). -Only<Step> takes precedence if both are given.
     The selected steps' prerequisites (tools on PATH, the zips, credentials,
     the release tag, etc.) are all checked before any step runs, dry run
@@ -25,9 +29,8 @@
     ID/URL surfaces as a real error here, not silently: Drive upload passes
     rclone's own --dry-run through; the version-list step HEADs the SAS
     URL; Cable Club runs `-Status` against live instead of deploying;
-    tools-website reads
-    tectonic-data's current PUBLIC_VERSION_COMMIT instead of writing it, and
-    runs `gh workflow view` instead of `gh workflow run`.
+    tools-website reads the pinned PUBLIC_VERSION_COMMIT instead of writing
+    it, and runs `gh workflow view` instead of `gh workflow run`.
 
 .PARAMETER Version
     Release version in X.Y.Z form, e.g. 3.2.4. Used to locate the zips built
@@ -36,17 +39,15 @@
 
 .PARAMETER GameTitle
     Display name used in zip filenames. Must match what Zip-Release.ps1 was
-    run with.
+    run with. Defaults to GameTitle in the release config.
 
 .PARAMETER DriveFolderId
-    Google Drive folder ID to upload into (the id in the folder's share
-    link). Defaults to the shared Pokemon Tectonic releases folder;
-    downstream games should override.
+    Google Drive folder ID to upload into, overriding DriveFolderId in the
+    release config.
 
 .PARAMETER RcloneRemote
-    Name of the rclone remote to upload through. Each publisher runs
-    `rclone config` once to create a remote with this name, authorized
-    against their own Google account.
+    Name of the rclone remote to upload through, overriding RcloneRemote in
+    the release config.
 
 .PARAMETER AzureBlobSasUrl
     A SAS URL granting write access to the version_order.txt blob read by
@@ -64,10 +65,10 @@
     Run only the Cable Club live deploy (via deploy_cableclub.ps1 -Live).
 
 .PARAMETER OnlyToolsWebsite
-    Run only the tools-website update: pins PUBLIC_VERSION_COMMIT in
-    tectonic-data to the vX.Y.Z tag's commit, then triggers tectonic-data's
-    build workflow and waits for it to finish (tectonic-tools' deploy reads
-    its output) before triggering tectonic-tools' deploy workflow.
+    Run only the tools-website update: pins PUBLIC_VERSION_COMMIT in the
+    config's VersionPinRepo to the vX.Y.Z tag's commit, then triggers each
+    of WebsiteWorkflows in turn, waiting for each run to finish before
+    starting the next.
 
 .PARAMETER SkipUpload
     Run every step except the Google Drive upload.
@@ -96,10 +97,10 @@ param(
     [ValidatePattern('^\d+\.\d+\.\d+$')]
     [string]$Version,
 
-    [string]$GameTitle = "Pokemon Tectonic",
+    [string]$GameTitle,
 
-    [string]$DriveFolderId = "1ZkpLqyPlt8fqeff9kqFWYBcIpzwESE8_",
-    [string]$RcloneRemote = "gdrive",
+    [string]$DriveFolderId,
+    [string]$RcloneRemote,
 
     [string]$AzureBlobSasUrl,
 
@@ -137,21 +138,34 @@ if (Test-Path $dotEnvPath) {
 
 if (-not $AzureBlobSasUrl) { $AzureBlobSasUrl = $env:VERSION_LIST_SAS_URL }
 
-$VersionListUrl = "https://tectonicstorage.blob.core.windows.net/tectonicstorage/version_order.txt"
+. (Join-Path $BuildFilesDir "ReleaseConfig.ps1")
+$config = Get-ReleaseConfig $BuildFilesDir
+if (-not $GameTitle) { $GameTitle = $config.GameTitle }
+if (-not $DriveFolderId) { $DriveFolderId = $config.DriveFolderId }
+if (-not $RcloneRemote) { $RcloneRemote = $config.RcloneRemote }
 
-$ToolsWebsiteTargets = @(
-    @{ Repo = 'Pokemon-Tectonic-Team/tectonic-data'; Workflow = 'build-public.yml' },
-    @{ Repo = 'Pokemon-Tectonic-Team/tectonic-tools'; Workflow = 'deploy.yml' }
-)
+# The blob the game itself reads, so the two can't drift apart.
+$settingsPath = Join-Path $RepoRoot "Plugins/_Settings/GameSettings.rb"
+$VersionListUrl = if ((Test-Path $settingsPath) -and
+    (Get-Content $settingsPath -Raw) -match '(?m)^\s*VERSION_SERVER_FILE_URL\s*=\s*"([^"]*)"') { $matches[1] }
+
+$DataRepo = $config.VersionPinRepo
+$DataRepoVersionFile = $config.VersionPinFile
+$ToolsWebsiteTargets = @($config.WebsiteWorkflows)
+
+# A step with nothing set up is skipped unless asked for with -Only<Step>.
+$StepConfigured = @{
+    Upload        = [bool]$DriveFolderId
+    VersionList   = [bool]$VersionListUrl
+    CableClubLive = [bool]$config.DeployCableClub
+    ToolsWebsite  = [bool]$DataRepo -or $ToolsWebsiteTargets.Count -gt 0
+}
 
 $versionParts = $Version.Split('.')
 $major = [int]$versionParts[0]
 $minor = [int]$versionParts[1]
 $patch = [int]$versionParts[2]
 $tagName = "v$Version"
-
-$DataRepo = 'Pokemon-Tectonic-Team/tectonic-data'
-$DataRepoVersionFile = 'src/loadTectonicRepoData.ts'
 
 $installZipPath = Join-Path $OutputDir "$GameTitle $Version.zip"
 $patchZipPath = Join-Path $OutputDir "$GameTitle $major.$minor -- Patch $patch.zip"
@@ -178,7 +192,7 @@ $AnyOnlySet = @($OnlySteps.Values) -contains $true
 
 function Test-StepEnabled([string]$Name) {
     if ($AnyOnlySet) { return $OnlySteps[$Name] }
-    return -not $SkipSteps[$Name]
+    return $StepConfigured[$Name] -and -not $SkipSteps[$Name]
 }
 
 function Write-Step($msg) { Write-Host "==> $msg" -ForegroundColor Cyan }
@@ -193,6 +207,18 @@ function Assert-Prerequisites {
         if (Get-Command $Name -ErrorAction SilentlyContinue) { return $true }
         $problems.Add("$Name not found on PATH. $Hint")
         return $false
+    }
+
+    $unconfiguredHints = @{
+        Upload        = "Set DriveFolderId in release.config.psd1 or pass -DriveFolderId."
+        VersionList   = "Set VERSION_SERVER_FILE_URL in $settingsPath."
+        CableClubLive = "Set DeployCableClub = `$true in release.config.psd1."
+        ToolsWebsite  = "Set VersionPinRepo or WebsiteWorkflows in release.config.psd1."
+    }
+    foreach ($step in $StepConfigured.Keys) {
+        if ($StepConfigured[$step]) { continue }
+        if (Test-StepEnabled $step) { $problems.Add("$step was asked for but isn't set up. $($unconfiguredHints[$step])") }
+        elseif (-not $AnyOnlySet -and -not $SkipSteps[$step]) { Write-Step "$step isn't set up, skipping. $($unconfiguredHints[$step])" }
     }
 
     if (Test-StepEnabled 'Upload') {
@@ -217,7 +243,19 @@ function Assert-Prerequisites {
         Test-Tool 'scp' "Install the Windows OpenSSH client." | Out-Null
     }
 
+    if ((Test-StepEnabled 'ToolsWebsite') -and $DataRepo -and -not $DataRepoVersionFile) {
+        $problems.Add("VersionPinRepo is set but VersionPinFile isn't, in release.config.psd1.")
+    }
     if (Test-StepEnabled 'ToolsWebsite') {
+        foreach ($target in $ToolsWebsiteTargets) {
+            if (-not ($target -is [hashtable] -and $target.Repo -and $target.Workflow)) {
+                $problems.Add("Every WebsiteWorkflows entry in release.config.psd1 needs a Repo and a Workflow.")
+                break
+            }
+        }
+    }
+
+    if ((Test-StepEnabled 'ToolsWebsite') -and $StepConfigured.ToolsWebsite) {
         if (Test-Tool 'gh' "Install it and run 'gh auth login'.") {
             & gh auth status *> $null
             if ($LASTEXITCODE -ne 0) {
@@ -225,7 +263,8 @@ function Assert-Prerequisites {
             }
             else {
                 # Pinning PUBLIC_VERSION_COMMIT and triggering workflows both need write access.
-                $repos = @($DataRepo) + @($ToolsWebsiteTargets | ForEach-Object { $_.Repo }) | Select-Object -Unique
+                $repos = @($DataRepo) + @($ToolsWebsiteTargets | ForEach-Object { $_.Repo }) |
+                Where-Object { $_ } | Select-Object -Unique
                 foreach ($repo in $repos) {
                     $repoJson = & gh api "repos/$repo" 2>$null
                     if ($LASTEXITCODE -ne 0) {
@@ -352,7 +391,7 @@ function Update-DataVersionPin {
             -f "message=Update PUBLIC_VERSION_COMMIT to $tagName" `
             -F "content=@$contentFile" `
             -f "sha=$($fileJson.sha)" `
-            -f "branch=main" | Out-Null
+            -f "branch=$($defaultBranches[$DataRepo])" | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "Failed to update $DataRepoVersionFile in $DataRepo (exit $LASTEXITCODE)" }
     }
     finally {
@@ -378,7 +417,7 @@ function Wait-WorkflowRun([string]$Workflow, [string]$Repo, [long]$RunId) {
 function Publish-ToolsWebsite {
     if (-not (Test-StepEnabled 'ToolsWebsite')) { Write-Step "Skipping tools-website triggers"; return }
 
-    Update-DataVersionPin
+    if ($DataRepo) { Update-DataVersionPin }
 
     for ($i = 0; $i -lt $ToolsWebsiteTargets.Count; $i++) {
         $target = $ToolsWebsiteTargets[$i]
@@ -395,9 +434,9 @@ function Publish-ToolsWebsite {
             $runId = Start-WorkflowRun -Workflow $target.Workflow -Repo $target.Repo
             if ($runId) { Write-Host "    https://github.com/$($target.Repo)/actions/runs/$runId" }
 
-            # tectonic-tools' deploy reads tectonic-data's build output, so it
-            # can't start until tectonic-data's run actually finishes -- wait
-            # on every step but the last, where nothing downstream depends on it.
+            # A workflow may read an earlier one's output, so each must
+            # finish before the next starts -- wait on every one but the
+            # last, where nothing downstream depends on it.
             if (-not $isLast) {
                 if (-not $runId) {
                     $remaining = @($ToolsWebsiteTargets[($i + 1)..($ToolsWebsiteTargets.Count - 1)] |

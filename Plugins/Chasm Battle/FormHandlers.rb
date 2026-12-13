@@ -140,12 +140,6 @@ end
 # Regular form differences
 #===============================================================================
 
-MultipleForms.register(:UNOWN,{
-  "getFormOnCreation" => proc { |pkmn|
-    next rand(28)
-  }
-})
-
 MultipleForms.register(:SPINDA,{
   "alterBitmap" => proc { |pkmn,bitmap|
     pbSpindaSpots(pkmn,bitmap)

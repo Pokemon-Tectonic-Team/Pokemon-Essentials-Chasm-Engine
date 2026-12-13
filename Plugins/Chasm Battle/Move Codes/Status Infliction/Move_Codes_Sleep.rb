@@ -299,14 +299,8 @@ end
 class PokeBattle_Move_EmpoweredPacify < PokeBattle_Move_SleepTargetIfStatused
     include EmpoweredMove
 
-    def pbFailsAgainstTarget?(user, target, show_message)
-        return true if pbFailsTargetAsleep?(target, show_message)
-        return !target.canSleep?(user, show_message, self, target.pbHasAnyStatus?)
-    end
-
     def pbEffectGeneral(user)
         super
-
         transformType(user, :PSYCHIC)
     end
 end

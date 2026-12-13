@@ -333,4 +333,9 @@ module System
     def self.platform
         return "Linux"
     end
+
+    # A non-US locale, so the MoveDex shows metric units.
+    def self.user_language
+        return "en_GB"
+    end
 end

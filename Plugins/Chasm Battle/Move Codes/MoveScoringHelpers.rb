@@ -205,7 +205,7 @@ def getSleepEffectScore(user, target, _policies = [])
     score = 150
     score -= 100 if target.hasSleepAttack?
     # Dream Absorb/Possession
-    score += STATUS_PUNISHMENT_BONUS if user && (user.hasStatusPunishMove? || user.pbHasMoveFunction?("HealUserByHalfOfDamageDoneDoubleDamageIfTargetAsleep", "50DamageIfTargetAsleep"))
+    score += STATUS_PUNISHMENT_BONUS if user && (user.hasStatusPunishMove? || user.pbHasMoveFunction?("HealUserByHalfOfDamageDoneDoubleDamageIfTargetAsleep", "DoubleDamageIfTargetAsleep"))
     score -= 60 if target.hasActiveAbilityAI?(%i[LOUDSLEEPER SNOOZEFEST])
     if target.hasActiveAbilityAI?(:DREAMWEAVER)
         score -= getMultiStatUpEffectScore([:SPECIAL_ATTACK, 2], target, target)
@@ -230,17 +230,23 @@ def getFlinchingEffectScore(baseScore, user, target, move)
     return score
 end
 
-def getWantsToBeFasterScore(user, other, magnitude = 1, move: nil)
-    return getWantsToBeSlowerScore(user, other, -magnitude, move: move)
+def getWantsToBeFasterScore(user, other, magnitude = 1, move: nil, penalty: 0)
+    userSpeed = user.pbSpeed(true, move: move)
+    otherSpeed = other.pbSpeed(true, move: move)
+    if userSpeed > otherSpeed
+        return 10 * magnitude
+    else
+        return -penalty
+    end
 end
 
-def getWantsToBeSlowerScore(user, other, magnitude = 1, move: nil)
+def getWantsToBeSlowerScore(user, other, magnitude = 1, move: nil, penalty: 0)
     userSpeed = user.pbSpeed(true, move: move)
     otherSpeed = other.pbSpeed(true, move: move)
     if userSpeed < otherSpeed
         return 10 * magnitude
     else
-        return -10 * magnitude
+        return -penalty
     end
 end
 
@@ -428,6 +434,11 @@ def getMultiStatUpEffectScore(statUpArray, user, target, fakeStepModifier: 0, ev
                     totalIncrease += increase.to_f * ([0, 0.3, 0.3, 0.5, 0.7, 1, 0.5][stepTotal] || 0) # SLOW, speed low value unless in large quantity
                 end
             end
+            # Speed boosts have the opposite value under Trickster's Domain
+            if user.battle.field.effectActive?(:TrickstersDomain)
+                echoln("\t\t[EFFECT SCORING] Trickster's Domain is active! Inverting the score.")
+                totalIncrease *= -1
+            end
         end
         if statSymbol == :ACCURACY # This should probably have a complicated system behind it, but time is a finite resource
             stepTotal -= 1 if target.hasActiveAbilityAI?(:HUSTLE) || target.hasActiveAbilityAI?(:FREESTYLE)
@@ -485,7 +496,7 @@ def getMultiStatUpEffectScore(statUpArray, user, target, fakeStepModifier: 0, ev
             end
         end
         score += totalIncrease.round
-        echoln("\t\t[EFFECT SCORING] The change to #{statSymbol} by #{debugStatIncreaseAmount} at step #{debugStep} increases the score by #{totalIncrease.round}")
+        echoln("\t\t[EFFECT SCORING] The change to #{statSymbol} by #{debugStatIncreaseAmount} at step #{debugStep} #{totalIncrease < 0 ? "decreases" : "increases"} the score by #{totalIncrease.round}")
     end
 
     # Stat ups tend to be stronger on the first turn
@@ -497,7 +508,7 @@ def getMultiStatUpEffectScore(statUpArray, user, target, fakeStepModifier: 0, ev
     # Stat ups tend to be stronger when the target is protected by a substitute
     score *= 1.2 if target.substituted?
 
-    # Stats ups are stronger the less threat the user is under this turn
+    # Stat ups are stronger the less threat the user is under this turn
     # And worse the more threat
     if evaluateThreat
         threatScore = ((user.defensiveMatchupAI * 0.88) + 100.0) / 100.0
@@ -599,9 +610,15 @@ def getMultiStatDownEffectScore(statDownArray, user, target, fakeStepModifier: 0
         scoreIncrease += step * 5 # Increase the score for each existing step
         scoreIncrease = 0 if scoreIncrease < 0
 
+        # Speed drops have the opposite value under Trickster's Domain
+        if statSymbol == :SPEED && user.battle.field.effectActive?(:TrickstersDomain)
+            scoreIncrease *= -1
+            echoln("\t\t[EFFECT SCORING] Trickster's Domain is active! Inverting the score.")
+        end
+
         score += scoreIncrease
 
-        echoln("\t\t[EFFECT SCORING] The change to #{statSymbol} by #{statDecreaseAmount} at step #{step} increases the score by #{scoreIncrease}")
+        echoln("\t\t[EFFECT SCORING] The change to #{statSymbol} by #{statDecreaseAmount} at step #{step} #{scoreIncrease < 0 ? "decreases" : "increases"} the score by #{scoreIncrease}")
     end
 
     score = stepAgnosticStatReductionScoreMods(target, score)
@@ -611,6 +628,7 @@ def getMultiStatDownEffectScore(statDownArray, user, target, fakeStepModifier: 0
         echoln("\t\t[EFFECT SCORING] The target has Contrary! Inverting the score.")
     elsif target.hasActiveAbilityAI?(:INVERSION)
         score *= -0.5
+        echoln("\t\t[EFFECT SCORING] The target has INVERSION! Inverting and halving the score.")
     end
 
     unless user.opposes?(target)
@@ -1131,6 +1149,12 @@ def getTailwindEffectScore(user, duration, move = nil)
     duration -= user.pbOwnSide.countEffect(:Tailwind) if user.pbOwnSide.effectActive?(:Tailwind)
     user.battle.eachSameSideBattler(user.index) do |_b|
         score += duration * 20
+    end
+
+    # Reverse Tailwind score under Trickster's Domain
+    if user.battle.field.effectActive?(:TrickstersDomain)
+        score *= -1
+        echoln("\t\t[EFFECT SCORING] Trickster's Domain is active! Inverting the score.")
     end
 
     return score
