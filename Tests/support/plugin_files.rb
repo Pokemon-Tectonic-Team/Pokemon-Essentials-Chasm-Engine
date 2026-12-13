@@ -59,6 +59,7 @@ module PluginFiles
         "Chasm Battle/AI/AI_Boss.rb",
         "Chasm Battle/AI/AI_Boss_Behaviours.rb",
         "Chasm Battle/AI/AI_Boss_Classes.rb",
+        "Chasm Battle/AI/AI_Move_Boss.rb",
         "Chasm Battle/AI/AI_Switch.rb",
         "Chasm Battle/AI/PokeBattle_AI.rb",
         "Chasm Battle/Battler/Battler_Properties.rb",

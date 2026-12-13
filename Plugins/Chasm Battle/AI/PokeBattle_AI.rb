@@ -61,8 +61,11 @@ class PokeBattle_AI
         end
     end
 
-    # Applies the side effects of a choice, whether made here, replayed or received
+    # Applies the side effects of a choice, whether made here or replayed.
+    # Online, only one client would apply them, and they can take a synced roll, so neither does.
+    # A replay of an online battle must match it.
     def pbEnemyCommandChosen(idxBattler)
+        return if @battle.is_online?
         battler = @battle.battlers[idxBattler]
         return unless battler.boss? && @battle.choices[idxBattler][0] == :UseMove
         bossMovesChosen(battler, @battle.choices[idxBattler], battler.bossAI)

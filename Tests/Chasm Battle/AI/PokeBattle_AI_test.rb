@@ -49,3 +49,35 @@ class PokeBattleAITest < Minitest::Test
         assert_equal [:prediction, false], ai.pbPredictChoiceByPlayer(0)
     end
 end
+
+# When an avatar's choice has its side effects.
+class EnemyCommandChosenTest < Minitest::Test
+    ChosenBattle = Struct.new(:online, :battlers, :choices) do
+        def is_online? = online
+    end
+    ChosenBattler = Struct.new(:boss, :bossAI) do
+        def boss? = boss
+    end
+
+    # How many times the choice's side effects ran.
+    def side_effects(online: false, boss: true, command: :UseMove)
+        battler = ChosenBattler.new(boss, :boss_ai)
+        ai = PokeBattle_AI.new(ChosenBattle.new(online, [nil, battler], [nil, [command, 0, :move, -1]]))
+        runs = 0
+        ai.stub(:bossMovesChosen, ->(*) { runs += 1 }) { ai.pbEnemyCommandChosen(1) }
+        runs
+    end
+
+    def test_an_avatars_move_has_side_effects_offline
+        assert_equal 1, side_effects
+    end
+
+    # A replay of an online battle also answers is_online?.
+    def test_an_avatars_move_has_none_online
+        assert_equal 0, side_effects(online: true)
+    end
+
+    def test_only_an_avatar_using_a_move_has_side_effects
+        assert_equal [0, 0], [side_effects(boss: false), side_effects(command: :None)]
+    end
+end
