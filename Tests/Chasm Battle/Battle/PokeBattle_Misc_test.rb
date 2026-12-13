@@ -73,6 +73,13 @@ class PokeBattleMiscTest < Minitest::Test
         assert_equal [:b, 0], [replay.choose(PLAYERS), replay.prompts]
     end
 
+    # An online peer's pick is recorded, and replays without the roll an AI's pick takes.
+    def test_a_peers_recorded_pick_replays_without_a_roll
+        replay = OptionBattle.new(source({ 1 => [1] }))
+
+        assert_equal [:b, 0], [replay.choose(FOES), replay.prompts]
+    end
+
     # The AI's pick is rolled again on replay, from the battle's rolls.
     def test_the_ais_pick_is_not_recorded
         options = {}

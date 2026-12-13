@@ -26,8 +26,8 @@ module BattleDecisionSync
         def command_choice(battler_index, turn, phase); end
         def record_command_choice(battler_index, turn, phase, choice); end
 
-        # An option prompt, during a move's use or outside one. Only a network peer
-        # needs to intercept it; other backends run the caller's default.
+        # An option prompt, during a move's use or outside one. Only a network peer's
+        # pick, live or replayed, replaces the caller's default.
         def choose_option(_user, _options, _optionNames, _prompt, _replayed_choice, _ai_default_index)
             yield
         end
@@ -98,6 +98,16 @@ module BattleDecisionSync
 
         def option_choice(battler_index)
             return @recorded_options[battler_index]&.shift
+        end
+
+        # An option recorded for a battler the player doesn't own is a Cable Club
+        # peer's pick (see TeeBackend#choose_option). The default would treat that
+        # battler as AI. The default replays the player's own picks.
+        def choose_option(user, options, _optionNames, _prompt, _replayed_choice, _ai_default_index)
+            return yield if user.pbOwnedByPlayer?
+            chosenIndex = option_choice(user.index)
+            return yield if chosenIndex.nil?
+            return options[chosenIndex]
         end
 
         def command_choice(battler_index, turn, phase)

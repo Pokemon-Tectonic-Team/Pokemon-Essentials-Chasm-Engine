@@ -9,6 +9,9 @@ class BattleDecisionSyncTest < Minitest::Test
     ReplayBattler = Struct.new(:getMoves)
     MoveStub = Struct.new(:id)
     STRUGGLE = MoveStub.new(:STRUGGLE)
+    OptionUser = Struct.new(:index, :owned) do
+        def pbOwnedByPlayer? = owned
+    end
 
     def setup
         @choices = [[[], []]]
@@ -136,6 +139,27 @@ class BattleDecisionSyncTest < Minitest::Test
         replayed = [0, 0, 2, 0, 4].map { |index| replay.option_choice(index) }
 
         assert_equal [1, 0, 0, nil, nil], replayed
+    end
+
+    # Only Cable Club records an option for a battler the player doesn't own: the peer's pick.
+    def test_a_peers_option_replays_instead_of_the_callers_default
+        @sink.record_option_choice(1, 1)
+
+        assert_equal :WATER, source.choose_option(OptionUser.new(1, false), %i[FIRE WATER], [], "", nil, 0) { :default }
+    end
+
+    def test_an_ai_battler_with_no_recorded_option_runs_the_callers_default
+        assert_equal :default, source.choose_option(OptionUser.new(1, false), %i[FIRE WATER], [], "", nil, 0) { :default }
+    end
+
+    # The caller's default reads the player's own queue, so it must find it untouched.
+    def test_the_players_option_is_left_to_the_callers_default
+        @sink.record_option_choice(0, 1)
+        replay = source
+
+        chosen = replay.choose_option(OptionUser.new(0, true), %i[FIRE WATER], [], "", nil, 0) { :default }
+
+        assert_equal [:default, 1], [chosen, replay.option_choice(0)]
     end
 
     def test_the_base_backend_runs_the_callers_default_option
