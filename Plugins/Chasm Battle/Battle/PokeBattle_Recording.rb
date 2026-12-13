@@ -362,7 +362,6 @@ def runRecordedBattle(battle, scene)
 rescue PokeBattle_BattleReplayer::RecordingEndedError
     pbMessage(_INTL("The recording ends here."))
     scene.pbEndBattle(0)
-    $battle = nil # pbStartBattle clears it only when the battle finishes
 end
 
 def playRecordedBattle(record_name)

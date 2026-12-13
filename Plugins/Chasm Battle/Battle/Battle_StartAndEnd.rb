@@ -353,11 +353,12 @@ class PokeBattle_Battle
             end
         end
 
+        return @decision
+    ensure # A BattleInterruptedError skips the rest
+        $battle = nil
+
         # Return the speaker box to being visible if it was hidden by the battle
         showSpeaker if reshowSpeakerWindow
-
-        $battle = nil
-        return @decision
     end
 
     def updateTribeCounts

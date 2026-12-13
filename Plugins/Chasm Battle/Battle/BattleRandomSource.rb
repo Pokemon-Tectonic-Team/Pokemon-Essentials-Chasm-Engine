@@ -28,7 +28,6 @@ class BattleRandomSource
               when :live_unlogged
                   rand(x) # rubocop:disable Chasm/RawRandom -- the live roll for an unlogged battle
               when :network_replay
-                  # Advanced before the mod, so reading past the end still counts as exhausted.
                   raw = @log[@cursor]
                   @cursor += 1
                   raw % x
@@ -40,11 +39,6 @@ class BattleRandomSource
     # How many logged values remain ahead of the cursor.
     def buffered_ahead
         return @log.length - @cursor
-    end
-
-    # True once a replaying source has been asked for more rolls than it has: a desync.
-    def exhausted?
-        return [:replay, :network_replay].include?(@mode) && @cursor > @log.length
     end
 
     # Picks an element with one roll, so the pick replays exactly. A one-element

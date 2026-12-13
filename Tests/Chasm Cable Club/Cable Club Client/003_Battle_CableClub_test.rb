@@ -128,6 +128,7 @@ class CableClubRecordingTest < Minitest::Test
     include RulesHelpers
 
     PokemonTemp = Struct.new(:regionalDexes)
+    SpeakerBox = Struct.new(:visible)
 
     # A battle with its parties and trainers, but no connection or scene.
     class RecordedCableClubBattle < PokeBattle_CableClub
@@ -233,7 +234,7 @@ class CableClubRecordingTest < Minitest::Test
     end
 
     def teardown
-        $PokemonTemp = $game_variables = $current_save_file_name = $battle = nil
+        $PokemonTemp = $game_variables = $current_save_file_name = $SpeakerNameWindow = nil
     end
 
     def with_party(trainer, size)
@@ -267,6 +268,26 @@ class CableClubRecordingTest < Minitest::Test
 
         assert_equal [1, [7], { 1 => [2] }, 40], saved.values_at(:type, :random, :recorded_switches, :level_cap)
         assert_equal [1, 1], saved[:prepared_settings][:sideSizes]
+    end
+
+    def test_a_desync_clears_the_current_battle
+        desynced_recording
+
+        assert_nil $battle
+    end
+
+    def test_a_desync_shows_the_speaker_box_the_battle_hid
+        battle = RecordedCableClubBattle.new(@player, @partner)
+        $SpeakerNameWindow = SpeakerBox.new(true)
+        visible_in_battle = nil
+        # The first thing the battle calls after hiding the box.
+        battle.define_singleton_method(:trackPerfectBattle) do |*|
+            visible_in_battle = $SpeakerNameWindow.visible
+            raise CableClub::DesyncError, "RNG call count mismatch"
+        end
+
+        assert_raises(CableClub::DesyncError) { battle.pbStartBattle }
+        assert_equal [false, true], [visible_in_battle, $SpeakerNameWindow.visible]
     end
 
     # Building the battle already reads whether it is online.

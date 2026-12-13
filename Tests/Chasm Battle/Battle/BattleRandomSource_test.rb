@@ -42,16 +42,12 @@ class BattleRandomSourceTest < Minitest::Test
         assert_equal 2, source.buffered_ahead
     end
 
-    # Rolling past the end raises (nil % x) rather than returning a wrong value, and marks the
-    # source exhausted, which is the desync signal.
-    def test_the_source_is_exhausted_only_once_a_roll_runs_past_the_end
+    # It raises (nil % x) rather than returning a wrong value.
+    def test_a_network_roll_past_the_end_raises
         source = network_source([10])
-        before = source.exhausted?
         source.next(5)
-        after_last = source.exhausted?
 
         assert_raises(NoMethodError) { source.next(5) }
-        assert_equal [false, false, true], [before, after_last, source.exhausted?]
     end
 
     def test_sample_from_picks_by_one_roll_modded_by_the_length
@@ -62,10 +58,10 @@ class BattleRandomSourceTest < Minitest::Test
     end
 
     def test_sample_from_a_single_element_uses_no_roll
-        source = network_source([])
+        source = network_source([7])
 
         assert_equal :only, source.sample_from([:only])
-        refute_predicate source, :exhausted?
+        assert_equal 1, source.buffered_ahead
     end
 
     def test_sample_from_no_elements_is_nil
@@ -94,21 +90,5 @@ class BattleRandomSourceTest < Minitest::Test
         source.next(10)
 
         assert_equal [], source.log
-    end
-
-    # A live source never runs out, whatever its cursor.
-    def test_a_live_source_is_never_exhausted
-        source = BattleRandomSource.new(mode: :live_unlogged)
-        source.next(10)
-
-        refute_predicate source, :exhausted?
-    end
-
-    def test_a_replay_source_is_exhausted_once_it_returns_past_the_end
-        source = BattleRandomSource.new(mode: :replay, log: [1])
-        source.next(5)
-        before = source.exhausted?
-
-        assert_equal [false, nil, true], [before, source.next(5), source.exhausted?]
     end
 end

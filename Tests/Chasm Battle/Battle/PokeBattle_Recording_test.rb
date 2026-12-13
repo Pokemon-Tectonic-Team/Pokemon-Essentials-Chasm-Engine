@@ -66,7 +66,6 @@ class BattleRecordingFormatTest < Minitest::Test
         end
 
         def pbStartBattle
-            $battle = self
             PBDebug.logonerr { @rolls_wanted.times { @rolls.push(pbRandom(100)) } }
         end
     end
@@ -77,23 +76,21 @@ class BattleRecordingFormatTest < Minitest::Test
         def pbEndBattle(decision) = @ended = decision
     end
 
-    # @return [Array] the rolls taken, the messages shown, what the scene ended with and whether $battle is set
+    # @return [Array] the rolls taken, the messages shown and what the scene ended with
     def run_replay(log, rolls_wanted)
         replay = RollingReplay.new(log, rolls_wanted)
         scene = EndingScene.new
         messages = []
         stub(:pbMessage, ->(message) { messages.push(message) }) { runRecordedBattle(replay, scene) }
-        [replay.rolls, messages, scene.ended, !$battle.nil?]
-    ensure
-        $battle = nil
+        [replay.rolls, messages, scene.ended]
     end
 
     def test_a_replay_ends_with_a_message_where_its_rolls_run_out
-        assert_equal [[7, 8], ["The recording ends here."], 0, false], run_replay([7, 8], 3)
+        assert_equal [[7, 8], ["The recording ends here."], 0], run_replay([7, 8], 3)
     end
 
     def test_a_replay_with_all_its_rolls_shows_no_message
-        assert_equal [[7, 8], [], nil, true], run_replay([7, 8], 2)
+        assert_equal [[7, 8], [], nil], run_replay([7, 8], 2)
     end
 
     FieldWeather = Struct.new(:defaultWeather)
