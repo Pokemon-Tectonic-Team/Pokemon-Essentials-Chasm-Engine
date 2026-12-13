@@ -92,7 +92,7 @@ module PokeBattle_BattleRecorder
 
     attr_accessor :recorded_choices # Array of the move choices made
     attr_accessor :recorded_switches # Hash of battler index => queue of switches made
-    attr_accessor :recorded_options # Hash of battler index => queue of the options the player picked outside a move's use
+    attr_accessor :recorded_options # Hash of battler index => queue of the options the player picked outside a move's use, and :confirm => queue of yes/no answers
     attr_accessor :random # Array of the random numbers used in the battle
     attr_accessor :random_log
 

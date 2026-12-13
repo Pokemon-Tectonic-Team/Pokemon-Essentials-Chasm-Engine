@@ -240,7 +240,7 @@ class PokeBattle_Battle
                             end
                             empathFinder = playerBattler.hasActiveAbility?(:EMPATHFINDER)
                             playerBattler.showMyAbilitySplash(:EMPATHFINDER) if empathFinder
-                            if pbDisplayConfirm(_INTL("{1} is about to send in {2}. Will you switch out {3}?", opponent.full_name, enemyParty[idxPartyForName].name, playerBattler.name))
+                            if pbRecordedConfirm(_INTL("{1} is about to send in {2}. Will you switch out {3}?", opponent.full_name, enemyParty[idxPartyForName].name, playerBattler.name))
                                 idxPlayerPartyNew = pbSwitchInBetween(playerBattler.index, canCancel: true)
                                 if idxPlayerPartyNew >= 0
                                     pbMessageOnRecall(playerBattler)
@@ -260,7 +260,7 @@ class PokeBattle_Battle
                     switched.push(idxBattler)
                 else # Player's Pokémon has fainted in a wild battle
                     switch = false
-                    if !bossBattle? && !pbDisplayConfirm(_INTL("Use next Pokémon?"))
+                    if !bossBattle? && !pbRecordedConfirm(_INTL("Use next Pokémon?"))
                         switch = (pbRun(idxBattler, true) <= 0)
                     else
                         switch = true
