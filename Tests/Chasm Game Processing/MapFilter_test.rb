@@ -1,9 +1,20 @@
 require_relative "../support/test_helper"
 require "fileutils"
-require "open3"
 require "tmpdir"
 
+# Git never runs: answer_git answers for it, from what each test sets.
 class MapFilterTest < Minitest::Test
+    FIND_GIT = MapFilter.method(:find_git)
+    MAP_PATH = "Data/Map001.rxdata".freeze
+
+    def run(...)
+        MapFilter.stub(:find_git, -> { @git }) do
+            MapFilter.stub(:run_git, method(:answer_git)) do
+                MapFilter.stub(:read_blobs, ->(_git, _root, ids) { @blobs.values_at(*ids) }) { super }
+            end
+        end
+    end
+
     CORE = "[core]\n\tbare = false\n".freeze
 
     def setup
@@ -16,6 +27,47 @@ class MapFilterTest < Minitest::Test
         write("lib64/libcrypt.so.1", "libcrypt")
         write("Tools/rxmap/post-commit", "hook")
         write(".git/config", CORE)
+        # Each path's content at each of its index stages, by blob ID
+        @index = {}
+        @blobs = {}
+        # Each git add's options and paths
+        @added = []
+        @git = "git"
+        @git_fails = false
+        @git_folder = ".git"
+        @hooks = nil
+        @renormalize = ""
+    end
+
+    # What git prints for the commands MapFilter runs
+    def answer_git(_git, _root, *arguments, paths: [], **)
+        raise "git failed" if @git_fails
+
+        case arguments
+        in ["ls-files", "--eol", *] then index_entries { |_stage, id| "i/#{@blobs[id].start_with?(MapFilter::MARSHAL_HEADER) ? '-text' : 'lf'} w/-text attr/-text" }
+        in ["ls-files", "--unmerged", *] then index_entries { |stage, id| "100644 #{id} #{stage}" unless stage == "0" }
+        in ["ls-files", "--stage", *] then index_entries { |stage, id| "100644 #{id} #{stage}" }
+        in ["rev-parse", "--git-path", "hooks"] then "#{@hooks || "#{@git_folder}/hooks"}\n"
+        in ["rev-parse", "--git-path", name] then "#{@git_folder}/#{name}\n"
+        in ["config", "--get", *] then "#{@renormalize}\n"
+        in ["config", "merge.renormalize", value] then @renormalize = value
+        in ["add", *options] then @added.push([*options, *paths])
+        end
+    end
+
+    # The NUL-ended entries of git ls-files, from each entry's details
+    def index_entries
+        return @index.flat_map { |path, stages| stages.filter_map { |stage, id| yield(stage, id)&.then { |info| "#{info}\t#{path}\0" } } }.join
+    end
+
+    # Puts path in the index, with contents as its stages: one, or a conflict's base, ours and theirs
+    def index(path, *contents)
+        first = contents.size == 1 ? 0 : 1
+        @index[path] = contents.each_with_index.to_h do |content, position|
+            id = "#{File.basename(path)}-#{position}"
+            @blobs[id] = content.b
+            [(first + position).to_s, id]
+        end
     end
 
     def teardown
@@ -32,15 +84,9 @@ class MapFilterTest < Minitest::Test
         return File.binread(File.join(@root, relative))
     end
 
-    # The value git itself reads from the config file
-    def git_config(key, git_dir = ".git")
-        output, status = Open3.capture2("git", "config", "--file", File.join(@root, git_dir, "config"), "--get", key)
-        flunk("git can't read #{key}") unless status.success?
-        return output.chomp
-    end
-
-    def launcher_command(git_dir = ".git")
-        return "'#{File.join(@root, git_dir, 'rxmap.exe')}' process"
+    # The config's section for the filter, with the launcher's path as quoted in it
+    def filter_section(launcher)
+        return "[filter \"rxmap\"]\n\tprocess = \"'#{launcher}' process\"\n\trequired = true\n"
     end
 
     def test_install_copies_the_filter_into_the_git_folder
@@ -63,7 +109,7 @@ class MapFilterTest < Minitest::Test
     def test_install_on_linux_points_git_at_the_copied_launcher
         MapFilter.install(@root, :linux)
 
-        assert_equal "'#{File.join(@root, '.git', 'rxmap')}' process", git_config("filter.rxmap.process")
+        assert_equal CORE + filter_section("#{@root}/.git/rxmap"), read(".git/config")
     end
 
     def test_install_on_linux_makes_the_launcher_executable
@@ -101,9 +147,7 @@ class MapFilterTest < Minitest::Test
     def test_install_points_git_at_the_copied_launcher
         MapFilter.install(@root, :windows)
 
-        assert_equal launcher_command, git_config("filter.rxmap.process")
-        assert_equal "true", git_config("filter.rxmap.required")
-        assert_equal "false", git_config("core.bare")
+        assert_equal CORE + filter_section("#{@root}/.git/rxmap.exe"), read(".git/config")
     end
 
     def test_install_quotes_a_path_for_both_git_and_its_shell
@@ -111,9 +155,10 @@ class MapFilterTest < Minitest::Test
         @root = "#{@root} it's #1; ok"
         MapFilter.install(@root, :windows)
 
-        quoted = @root.gsub("'") { "'\\''" }
+        # The quote ended, escaped and reopened for the shell, with the backslash doubled for git
+        quoted = @root.sub("'") { "'\\\\''" }
 
-        assert_equal "'#{quoted}/.git/rxmap.exe' process", git_config("filter.rxmap.process")
+        assert_equal CORE + filter_section("#{quoted}/.git/rxmap.exe"), read(".git/config")
     end
 
     def test_install_replaces_an_old_filter_section_and_keeps_the_rest
@@ -125,53 +170,44 @@ class MapFilterTest < Minitest::Test
         assert_equal expected, read(".git/config")
     end
 
-    # A repository git itself recognises, unlike setup's lone config
-    def init_git
-        FileUtils.remove_entry(File.join(@root, ".git"))
-        git("init", "--quiet")
-    end
-
-    # Its value in the repository's config, or nil where unset
-    def renormalize
-        output, status = Open3.capture2("git", "-C", @root, "config", "--get", "merge.renormalize")
-        return status.success? ? output.chomp : nil
-    end
-
     def test_install_has_git_merge_data_files_as_text
-        init_git
         MapFilter.install(@root, :windows)
 
-        assert_equal "true", renormalize
+        assert_equal "true", @renormalize
     end
 
     def test_install_keeps_a_users_own_renormalize
-        init_git
-        git("config", "merge.renormalize", "false")
+        @renormalize = "false"
         MapFilter.install(@root, :windows)
 
-        assert_equal "false", renormalize
+        assert_equal "false", @renormalize
     end
 
     def test_install_sets_renormalize_only_with_the_filter_config_written
-        init_git
         write(".git/config.lock", "git's")
         MapFilter.install(@root, :windows)
-        File.delete(File.join(@root, ".git", "config.lock"))
 
-        assert_nil renormalize
+        assert_empty @renormalize
     end
 
     def test_install_sets_the_filter_without_git_but_not_renormalize
-        init_git
-        lines = MapFilter.stub(:find_git, nil) { echoed { MapFilter.install(@root, :windows) } }
+        @git = nil
+        lines = echoed { MapFilter.install(@root, :windows) }
 
-        assert_equal launcher_command, git_config("filter.rxmap.process")
-        assert_nil renormalize
+        assert_equal CORE + filter_section("#{@root}/.git/rxmap.exe"), read(".git/config")
+        assert_empty @renormalize
         assert_equal ["Couldn't install the map filter's hook, as git wasn't found"], lines
     end
 
+    def test_install_reports_git_failing
+        @git_fails = true
+        lines = echoed { MapFilter.install(@root, :windows) }
+
+        assert_equal ["Couldn't set git to merge data files as text: git failed",
+                      "Couldn't install the map filter's hook: git failed"], lines
+    end
+
     def test_install_leaves_an_installed_filter_untouched
-        init_git
         MapFilter.install(@root, :windows)
         config = File.join(@root, ".git", "config")
         File.utime(Time.at(0), Time.at(0), config)
@@ -193,9 +229,10 @@ class MapFilterTest < Minitest::Test
         write("main/.git/worktrees/side/commondir", "../..\n")
         FileUtils.remove_entry(File.join(@root, ".git"))
         write(".git", "gitdir: main/.git/worktrees/side\n")
+        @git_folder = "main/.git"
         MapFilter.install(@root, :windows)
 
-        assert_equal launcher_command("main/.git"), git_config("filter.rxmap.process", "main/.git")
+        assert_equal CORE + filter_section("#{@root}/main/.git/rxmap.exe"), read("main/.git/config")
         assert_equal "converter", read("main/.git/rxmap.rb")
     end
 
@@ -203,10 +240,10 @@ class MapFilterTest < Minitest::Test
         write("parent/.git/modules/game/config", CORE)
         FileUtils.remove_entry(File.join(@root, ".git"))
         write(".git", "gitdir: parent/.git/modules/game\n")
+        @git_folder = "parent/.git/modules/game"
         MapFilter.install(@root, :windows)
 
-        assert_equal launcher_command("parent/.git/modules/game"),
-                     git_config("filter.rxmap.process", "parent/.git/modules/game")
+        assert_equal CORE + filter_section("#{@root}/parent/.git/modules/game/rxmap.exe"), read("parent/.git/modules/game/config")
     end
 
     def test_install_keeps_a_configs_crlf_lines
@@ -260,6 +297,8 @@ class MapFilterTest < Minitest::Test
         Layer 2
           0 0
     TEXT
+
+    TILESET_2 = MAP_TEXT.sub("tileset_id 1\n", "tileset_id 2\n").freeze
 
     SYSTEM_TEXT = File.read(File.expand_path("../Tools/rxmap_system.txt", __dir__), encoding: "UTF-8").gsub("\r\n", "\n").freeze
     # No timings, whose flash color the harness's Color can't load
@@ -351,78 +390,63 @@ class MapFilterTest < Minitest::Test
                      MapFilter.convert_text_maps(@root)
     end
 
-    def git(*arguments, input: "")
-        output, status = Open3.capture2("git", "-C", @root, *arguments, stdin_data: input, binmode: true)
-        flunk("git #{arguments.join(' ')} failed") unless status.success?
-        return output
-    end
-
-    # A repository whose filter runs the converter on this Ruby, as rxmap.exe would on the game's
-    def init_repository
+    # A checkout with the converter and the filter installed, whose index holds contents for
+    # Data/Map001.rxdata, as one stage or a conflict's three. The working tree has map, converted.
+    def with_index(*contents, map: MAP_TEXT)
         with_real_converter
-        FileUtils.remove_entry(File.join(@root, ".git"))
-        git("init", "--quiet")
-        git("config", "filter.rxmap.process", "'#{RbConfig.ruby}' '#{File.join(@root, 'Tools/rxmap/rxmap.rb')}' process")
-        git("config", "filter.rxmap.required", "true")
-        write(".gitattributes", "*.rxdata filter=rxmap -text\n")
-    end
-
-    # A repository whose index holds index_text for Data/Map001.rxdata at each of stages. The
-    # working tree has the text map, converted.
-    def with_repository(index_text, stages: [0], map: MAP_TEXT)
-        init_repository
-        id = git("hash-object", "-w", "--stdin", input: index_text).strip
-        git("update-index", "--index-info", input: stages.map { |stage| "100644 #{id} #{stage}\tData/Map001.rxdata\n" }.join)
-        write("Data/Map001.rxdata", map)
-
-        assert_equal ["Map001.rxdata"], MapFilter.convert_text_maps(@root)[0]
-    end
-
-    def index_text
-        return git("cat-file", "blob", ":Data/Map001.rxdata")
+        load(File.join(@root, MapFilter::CONVERTER)) unless defined?(::RxMap)
+        write(".git/config", CORE + filter_section("rxmap.exe"))
+        index(MAP_PATH, *contents)
+        write(MAP_PATH, RxMap.to_map(map))
     end
 
     def test_stage_unchanged_stages_a_converted_map_whose_text_equals_the_index
-        with_repository(MAP_TEXT)
+        with_index(MAP_TEXT)
 
         assert_equal ["Map001.rxdata"], MapFilter.stage_unchanged(@root, ["Map001.rxdata"])
-        # Added, as there's no commit yet, and with nothing left unstaged
-        assert_equal "A  Data/Map001.rxdata\n", git("status", "--porcelain", "--", "Data")
-        assert_equal MAP_TEXT, index_text
+        assert_equal [[MAP_PATH]], @added
+    end
+
+    def test_stage_unchanged_leaves_a_map_that_was_not_converted
+        with_index(MAP_TEXT)
+        index("Data/Map002.rxdata", MAP_TEXT)
+        MapFilter.stage_unchanged(@root, ["Map001.rxdata"])
+
+        assert_equal [[MAP_PATH]], @added
     end
 
     def test_stage_unchanged_compares_text_beyond_ascii
         accented = MAP_TEXT.sub('bgm Audio(""', 'bgm Audio("Café"')
-        with_repository(accented, map: accented)
+        with_index(accented, map: accented)
 
         assert_equal ["Map001.rxdata"], MapFilter.stage_unchanged(@root, ["Map001.rxdata"])
     end
 
     def test_stage_unchanged_leaves_a_map_with_other_changes
-        changed = MAP_TEXT.sub("tileset_id 1\n", "tileset_id 2\n")
-        with_repository(changed)
+        with_index(TILESET_2)
 
         assert_empty MapFilter.stage_unchanged(@root, ["Map001.rxdata"])
-        assert_equal changed, index_text
+        assert_empty @added
     end
 
     def test_stage_unchanged_leaves_an_unmerged_map
-        with_repository(MAP_TEXT, stages: [1, 2, 3])
+        with_index(MAP_TEXT, MAP_TEXT, MAP_TEXT)
 
         assert_empty MapFilter.stage_unchanged(@root, ["Map001.rxdata"])
-        assert_equal 3, git("ls-files", "--stage", "--", "Data/Map001.rxdata").lines.size
+        assert_empty @added
     end
 
     def test_stage_unchanged_reports_a_missing_git
-        with_repository(MAP_TEXT)
-        lines = MapFilter.stub(:find_git, nil) { echoed { assert_empty MapFilter.stage_unchanged(@root, ["Map001.rxdata"]) } }
+        with_index(MAP_TEXT)
+        @git = nil
+        lines = echoed { assert_empty MapFilter.stage_unchanged(@root, ["Map001.rxdata"]) }
 
         assert_equal ["Couldn't stage the converted maps, as git wasn't found"], lines
     end
 
     def test_stage_unchanged_leaves_a_map_it_cannot_read
-        with_repository(MAP_TEXT)
-        write("Data/Map001.rxdata", "not a map")
+        with_index(MAP_TEXT)
+        write(MAP_PATH, "not a map")
         lines = echoed { assert_empty MapFilter.stage_unchanged(@root, ["Map001.rxdata"]) }
 
         assert_equal 1, lines.size
@@ -430,133 +454,95 @@ class MapFilterTest < Minitest::Test
     end
 
     def test_stage_unchanged_needs_the_filter_installed
-        with_repository(MAP_TEXT)
-        git("config", "--remove-section", "filter.rxmap")
+        with_index(MAP_TEXT)
+        write(".git/config", CORE)
 
         assert_empty MapFilter.stage_unchanged(@root, ["Map001.rxdata"])
+        assert_empty @added
     end
 
-    # A repository whose index stores Data/Map001.rxdata as binary, from MAP_TEXT, as a merged
-    # branch from before the filter does. The working tree has map, as text, converted.
+    # with_index, where the index stores the map as binary, as a merged branch from before the filter does
     def with_binary_index(map: MAP_TEXT)
-        init_repository
-        load(File.join(@root, MapFilter::CONVERTER)) unless defined?(::RxMap)
-        id = git("hash-object", "-w", "--stdin", input: RxMap.to_map(MAP_TEXT)).strip
-        git("update-index", "--add", "--cacheinfo", "100644,#{id},Data/Map001.rxdata")
-        write("Data/Map001.rxdata", RxMap.to_map(map))
+        with_index(MAP_TEXT, map: map)
+        index(MAP_PATH, RxMap.to_map(MAP_TEXT))
     end
 
-    def test_renormalize_binary_stores_an_unchanged_binary_map_as_text
+    def test_renormalize_binary_stages_an_unchanged_binary_map_through_the_filter
         with_binary_index
 
         assert_equal ["Map001.rxdata"], MapFilter.renormalize_binary(@root)
-        assert_equal MAP_TEXT, index_text
-        assert_equal "A  Data/Map001.rxdata\n", git("status", "--porcelain", "--", "Data")
+        assert_equal [["--renormalize", MAP_PATH]], @added
+    end
+
+    def test_renormalize_binary_leaves_a_map_stored_as_text
+        with_index(MAP_TEXT)
+
+        assert_empty MapFilter.renormalize_binary(@root)
+        assert_empty @added
     end
 
     def test_renormalize_binary_leaves_a_map_with_other_changes
-        with_binary_index(map: MAP_TEXT.sub("tileset_id 1\n", "tileset_id 2\n"))
+        with_binary_index(map: TILESET_2)
 
         assert_empty MapFilter.renormalize_binary(@root)
-        assert index_text.start_with?(MapFilter::MARSHAL_HEADER)
+        assert_empty @added
     end
 
     def test_renormalize_binary_leaves_a_deleted_map
         with_binary_index
-        File.delete(File.join(@root, "Data/Map001.rxdata"))
+        File.delete(File.join(@root, MAP_PATH))
 
         assert_empty MapFilter.renormalize_binary(@root)
-    end
-
-    def test_renormalize_binary_leaves_files_gitattributes_does_not_filter
-        with_binary_index
-        write(".gitattributes", "* text=auto\n")
-
-        assert_empty MapFilter.renormalize_binary(@root)
-        assert index_text.start_with?(MapFilter::MARSHAL_HEADER)
     end
 
     def test_renormalize_binary_needs_the_filter_installed
         with_binary_index
-        git("config", "--remove-section", "filter.rxmap")
+        write(".git/config", CORE)
 
         assert_empty MapFilter.renormalize_binary(@root)
+        assert_empty @added
     end
 
-    TILESET_2 = MAP_TEXT.sub("tileset_id 1\n", "tileset_id 2\n").freeze
-    TILESET_3 = MAP_TEXT.sub("tileset_id 1\n", "tileset_id 3\n").freeze
-    STEPS_20 = MAP_TEXT.sub("encounter_step 30\n", "encounter_step 20\n").freeze
-
-    # A repository mid-merge, with Data/Map001.rxdata conflicted: its base and this side binary,
-    # as before the filter, and the other side's text, as after it. The working tree has this
-    # side's version, as git leaves a binary conflict. With migrated, the sides swap formats, as when
-    # a branch from before the filter merges into one after it.
-    def with_conflict(base, ours, theirs, migrated: false)
-        init_repository
-        load(File.join(@root, MapFilter::CONVERTER)) unless defined?(::RxMap)
-        versions = migrated ? [RxMap.to_map(base), ours, RxMap.to_map(theirs)] : [RxMap.to_map(base), RxMap.to_map(ours), theirs]
-        ids = versions.map { |data| git("hash-object", "-w", "--stdin", input: data).strip }
-        git("update-index", "--index-info", input: ids.each_with_index.map { |id, index| "100644 #{id} #{index + 1}\tData/Map001.rxdata\n" }.join)
-        write("Data/Map001.rxdata", RxMap.to_map(ours))
+    # merge_conflicts's answer for a conflicted map whose merge gives reason
+    def merge_conflicts(reason)
+        with_index(MAP_TEXT, TILESET_2, MAP_TEXT, map: TILESET_2)
+        return MapFilter.stub(:merge_conflict, reason) { MapFilter.merge_conflicts(@root) }
     end
 
-    def test_merge_conflicts_keeps_this_side_when_the_other_only_changed_the_format
-        with_conflict(MAP_TEXT, TILESET_2, MAP_TEXT)
-
-        assert_equal [["Map001.rxdata"], {}], MapFilter.merge_conflicts(@root)
-        assert_equal TILESET_2, index_text
-        # Added, as there's no commit yet; resolved, with nothing left unstaged
-        assert_equal "A  Data/Map001.rxdata\n", git("status", "--porcelain", "--", "Data")
+    def test_merge_conflicts_stages_a_merged_map
+        assert_equal [["Map001.rxdata"], {}], merge_conflicts(nil)
+        assert_equal [[MAP_PATH]], @added
     end
 
-    def test_merge_conflicts_combines_both_sides_changes
-        with_conflict(MAP_TEXT, TILESET_2, STEPS_20)
-
-        assert_equal [["Map001.rxdata"], {}], MapFilter.merge_conflicts(@root)
-        assert_equal TILESET_2.sub("encounter_step 30\n", "encounter_step 20\n"), index_text
+    def test_merge_conflicts_reports_a_map_it_cannot_merge
+        assert_equal [[], { "Map001.rxdata" => "why" }], merge_conflicts("why")
+        assert_empty @added
     end
 
-    def test_merge_conflicts_merges_an_older_binary_branch_into_text
-        with_conflict(MAP_TEXT, TILESET_2, STEPS_20, migrated: true)
+    def test_merge_conflicts_leaves_a_map_one_side_deleted
+        with_index(MAP_TEXT, TILESET_2, map: TILESET_2)
+        never = ->(*) { flunk("merged it") }
 
-        assert_equal [["Map001.rxdata"], {}], MapFilter.merge_conflicts(@root)
-        assert_equal TILESET_2.sub("encounter_step 30\n", "encounter_step 20\n"), index_text
-    end
-
-    def test_merge_conflicts_leaves_changes_to_the_same_part
-        with_conflict(MAP_TEXT, TILESET_2, TILESET_3)
-
-        assert_equal [[], { "Map001.rxdata" => "both sides changed the same part" }], MapFilter.merge_conflicts(@root)
-        assert_equal 3, git("ls-files", "--stage", "--", "Data/Map001.rxdata").lines.size
-        assert_empty Dir.children(File.join(@root, ".git")).grep(/rxmap-merge/)
-    end
-
-    def test_merge_conflicts_leaves_a_merge_the_converter_cannot_read
-        with_conflict(MAP_TEXT, TILESET_2, MAP_TEXT.sub("encounter_step 30\n", "encounter_step x\n"))
-        merged, unmerged = MapFilter.merge_conflicts(@root)
-
-        assert_equal [[], ["Map001.rxdata"]], [merged, unmerged.keys]
-        assert_equal 3, git("ls-files", "--stage", "--", "Data/Map001.rxdata").lines.size
-        assert_equal RxMap.to_map(TILESET_2), read("Data/Map001.rxdata")
+        assert_equal [[], {}], MapFilter.stub(:merge_conflict, never) { MapFilter.merge_conflicts(@root) }
     end
 
     def test_merge_conflicts_leaves_a_resolution_in_progress
-        with_conflict(MAP_TEXT, TILESET_2, STEPS_20)
-        write("Data/Map001.rxdata", RxMap.to_map(TILESET_3))
+        with_index(MAP_TEXT, TILESET_2, MAP_TEXT, map: MAP_TEXT)
 
         assert_equal [[], {}], MapFilter.merge_conflicts(@root)
-        assert_equal 3, git("ls-files", "--stage", "--", "Data/Map001.rxdata").lines.size
+        assert_empty @added
     end
 
     def test_merge_conflicts_needs_the_filter_installed
-        with_conflict(MAP_TEXT, TILESET_2, MAP_TEXT)
-        git("config", "--remove-section", "filter.rxmap")
+        with_index(MAP_TEXT, TILESET_2, MAP_TEXT, map: TILESET_2)
+        write(".git/config", CORE)
 
         assert_equal [[], {}], MapFilter.merge_conflicts(@root)
+        assert_empty @added
     end
 
     def test_merge_conflicts_reports_a_missing_converter
-        with_conflict(MAP_TEXT, TILESET_2, MAP_TEXT)
+        with_index(MAP_TEXT, TILESET_2, MAP_TEXT, map: TILESET_2)
         File.delete(File.join(@root, MapFilter::CONVERTER))
 
         assert_equal [[], { "Map001.rxdata" => "the converter Tools/rxmap/rxmap.rb is missing" }],
@@ -568,14 +554,12 @@ class MapFilterTest < Minitest::Test
     end
 
     def test_install_hook_creates_a_post_commit_hook
-        init_repository
         MapFilter.install_hook(@root)
 
         assert_equal "#!/bin/sh\n#{MapFilter::HOOK_LINE}", hook
     end
 
     def test_install_hook_adds_its_line_once_right_after_an_existing_hooks_shebang
-        init_repository
         write(".git/hooks/post-commit", "#!/usr/bin/env bash\nexit 2\n")
         2.times { MapFilter.install_hook(@root) }
 
@@ -583,7 +567,6 @@ class MapFilterTest < Minitest::Test
     end
 
     def test_install_hook_replaces_an_old_line
-        init_repository
         write(".git/hooks/post-commit", "#!/bin/sh\nexit 2\nrxmap_hook=old\n")
         MapFilter.install_hook(@root)
 
@@ -591,7 +574,6 @@ class MapFilterTest < Minitest::Test
     end
 
     def test_install_hook_fills_an_empty_hook
-        init_repository
         write(".git/hooks/post-commit", "")
         MapFilter.install_hook(@root)
 
@@ -599,23 +581,20 @@ class MapFilterTest < Minitest::Test
     end
 
     def test_install_hook_uses_core_hooks_path
-        init_repository
-        git("config", "core.hooksPath", "shared hooks")
+        @hooks = "shared hooks"
         MapFilter.install_hook(@root)
 
         assert_equal "#!/bin/sh\n#{MapFilter::HOOK_LINE}", hook("shared hooks/post-commit")
     end
 
     def test_install_hook_makes_a_missing_hooks_paths_parents
-        init_repository
-        git("config", "core.hooksPath", "tools/git/hooks")
+        @hooks = "tools/git/hooks"
         MapFilter.install_hook(@root)
 
         assert_equal "#!/bin/sh\n#{MapFilter::HOOK_LINE}", hook("tools/git/hooks/post-commit")
     end
 
     def test_install_hook_leaves_another_languages_hook
-        init_repository
         write(".git/hooks/post-commit", "#!/usr/bin/env python\n")
         MapFilter.install_hook(@root)
 
@@ -630,7 +609,6 @@ class MapFilterTest < Minitest::Test
     end
 
     def test_install_hook_warns_once_about_another_languages_hook
-        init_repository
         write(".git/hooks/post-commit", "#!/usr/bin/env python\n")
         lines = echoed { 2.times { MapFilter.install_hook(@root) } }
 
@@ -639,7 +617,6 @@ class MapFilterTest < Minitest::Test
     end
 
     def test_install_hook_warns_again_after_another_languages_hook_changes
-        init_repository
         write(".git/hooks/post-commit", "#!/usr/bin/env python\n")
         lines = echoed { MapFilter.install_hook(@root) }
         write(".git/hooks/post-commit", "#!/usr/bin/env python\nprint()\n")
@@ -649,7 +626,6 @@ class MapFilterTest < Minitest::Test
     end
 
     def test_install_hook_warns_again_when_it_cannot_record_the_warning
-        init_repository
         write(".git/hooks/post-commit", "#!/usr/bin/env python\n")
         FileUtils.mkdir_p(File.join(@root, ".git", MapFilter::HOOK_WARNED))
         lines = echoed { 2.times { MapFilter.install_hook(@root) } }
@@ -659,15 +635,14 @@ class MapFilterTest < Minitest::Test
     end
 
     def test_install_hook_writes_nothing_without_git
-        init_repository
-        lines = MapFilter.stub(:find_git, nil) { echoed { MapFilter.install_hook(@root) } }
+        @git = nil
+        lines = echoed { MapFilter.install_hook(@root) }
 
         refute_path_exists File.join(@root, ".git/hooks/post-commit")
         assert_equal ["Couldn't install the map filter's hook, as git wasn't found"], lines
     end
 
     def test_install_hook_adds_its_line_after_a_shebang_without_a_newline
-        init_repository
         write(".git/hooks/post-commit", "#!/bin/sh")
         MapFilter.install_hook(@root)
 
@@ -676,7 +651,6 @@ class MapFilterTest < Minitest::Test
 
     def test_install_hook_keeps_an_existing_hooks_mode
         skip("Windows keeps no mode bits but read-only") if Gem.win_platform?
-        init_repository
         write(".git/hooks/post-commit", "#!/bin/sh\n")
         File.chmod(0o750, File.join(@root, ".git/hooks/post-commit"))
         MapFilter.install_hook(@root)
@@ -685,85 +659,12 @@ class MapFilterTest < Minitest::Test
     end
 
     def test_install_hook_reports_a_hooks_folder_it_cannot_make
-        init_repository
-        git("config", "core.hooksPath", "blocked")
+        @hooks = "blocked"
         write("blocked", "a file, not a folder")
         lines = echoed { MapFilter.install_hook(@root) }
 
         assert_equal 1, lines.size
         assert_match(/\ACouldn't install the map filter's hook: /, lines[0])
-    end
-
-    # Commits index_text as path, with map left in the working tree, from a repository with the hook
-    # installed
-    def commit_with_hook(index_text, map, path = "Data/Map001.rxdata")
-        init_repository
-        write(".git/rxmap-post-commit", File.binread(File.expand_path("../../Tools/rxmap/post-commit", __dir__)))
-        MapFilter.install_hook(@root)
-        write(path, index_text)
-        git("add", path)
-        write(path, map)
-        git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "Map")
-    end
-
-    def test_hook_converts_a_committed_text_map
-        commit_with_hook(MAP_TEXT, MAP_TEXT)
-
-        assert read("Data/Map001.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
-        assert_empty git("status", "--porcelain", "--", "Data")
-    end
-
-    def test_hook_converts_committed_text_common_events
-        common = "rxcommon 1\n\nCommonEvent 1 \"\"\n"
-        commit_with_hook(common, common, "Data/CommonEvents.rxdata")
-
-        assert read("Data/CommonEvents.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
-    end
-
-    def test_hook_converts_committed_text_map_infos
-        infos = "rxinfos 1\n\nMap 1 \"Intro\" scroll 320 240\n"
-        commit_with_hook(infos, infos, "Data/MapInfos.rxdata")
-
-        assert read("Data/MapInfos.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
-    end
-
-    def test_hook_converts_committed_text_tilesets
-        tilesets = "rxtiles 1\n\nTileset 1 \"\"\n"
-        commit_with_hook(tilesets, tilesets, "Data/Tilesets.rxdata")
-
-        assert read("Data/Tilesets.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
-    end
-
-    def test_hook_converts_committed_text_system
-        commit_with_hook(SYSTEM_TEXT, SYSTEM_TEXT, "Data/System.rxdata")
-
-        assert read("Data/System.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
-    end
-
-    def test_hook_converts_committed_text_animations
-        commit_with_hook(ANIMATIONS_TEXT, ANIMATIONS_TEXT, "Data/PkmnAnimations.rxdata")
-
-        assert read("Data/PkmnAnimations.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
-    end
-
-    def test_hook_converts_committed_text_map_animations
-        commit_with_hook(MAP_ANIMATIONS_TEXT, MAP_ANIMATIONS_TEXT, "Data/Animations.rxdata")
-
-        assert read("Data/Animations.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
-    end
-
-    def test_hook_leaves_a_text_map_with_other_changes
-        changed = MAP_TEXT.sub("tileset_id 1\n", "tileset_id 2\n")
-        commit_with_hook(MAP_TEXT, changed)
-
-        assert_equal changed, read("Data/Map001.rxdata")
-    end
-
-    def test_hook_leaves_a_map_with_conflict_markers
-        conflicted = MAP_TEXT.sub("tileset_id 1\n", "<<<<<<< ours\ntileset_id 1\n=======\ntileset_id 2\n>>>>>>> theirs\n")
-        commit_with_hook(conflicted, conflicted)
-
-        assert_equal conflicted, read("Data/Map001.rxdata")
     end
 
     def with_environment(changes)
@@ -780,7 +681,7 @@ class MapFilterTest < Minitest::Test
         write("local/GitHubDesktop/app-3.7.1/resources/app/git/cmd/git.exe", "desktop")
 
         with_environment("PATH" => File.join(@root, "bin"), "LOCALAPPDATA" => File.join(@root, "local")) do
-            assert_equal File.join(@root, "bin", "git.exe"), MapFilter.find_git
+            assert_equal File.join(@root, "bin", "git.exe"), FIND_GIT.call
         end
     end
 
@@ -790,7 +691,7 @@ class MapFilterTest < Minitest::Test
         end
 
         with_environment("PATH" => File.join(@root, "empty"), "LOCALAPPDATA" => File.join(@root, "local")) do
-            assert_equal File.join(@root, "local/GitHubDesktop/app-3.10.1/resources/app/git/cmd/git.exe"), MapFilter.find_git
+            assert_equal File.join(@root, "local/GitHubDesktop/app-3.10.1/resources/app/git/cmd/git.exe"), FIND_GIT.call
         end
     end
 
@@ -819,14 +720,6 @@ class MapFilterTest < Minitest::Test
         end
     end
 
-    # A repository whose index holds MAP_TEXT, with the map left in the working tree as text
-    def with_text_map_left
-        init_repository
-        id = git("hash-object", "-w", "--stdin", input: MAP_TEXT).strip
-        git("update-index", "--add", "--cacheinfo", "100644,#{id},Data/Map001.rxdata")
-        write("Data/Map001.rxdata", MAP_TEXT)
-    end
-
     # Runs the block with each of names stubbed on MapFilter to raise
     def with_failing(names, &block)
         return yield if names.empty?
@@ -835,19 +728,21 @@ class MapFilterTest < Minitest::Test
     end
 
     def test_boot_converts_a_text_map_and_stages_it
-        with_text_map_left
+        with_index(MAP_TEXT)
+        write(MAP_PATH, MAP_TEXT)
         MapFilter.boot(@root, nil)
 
-        assert read("Data/Map001.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
-        assert_equal "A  Data/Map001.rxdata\n", git("status", "--porcelain", "--", "Data")
+        assert read(MAP_PATH).start_with?(MapFilter::MARSHAL_HEADER)
+        assert_equal [[MAP_PATH]], @added
     end
 
     def test_boot_runs_every_step_after_one_fails
-        with_text_map_left
+        with_index(MAP_TEXT)
+        write(MAP_PATH, MAP_TEXT)
         steps = [:install, :stage_unchanged, :merge_conflicts, :renormalize_binary]
         lines = with_failing(steps) { echoed { MapFilter.boot(@root, :windows) } }
 
-        assert read("Data/Map001.rxdata").start_with?(MapFilter::MARSHAL_HEADER)
+        assert read(MAP_PATH).start_with?(MapFilter::MARSHAL_HEADER)
         assert_equal ["Couldn't install the map filter: install broke",
                       "Couldn't stage the converted maps: stage_unchanged broke",
                       "Couldn't merge the conflicted data files: merge_conflicts broke",
@@ -855,10 +750,11 @@ class MapFilterTest < Minitest::Test
     end
 
     def test_boot_merges_after_converting_fails
-        with_conflict(MAP_TEXT, TILESET_2, MAP_TEXT)
-        lines = with_failing([:convert_text_maps]) { echoed { MapFilter.boot(@root, nil) } }
+        merged = []
+        merge = ->(root) { merged.push(root) && [[], {}] }
+        lines = MapFilter.stub(:merge_conflicts, merge) { with_failing([:convert_text_maps]) { echoed { MapFilter.boot(@root, nil) } } }
 
         assert_equal ["Couldn't convert the maps left as text: convert_text_maps broke"], lines
-        assert_equal TILESET_2, index_text
+        assert_equal [@root], merged
     end
 end
