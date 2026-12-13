@@ -4,7 +4,7 @@
 typeThreshold = [50]
 typeRewards = [[:EXPCANDYXL,5]]
 
-PokEstate::LoadDataDependentAwards += proc {
+PokEstate.addDataDependentAwards {
     # For every type, create three award event subscribers at different thresholds
     GameData::Type.each do |type|
         next if type.pseudo_type
@@ -26,7 +26,7 @@ PokEstate::LoadDataDependentAwards += proc {
 tribeThreshold = [100]
 tribeRewards = [[:EXPCANDYXL,4]]
 
-PokEstate::LoadDataDependentAwards += proc {
+PokEstate.addDataDependentAwards {
     # For every type, create three award event subscribers at different thresholds
     GameData::Tribe.each_legal do |tribe|
         tribeThreshold.each_with_index do |threshold,thresholdIndex|
@@ -125,7 +125,7 @@ BIG_ROUTES_POST_SURF = [
     211, # Split Peaks
 ]
 
-PokEstate::LoadDataDependentAwards += proc {
+PokEstate.addDataDependentAwards {
     # CASABA ISLAND #
     SMALL_ROUTES_CASABA.each do |routeID|
         routeName = pbGetMapNameFromId(routeID)
@@ -250,7 +250,7 @@ PokEstate::LoadDataDependentAwards += proc {
 ##############################################
 # OVERALL DEX COMPLETION
 ##############################################
-PokEstate::LoadDataDependentAwards += proc {
+PokEstate.addDataDependentAwards {
 
     threshold100Percent = nonLegendarySpeciesCount(false)
     threshold25Percent = (threshold100Percent / 4.0).floor
@@ -310,7 +310,7 @@ PokEstate::LoadDataDependentAwards += proc {
 # Level cap completion
 ##############################################
 
-PokEstate::LoadDataDependentAwards += proc {
+PokEstate.addDataDependentAwards {
     [15,20,25,30,35,40,45,50,55,60,65,70].each do |levelCap|
         id = ("LEVELCAP" + levelCap.to_s + "AWARD").to_sym
         PokEstate::GrantAwards.add(id,

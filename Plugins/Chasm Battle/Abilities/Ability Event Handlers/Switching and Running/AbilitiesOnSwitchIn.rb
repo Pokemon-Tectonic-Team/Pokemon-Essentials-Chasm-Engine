@@ -119,7 +119,7 @@ BattleHandlers::AbilityOnSwitchIn.add(:SCOUREDSILHOUETTE,
 # Ability warnings on entry
 #######################################################
 
-BattleHandlers::LoadDataDependentAbilityHandlers += proc {
+BattleHandlers.addDataDependentAbilityHandlers {
   GameData::Ability.getByFlag("MoldBreaking").each do |abilityID|
       BattleHandlers::AbilityOnSwitchIn.add(abilityID,
           proc { |ability, battler, battle, aiCheck|
