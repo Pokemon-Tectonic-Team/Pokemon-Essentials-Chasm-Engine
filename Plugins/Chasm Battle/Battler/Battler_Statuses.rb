@@ -190,9 +190,9 @@ class PokeBattle_Battler
         immuneType = hasTypeImmunityToStatus?(newStatus, user) unless pierce
         if immuneType
             immuneTypeRealName = GameData::Type.get(immuneType).name
+            article = immuneTypeRealName.starts_with_vowel? ? "an" : "a"
             if showMessages
-                @battle.pbDisplay(_INTL("It doesn't affect {1} since it's an {2}-type...", pbThis(true),
-immuneTypeRealName))
+                @battle.pbDisplay(_INTL("It doesn't affect {1} since it's {2} {3}-type...", pbThis(true), article, immuneTypeRealName))
             end
             return false
         end
