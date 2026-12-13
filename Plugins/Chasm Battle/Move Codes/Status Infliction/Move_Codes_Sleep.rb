@@ -20,7 +20,7 @@ end
 class PokeBattle_Move_SleepTargetIfUserDarkrai < PokeBattle_SleepMove
     def pbMoveFailed?(user, _targets, show_message)
         unless user.countsAs?(:DARKRAI)
-            @battle.pbDisplay(_INTL("But {1} can't use the move!", user.pbThis)) if show_message
+            @battle.pbDisplay(_INTL("But {1} can't use the move!", user.pbThis(true))) if show_message
             return true
         end
         return false
