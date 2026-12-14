@@ -2,34 +2,34 @@ class SpeciesHandlerHash < HandlerHash2
 end
 
 module MultipleForms
-    @@formSpecies = SpeciesHandlerHash.new
+    @formSpecies = SpeciesHandlerHash.new
 
     def self.copy(sym, *syms)
-        @@formSpecies.copy(sym, *syms)
+        @formSpecies.copy(sym, *syms)
     end
 
     def self.register(sym, hash)
-        @@formSpecies.add(sym, hash)
+        @formSpecies.add(sym, hash)
     end
 
     def self.registerIf(cond, hash)
-        @@formSpecies.addIf(cond, hash)
+        @formSpecies.addIf(cond, hash)
     end
 
     def self.hasFunction?(pkmn, func)
         spec = pkmn.is_a?(Pokemon) ? pkmn.species : pkmn
-        sp = @@formSpecies[spec]
+        sp = @formSpecies[spec]
         return sp && sp[func]
     end
 
     def self.getFunction(pkmn, func)
         spec = pkmn.is_a?(Pokemon) ? pkmn.species : pkmn
-        sp = @@formSpecies[spec]
+        sp = @formSpecies[spec]
         return (sp && sp[func]) ? sp[func] : nil
     end
 
     def self.call(func, pkmn, *args)
-        sp = @@formSpecies[pkmn.species]
+        sp = @formSpecies[pkmn.species]
         return nil if !sp || !sp[func]
         return sp[func].call(pkmn, *args)
     end
@@ -48,9 +48,9 @@ def drawSpot(bitmap, spotpattern, x, y, red, green, blue)
             r = color.red + red
             g = color.green + green
             b = color.blue + blue
-            color.red   = [[r, 0].max, 255].min
-            color.green = [[g, 0].max, 255].min
-            color.blue  = [[b, 0].max, 255].min
+            color.red   = r.clamp(0, 255)
+            color.green = g.clamp(0, 255)
+            color.blue  = b.clamp(0, 255)
             bitmap.set_pixel(xOrg, yOrg, color)
             bitmap.set_pixel(xOrg + 1, yOrg, color)
             bitmap.set_pixel(xOrg, yOrg + 1, color)

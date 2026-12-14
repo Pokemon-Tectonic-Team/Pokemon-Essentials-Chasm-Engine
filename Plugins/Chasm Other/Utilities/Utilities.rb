@@ -388,11 +388,8 @@ def pbMoveTutorAnnotations(move, movelist = nil)
             ret[i] = _INTL("LEARNED")
         else
             species = pkmn.species
-            if movelist&.any? { |j| j == species }
-                # Checked data from movelist given in parameter
-                ret[i] = _INTL("ABLE")
-            elsif pkmn.compatible_with_move?(move)
-                # Checked data from Pokémon's tutor moves in pokemon.txt
+            if movelist&.any? { |j| j == species } || pkmn.compatible_with_move?(move)
+                # Checked data from movelist given in parameter OR Checked data from Pokémon's tutor moves in pokemon.txt
                 ret[i] = _INTL("ABLE")
             else
                 ret[i] = _INTL("NOT ABLE")
@@ -546,12 +543,12 @@ DIR_SCREENSHOTS = "Screenshots".freeze
 
 def pbScreenCapture(label = nil, show_message = false)
     if label
-        fileName = format("%s %s", label, getCurrentTimeLabel)
+        fileName = "#{label} #{getCurrentTimeLabel}"
     else
         fileName = getCurrentTimeLabel
     end
     Dir.mkdir(DIR_SCREENSHOTS) if !safeExists?(DIR_SCREENSHOTS)
-    capturefile = format("%s/%s.png", DIR_SCREENSHOTS, fileName)
+    capturefile = "#{DIR_SCREENSHOTS}/#{fileName}.png"
     Graphics.screenshot(capturefile)
     pbSEPlay("Pkmn exp full") if FileTest.audio_exist?("Audio/SE/Pkmn exp full")
 

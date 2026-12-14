@@ -156,9 +156,6 @@ class PokEstate
     end
 
     def truckChoices
-        commandLeaveEstate = -1
-        commandGoToOtherPlot = -1
-        commandCancel = -1
         commands = []
         commands[commandGoToOtherPlot = commands.length] = _INTL("Drive To Plot")
         commands[commandLeaveEstate = commands.length] = _INTL("Leave PokÉstate")
@@ -199,7 +196,6 @@ class PokEstate
             elsif newAwards.length <= 5
                 pbMessage(_INTL("I'll list the feats you've accomplished:"))
                 newAwards.each_with_index do |newAwardInfo, index|
-                    awardReward = newAwardInfo[:reward]
                     awardDescription = newAwardInfo[:description]
 
                     if index == 0
@@ -271,11 +267,7 @@ class PokEstate
     end
 
     def caretakerChoices
-        commandLandscape = -1
-        commandCheckRewards = -1
         commandReceiveUpdate = -1
-        commandCancel = -1
-        commandScrubAwards = -1
         commands = []
         commands[commandLandscape = commands.length] = _INTL("Landscape")
         commands[commandCheckRewards = commands.length] = _INTL("Check Rewards")
@@ -306,15 +298,6 @@ class PokEstate
             pokemon = $PokemonStorage[boxNum][index]
             next if pokemon.nil?
             unusedBoxPokes.push(pokemon)
-        end
-
-        # Find the feeding bowl, if any
-        feedingBowl = nil
-        $game_map.events.each_value do |event|
-            if event.name.downcase.include?("feedingbowl")
-                feedingBowl = event
-                break
-            end
         end
 
         # Find the estate caretaker, if any
@@ -383,7 +366,7 @@ class PokEstate
         firstPage.trigger = 0 # Action button
         firstPage.list = []
         push_text(firstPage.list, displayedMessage) if displayedMessage
-        push_script(firstPage.list, format("Pokemon.play_cry(:%s, %d)", speciesData.id, form))
+        push_script(firstPage.list, "Pokemon.play_cry(:#{speciesData.id}, #{form})")
         push_script(firstPage.list, "$PokEstate.estateChoices(#{event.id},#{pokemon.personalID})")
         push_end(firstPage.list)
 
@@ -436,12 +419,9 @@ class PokEstate
         return if eventCalling.nil?
 
         commands = []
-        cmdSummary = -1
         cmdTake = -1
-        cmdInteract = -1
         cmdUseItem = -1
         cmdModify = -1
-        cmdCancel = -1
 
         commands[cmdInteract = commands.length] = _INTL("Interact")
         commands[cmdTake = commands.length] = _INTL("Take") unless donationBox
@@ -518,14 +498,12 @@ class PokEstate
     def modifyCommandMenu(eventCalling, pokemon, donationBox = false)
         commands   = []
         cmdRename  = -1
-        cmdSwapPokeBall = -1
         cmdDeleteMove = -1
         cmdEvolve = -1
         cmdStyle = -1
         cmdSwapAbility = -1
         cmdChangeForm = -1
         cmdOmnitutor = -1
-        cmdCancel = -1
 
         # Build the commands
         commands[cmdStyle = commands.length] = _INTL("Set Style") if pbHasItem?(:STYLINGKIT)
@@ -589,7 +567,7 @@ class PokEstate
         page.direction_fix = false
         page.move_type = 1 # Random
         page.step_anime = stepAnimation || pokemon.canFloat?
-        page.move_frequency = [[speciesData.base_stats[:SPEED] / 25, 0].max, 5].min
+        page.move_frequency = (speciesData.base_stats[:SPEED] / 25).clamp(0, 5)
     end
 
     def setDownIntoEstate(pokemon)
@@ -713,7 +691,6 @@ end
 
 Events.onMapSceneChange += proc { |_sender, e|
     scene = e[0]
-    mapChanged = e[1]
     next if !scene || !scene.spriteset
     next unless $PokEstate.isInEstate?
     $PokEstate.load_estate_box

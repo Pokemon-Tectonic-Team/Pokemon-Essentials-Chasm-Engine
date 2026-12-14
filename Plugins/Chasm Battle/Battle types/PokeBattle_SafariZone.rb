@@ -170,7 +170,7 @@ class PokeBattle_SafariZone < PokeBattle_Battle
     #=============================================================================
     # Initialize the battle class
     #=============================================================================
-    def initialize(scene, player, party2)
+    def initialize(scene, player, party2) # rubocop:disable Lint/MissingSuper -- has no player party, which the parent requires
         @scene         = scene
         @peer          = PokeBattle_BattlePeer.create
         @backdrop      = ""
@@ -282,9 +282,9 @@ class PokeBattle_SafariZone < PokeBattle_Battle
             safariBall = GameData::Item.get(:SAFARIBALL).id
             catch_rate = pkmn.species_data.catch_rate
             catchFactor  = (catch_rate * 100) / 1275
-            catchFactor  = [[catchFactor, 3].max, 20].min
+            catchFactor  = catchFactor.clamp(3, 20)
             escapeFactor = (pbEscapeRate(catch_rate) * 100) / 1275
-            escapeFactor = [[escapeFactor, 2].max, 20].min
+            escapeFactor = escapeFactor.clamp(2, 20)
             loop do
                 cmd = @scene.pbSafariCommandMenu(0)
                 case cmd
@@ -318,8 +318,8 @@ class PokeBattle_SafariZone < PokeBattle_Battle
                     pbDisplayPaused(_INTL("You got away safely!"))
                     @decision = 3
                 end
-                catchFactor  = [[catchFactor, 3].max, 20].min
-                escapeFactor = [[escapeFactor, 2].max, 20].min
+                catchFactor  = catchFactor.clamp(3, 20)
+                escapeFactor = escapeFactor.clamp(2, 20)
                 # End of round
                 if @decision == 0
                     if @ballCount <= 0
