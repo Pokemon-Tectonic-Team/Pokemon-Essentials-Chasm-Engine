@@ -206,7 +206,7 @@ class PokeBattle_Move_SetUserTypesToTargetTypes < PokeBattle_Move
             return true
         end
         if user.pbTypes == target.pbTypes && user.effects[:Type3] == target.effects[:Type3]
-            @battle.pbDisplay(_INTL("But it failed, since {1} && {2} share the exact same types!", user.pbThis(true), target.pbThis(true))) if show_message
+            @battle.pbDisplay(_INTL("But it failed, since {1} & {2} share the exact same types!", user.pbThis(true), target.pbThis(true))) if show_message
             return true
         end
         return false
