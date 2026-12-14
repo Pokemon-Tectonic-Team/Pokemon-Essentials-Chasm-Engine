@@ -22,9 +22,8 @@ class PokeBattle_Move_AttackOneTurnLaterChooseIceFireElectricType < PokeBattle_F
     def resolutionChoice(user, replayed_choice)
         return nil if damagingMove?
         validTypes = %i[FIRE ELECTRIC ICE]
-        validTypeNames = []
-        validTypes.each do |typeID|
-            validTypeNames.push(GameData::Type.get(typeID).name)
+        validTypeNames = validTypes.map do |typeID|
+            GameData::Type.get(typeID).name
         end
         if validTypes.length == 1
             @chosenType = validTypes[0]
@@ -36,7 +35,7 @@ class PokeBattle_Move_AttackOneTurnLaterChooseIceFireElectricType < PokeBattle_F
             elsif !replayed_choice.nil?
                 @chosenType = replayed_choice
             else
-                chosenIndex = @battle.scene.pbChooseWithThinkingLoop(_INTL("Which type should {1} launch?", user.pbThis(true)),validTypeNames)
+                chosenIndex = @battle.scene.pbChooseWithThinkingLoop(_INTL("Which type should {1} launch?", user.pbThis(true)), validTypeNames)
                 @chosenType = validTypes[chosenIndex]
                 return @chosenType
             end

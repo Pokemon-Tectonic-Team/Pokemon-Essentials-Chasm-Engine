@@ -36,7 +36,7 @@ class PokeBattle_Move_SetUserTypesToUserMoveType < PokeBattle_Move
         user.applyEffect(:ConversionUsed)
     end
 
-    def getEffectScore(user, target)
+    def getEffectScore(user, _target)
         score = 0
         score += getMultiStatUpEffectScore(ALL_STATS_1, user, user)
         return score

@@ -237,7 +237,7 @@ class PokeBattle_Move
     def pbImmunityByAbility(user, target, showMessages = true, aiCheck = false)
         return false if @battle.moldBreaker
         return false if target.semiInvulnerable?
-        return false if self.is_a?(PokeBattle_ForetoldMove) && !self.foretoldDamagingTurn?
+        return false if is_a?(PokeBattle_ForetoldMove) && !foretoldDamagingTurn?
         target.eachAbilityShouldApply(aiCheck) do |ability|
             return true if BattleHandlers.triggerMoveImmunityTargetAbility(ability, user, target, self, @calcTypes, @battle, showMessages, aiCheck)
         end

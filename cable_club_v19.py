@@ -1,11 +1,8 @@
 import argparse
 import collections
 import configparser
-import csv
-import io
 import logging
 import os.path
-import re
 import select
 import socket
 
@@ -41,6 +38,8 @@ TCP_KEEPALIVE_IDLE = 30
 TCP_KEEPALIVE_INTERVAL = 10
 TCP_KEEPALIVE_COUNT = 6
 
+log = logging.getLogger(__name__)
+
 
 def enable_keepalive(s):
     s.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
@@ -73,20 +72,18 @@ class Server:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as self.socket:
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             self.socket.bind((self.host, self.port))
-            logging.info("Started Server on %s:%d", self.host, self.port)
+            log.info("Started Server on %s:%d", self.host, self.port)
             self.socket.listen()
             while True:
                 try:
                     self.loop()
                 except KeyboardInterrupt:
-                    logging.info("Stopping Server")
+                    log.info("Stopping Server")
                     break
 
     def loop(self):
         if (self.loop_count % RULES_REFRESH_RATE) == 0:
-            reload_rules, rule_files = find_changed_files(
-                self.rules_dir, self.rules_files
-            )
+            reload_rules, rule_files = find_changed_files(self.rules_dir, self.rules_files)
             if reload_rules:
                 self.rules_files = rule_files
                 self.rules = load_rules_files(self.rules_dir, self.rules_files)
@@ -98,7 +95,7 @@ class Server:
         readable, writeable, errors = select.select(reads, writes, reads, 1.0)
         for s in errors:
             if s is self.socket:
-                raise Exception("error on listening socket")
+                raise OSError("error on listening socket")
             else:
                 self.disconnect(s)
 
@@ -106,7 +103,7 @@ class Server:
             st = self.clients[s]
             try:
                 n = s.send(st.send_buffer)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - any failed send drops that client, not the server
                 self.disconnect(s, e)
             else:
                 st.send_buffer = st.send_buffer[n:]
@@ -117,12 +114,12 @@ class Server:
                 s.setblocking(False)
                 enable_keepalive(s)
                 st = self.clients[s] = State(address)
-                logging.info("%s: connect", st)
+                log.info("%s: connect", st)
             else:
                 st = self.clients[s]
                 try:
                     recvd = s.recv(4096)
-                except ConnectionResetError as e:
+                except ConnectionResetError:
                     self.disconnect(s)
                 else:
                     if recvd:
@@ -138,7 +135,7 @@ class Server:
                                     # Handle the message.
                                     self.handlers[type(st.state)](s, st, message)
                                 except Exception as e:
-                                    logging.exception("Server Error", exc_info=e)
+                                    log.exception("Server Error", exc_info=e)
                                     self.disconnect(s, "server error")
                     else:
                         # Zero-length read from a non-blocking socket is
@@ -147,9 +144,9 @@ class Server:
 
     def connect(self, s, s_):
         connections = [(0, s_, s), (1, s, s_)]
-        for number, s, s_ in connections:
-            st = self.clients[s]
-            st_ = self.clients[s_]
+        for number, own, peer in connections:
+            st = self.clients[own]
+            st_ = self.clients[peer]
             writer = RecordWriter()
             writer.str("found")
             writer.int(number)
@@ -161,35 +158,33 @@ class Server:
             self.write_server_rules(writer)
             writer.send(st)
 
-        for _, s, s_ in connections:
-            st = self.clients[s]
-            st.state = Connected(s_)
+        for _, own, peer in connections:
+            st = self.clients[own]
+            st.state = Connected(peer)
 
-        for _, s, s_ in connections:
-            st = self.clients[s]
-            st_ = self.clients[s_]
-            logging.info("%s: connected to %s", st, st_)
+        for _, own, peer in connections:
+            st = self.clients[own]
+            st_ = self.clients[peer]
+            log.info("%s: connected to %s", st, st_)
 
     def disconnect(self, s, reason="unknown error", details=None):
+        st = self.clients.pop(s, None)
+        if st is None:
+            return
         try:
-            st = self.clients.pop(s)
-        except:
+            writer = RecordWriter()
+            writer.str("disconnect")
+            writer.str(reason)
+            if details:
+                for detail in details:
+                    writer.str(detail)
+            writer.send_now(s)
+            s.close()
+        except Exception:  # noqa: BLE001, S110 - the goodbye is best effort
             pass
-        else:
-            try:
-                writer = RecordWriter()
-                writer.str("disconnect")
-                writer.str(reason)
-                if details:
-                    for detail in details:
-                        writer.str(detail)
-                writer.send_now(s)
-                s.close()
-            except Exception:
-                pass
-            logging.info("%s: disconnected (%s)", st, reason)
-            if isinstance(st.state, Connected):
-                self.disconnect(st.state.peer, "peer disconnected")
+        log.info("%s: disconnected (%s)", st, reason)
+        if isinstance(st.state, Connected):
+            self.disconnect(st.state.peer, "peer disconnected")
 
     # Connecting, validate the party, and connect to peer if possible.
     def handle_connecting(self, s, st, message):
@@ -208,21 +203,19 @@ class Server:
                 win_text = record.int()
                 lose_text = record.int()
                 party = record.raw_all()
-                logging.debug(
-                    "%s: Trainer %s, id %d (%s) -> Searching %d",
+                log.debug(
+                    "%s: Trainer %s, id %d (%#x) -> Searching %d",
                     st,
                     name,
                     public_id(id),
-                    hex(id),
+                    id,
                     peer_id,
                 )
                 party_errors = self.valid_party(record)
                 if party_errors:
                     self.disconnect(s, "invalid party", party_errors)
                 else:
-                    st.state = Finding(
-                        peer_id, name, id, ttype, party, win_text, lose_text
-                    )
+                    st.state = Finding(peer_id, name, id, ttype, party, win_text, lose_text)
                     # Is the peer already waiting?
                     candidates = [
                         s_
@@ -239,7 +232,7 @@ class Server:
 
     # Finding, simply ignore messages until the peer connects.
     def handle_finding(self, s, st, message):
-        logging.info("%s: message dropped (no peer)", st)
+        log.info("%s: message dropped (no peer)", st)
 
     # Connected, simply forward messages to the peer.
     def handle_connected(self, s, st, message):
@@ -247,7 +240,7 @@ class Server:
         if st_:
             st_.send_buffer += message + b"\n"
         else:
-            logging.info("%s: message dropped (no peer)", st)
+            log.info("%s: message dropped (no peer)", st)
 
     def write_server_rules(self, writer):
         writer.int(len(self.rules))
@@ -263,15 +256,11 @@ class State:
         self.recv_buffer = b""
 
     def __str__(self):
-        return (
-            f"{self.address[0]}:{self.address[1]}/{type(self.state).__name__.lower()}"
-        )
+        return f"{self.address[0]}:{self.address[1]}/{type(self.state).__name__.lower()}"
 
 
 Connecting = collections.namedtuple("Connecting", "")
-Finding = collections.namedtuple(
-    "Finding", "peer_id name id trainertype party win_text lose_text"
-)
+Finding = collections.namedtuple("Finding", "peer_id name id trainertype party win_text lose_text")
 Connected = collections.namedtuple("Connected", "peer")
 
 
@@ -361,57 +350,37 @@ def make_party_validator(pbs_dir):
     item_syms = set()
     pokemon_by_name = {}
 
-    with io.open(
-        os.path.join(pbs_dir, r"abilities.txt"), "r", encoding="utf-8-sig"
-    ) as abilities_pbs:
+    with open(os.path.join(pbs_dir, r"abilities.txt"), "r", encoding="utf-8-sig") as abilities_pbs:
         abilities_pbs_ = configparser.ConfigParser()
         abilities_pbs_.read_file(abilities_pbs)
-        for internal_id in abilities_pbs_.sections():
-            ability_syms.add(internal_id)
+        ability_syms.update(abilities_pbs_.sections())
 
-    with io.open(
-        os.path.join(pbs_dir, r"abilities_new.txt"), "r", encoding="utf-8-sig"
-    ) as abilities_pbs:
+    with open(os.path.join(pbs_dir, r"abilities_new.txt"), "r", encoding="utf-8-sig") as abilities_pbs:
         abilities_pbs_ = configparser.ConfigParser()
         abilities_pbs_.read_file(abilities_pbs)
-        for internal_id in abilities_pbs_.sections():
-            ability_syms.add(internal_id)
+        ability_syms.update(abilities_pbs_.sections())
 
-    with io.open(
-        os.path.join(pbs_dir, r"moves.txt"), "r", encoding="utf-8-sig"
-    ) as moves_pbs:
+    with open(os.path.join(pbs_dir, r"moves.txt"), "r", encoding="utf-8-sig") as moves_pbs:
         moves_pbs_ = configparser.ConfigParser()
         moves_pbs_.read_file(moves_pbs)
-        for internal_id in moves_pbs_.sections():
-            move_syms.add(internal_id)
+        move_syms.update(moves_pbs_.sections())
 
-    with io.open(
-        os.path.join(pbs_dir, r"moves_new.txt"), "r", encoding="utf-8-sig"
-    ) as moves_pbs:
+    with open(os.path.join(pbs_dir, r"moves_new.txt"), "r", encoding="utf-8-sig") as moves_pbs:
         moves_pbs_ = configparser.ConfigParser()
         moves_pbs_.read_file(moves_pbs)
-        for internal_id in moves_pbs_.sections():
-            move_syms.add(internal_id)
+        move_syms.update(moves_pbs_.sections())
 
-    with io.open(
-        os.path.join(pbs_dir, r"moves_primeval.txt"), "r", encoding="utf-8-sig"
-    ) as moves_pbs:
+    with open(os.path.join(pbs_dir, r"moves_primeval.txt"), "r", encoding="utf-8-sig") as moves_pbs:
         moves_pbs_ = configparser.ConfigParser()
         moves_pbs_.read_file(moves_pbs)
-        for internal_id in moves_pbs_.sections():
-            move_syms.add(internal_id)
+        move_syms.update(moves_pbs_.sections())
 
-    with io.open(
-        os.path.join(pbs_dir, r"items.txt"), "r", encoding="utf-8-sig"
-    ) as items_pbs:
+    with open(os.path.join(pbs_dir, r"items.txt"), "r", encoding="utf-8-sig") as items_pbs:
         items_pbs_ = configparser.ConfigParser()
         items_pbs_.read_file(items_pbs)
-        for internal_id in items_pbs_.sections():
-            item_syms.add(internal_id)
+        item_syms.update(items_pbs_.sections())
 
-    with io.open(
-        os.path.join(pbs_dir, r"pokemon_server.txt"), "r", encoding="utf-8-sig"
-    ) as pokemon_pbs:
+    with open(os.path.join(pbs_dir, r"pokemon_server.txt"), "r", encoding="utf-8-sig") as pokemon_pbs:
         pokemon_pbs_ = configparser.ConfigParser()
         pokemon_pbs_.read_file(pokemon_pbs)
         for section in pokemon_pbs_.sections():
@@ -431,7 +400,7 @@ def make_party_validator(pbs_dir):
             pokemon_by_name[section] = Pokemon(genders, abilities, moves, forms)
 
     def validate_party(record):
-        logging.debug("--BEGIN PARTY VALIDATION--")
+        log.debug("--BEGIN PARTY VALIDATION--")
         errors = []
         try:
             for _ in range(record.int()):
@@ -440,56 +409,54 @@ def make_party_validator(pbs_dir):
                     species = record.str()
                     species_ = pokemon_by_name.get(species)
                     if species_ is None:
-                        logging.debug("invalid species: %s", species)
+                        log.debug("invalid species: %s", species)
                         errors.append(f"Invalid species: {species}")
-                    logging.debug("Species: %s", species)
+                    log.debug("Species: %s", species)
                     level = record.int()
                     if not (1 <= level <= MAXIMUM_LEVEL):
-                        logging.debug("invalid level: %d", level)
+                        log.debug("invalid level: %d", level)
                         errors.append(f"{species} | Invalid level: {level}")
-                    personal_id = record.int()
+                    _personal_id = record.int()
                     owner_id = record.int()
                     if owner_id & ~0xFFFFFFFF:
-                        logging.debug("invalid owner id: %d", owner_id)
+                        log.debug("invalid owner id: %d", owner_id)
                         errors.append(f"{species} | Invalid owner id: {owner_id}")
                     owner_name = record.str()
                     if not (len(owner_name) <= PLAYER_MAX_NAME_SIZE):
-                        logging.debug("invalid owner name: %s", owner_name)
+                        log.debug("invalid owner name: %s", owner_name)
                         errors.append(f"{species} | Invalid owner name: {owner_name}")
                     owner_gender = record.int()
                     if owner_gender not in {0, 1, 2}:
-                        logging.debug("invalid owner gender: %d", owner_gender)
+                        log.debug("invalid owner gender: %d", owner_gender)
                         errors.append(f"{species} | Invalid owner gender: {owner_gender}")
-                    exp = record.int()
+                    _exp = record.int()
                     # TODO: validate exp.
                     form = record.int()
                     if form not in species_.forms:
-                        logging.debug("invalid form: %d", form)
+                        log.debug("invalid form: %d", form)
                         errors.append(f"{species} | Invalid form: {form}")
                     item1 = record.str()
                     if item1 and item1 not in item_syms:
-                        logging.debug("invalid item id: %s", item1)
+                        log.debug("invalid item id: %s", item1)
                         errors.append(f"{species} | Invalid item: {item1}")
                     item2 = record.str()
                     if item2 and item2 not in item_syms:
-                        logging.debug("invalid item id: %s", item2)
+                        log.debug("invalid item id: %s", item2)
                         errors.append(f"{species} | Invalid item: {item2}")
-                    item_type = (
-                        record.str()
-                    )  # don't need to validate but do need to read for data alignment
+                    _item_type = record.str()  # don't need to validate but do need to read for data alignment
                     can_use_sketch = not set(SKETCH_MOVE_IDS).isdisjoint(species_.moves)
                     for _ in range(record.int()):
                         move = record.str()
                         if move:
                             if can_use_sketch and move not in move_syms:
-                                logging.debug("invalid move id (Sketched): %s", move)
+                                log.debug("invalid move id (Sketched): %s", move)
                                 errors.append(f"{species} | Invalid move (Sketched): {move}")
                             elif move not in species_.moves and not can_use_sketch:
-                                logging.debug("invalid move id: %s", move)
+                                log.debug("invalid move id: %s", move)
                                 errors.append(f"{species} | Invalid move: {move}")
                         ppup = record.int()
                         if not (0 <= ppup <= 3):
-                            logging.debug("invalid ppup for move id %s: %d", move, ppup)
+                            log.debug("invalid ppup for move id %s: %d", move, ppup)
                             errors.append(f"{species} | Invalid ppup for move {move}: {ppup}")
                     for _ in range(record.int()):
                         move = record.str()
@@ -498,31 +465,29 @@ def make_party_validator(pbs_dir):
                         # read in the moves (above line) to keep things in sync
                         # if move:
                         #     if can_use_sketch and move not in move_syms:
-                        #         logging.debug(
+                        #         log.debug(
                         #             "invalid first move id (Sketched): %s", move
                         #         )
                         #         errors.append("invalid first move (Sketched)")
                         #     elif move not in species_.moves and not can_use_sketch:
-                        #         logging.debug("invalid first move id: %s", move)
+                        #         log.debug("invalid first move id: %s", move)
                         #         errors.append("invalid first move")
                     gender = record.int()
                     if gender not in species_.genders:
-                        logging.debug("invalid gender: %d", gender)
+                        log.debug("invalid gender: %d", gender)
                         errors.append(f"{species} | Invalid gender: {gender}")
                     shiny = record.bool_or_none()
                     ability = record.str()
                     # stricter check
                     if ability and ability not in species_.abilities:
-                        logging.debug("invalid ability strict: %s", ability)
+                        log.debug("invalid ability strict: %s", ability)
                         errors.append(f"{species} | Invalid ability (strict): {ability}")
                     if ability and ability not in ability_syms:
-                        logging.debug("invalid ability: %s", ability)
+                        log.debug("invalid ability: %s", ability)
                         errors.append(f"{species} | Invalid ability: {ability}")
-                    ability_index = (
-                        record.int_or_none()
-                    )  # so hidden abils are properly inherited
-                    nature_id = record.str()
-                    nature_stats_id = record.str()
+                    _ability_index = record.int_or_none()  # so hidden abils are properly inherited
+                    _nature_id = record.str()
+                    _nature_stats_id = record.str()
                     ev_sum = 0
                     attack_ev = 0
                     for i in range(6):
@@ -530,93 +495,93 @@ def make_party_validator(pbs_dir):
                         if i == 1:
                             attack_ev = ev
                         if not (0 <= ev <= EV_STAT_LIMIT):
-                            logging.debug("invalid EV: %d", ev)
+                            log.debug("invalid EV: %d", ev)
                             errors.append(f"{species} | Invalid SP: {ev}")
                         ev_sum += ev
                     ev_sum -= attack_ev  # dedupe atk + spatk ev
                     if not (0 <= ev_sum <= EV_LIMIT):
-                        logging.debug("invalid EV sum: %d", ev_sum)
+                        log.debug("invalid EV sum: %d", ev_sum)
                         errors.append(f"{species} | Invalid SP total: {ev_sum}")
                     happiness = record.int()
                     if not (0 <= happiness <= 255):
-                        logging.debug("invalid happiness: %d", happiness)
+                        log.debug("invalid happiness: %d", happiness)
                         errors.append(f"{species} | Invalid happiness: {happiness}")
-                    name = record.str()
+                    _name = record.str()
                     # if not (len(name) <= POKEMON_MAX_NAME_SIZE):
-                    #     logging.debug("invalid name: %s", name)
+                    #     log.debug("invalid name: %s", name)
                     #     errors.append("%s | Invalid name: %s", species, name)
                     poke_ball = record.str()
                     if poke_ball and poke_ball not in item_syms:
-                        logging.debug("invalid pokeball: %s", poke_ball)
+                        log.debug("invalid pokeball: %s", poke_ball)
                         errors.append(f"{species} | Invalid pokeball: {poke_ball}")
-                    steps_to_hatch = record.int()
+                    _steps_to_hatch = record.int()
                     # obtain data
-                    obtain_mode = record.int()
-                    obtain_map = record.int()
-                    obtain_text = record.str()
-                    obtain_level = record.int()
-                    hatched_map = record.int()
+                    _obtain_mode = record.int()
+                    _obtain_map = record.int()
+                    _obtain_text = record.str()
+                    _obtain_level = record.int()
+                    _hatched_map = record.int()
                     # contest stats
-                    cool = record.int()
-                    beauty = record.int()
-                    cute = record.int()
-                    smart = record.int()
-                    tough = record.int()
-                    sheen = record.int()
+                    _cool = record.int()
+                    _beauty = record.int()
+                    _cute = record.int()
+                    _smart = record.int()
+                    _tough = record.int()
+                    _sheen = record.int()
                     # ribbons
                     for _ in range(record.int()):
-                        ribbon = record.str()
-                        m_item = record.str()
-                        m_msg = record.str()
-                        m_sender = record.str()
+                        _ribbon = record.str()
+                        _m_item = record.str()
+                        _m_msg = record.str()
+                        _m_sender = record.str()
                         m_species1 = record.int_or_none()
                         if m_species1:
                             # [species,gender,shininess,form,shadowness,is egg]
-                            m_gender1 = record.int()
-                            m_shiny1 = record.bool()
-                            m_form1 = record.int()
-                            m_shadow1 = record.bool()
-                            m_egg1 = record.bool()
+                            _m_gender1 = record.int()
+                            _m_shiny1 = record.bool()
+                            _m_form1 = record.int()
+                            _m_shadow1 = record.bool()
+                            _m_egg1 = record.bool()
 
                         m_species2 = record.int_or_none()
                         if m_species2:
                             # [species,gender,shininess,form,shadowness,is egg]
-                            m_gender2 = record.int()
-                            m_shiny2 = record.bool()
-                            m_form2 = record.int()
-                            m_shadow2 = record.bool()
-                            m_egg2 = record.bool()
+                            _m_gender2 = record.int()
+                            _m_shiny2 = record.bool()
+                            _m_form2 = record.int()
+                            _m_shadow2 = record.bool()
+                            _m_egg2 = record.bool()
 
                         m_species3 = record.int_or_none()
                         if m_species3:
                             # [species,gender,shininess,form,shadowness,is egg]
-                            m_gender3 = record.int()
-                            m_shiny3 = record.bool()
-                            m_form3 = record.int()
-                            m_shadow3 = record.bool()
-                            m_egg3 = record.bool()
+                            _m_gender3 = record.int()
+                            _m_shiny3 = record.bool()
+                            _m_form3 = record.int()
+                            _m_shadow3 = record.bool()
+                            _m_egg3 = record.bool()
                     # fused
                     if record.bool():
-                        logging.debug("Fused Mon")
+                        log.debug("Fused Mon")
                         errors.append(f"{species} | Fused Mon")
                         validate_pokemon()
                     if EBDX_INSTALLED:
                         superhue = record.str()
                         if shiny and (superhue == ""):
-                            logging.debug("uninitialized supershiny")
+                            log.debug("uninitialized supershiny")
                             errors.append(f"{species} | uninitialized supershiny")
-                        supervarient = record.bool_or_none()
-                    logging.debug("-------")
+                        _supervarient = record.bool_or_none()
+                    log.debug("-------")
 
                 validate_pokemon()
             rest = record.raw_all()
             if rest:
                 errors.append(f"remaining data: {', '.join(rest)}")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - a party that fails to parse is reported as invalid
             errors.append(str(e))
         if errors:
-            logging.debug("Errors: %s", errors)
-        logging.debug("--END PARTY VALIDATION--")
+            log.debug("Errors: %s", errors)
+        log.debug("--END PARTY VALIDATION--")
         return errors
 
     return validate_party
@@ -624,12 +589,7 @@ def make_party_validator(pbs_dir):
 
 def find_changed_files(directory, old_files_hash):
     if os.path.isdir(directory):
-        new_files_hash = dict(
-            [
-                (f, os.stat(os.path.join(directory, f)).st_mtime)
-                for f in os.listdir(directory)
-            ]
-        )
+        new_files_hash = {f: os.stat(os.path.join(directory, f)).st_mtime for f in os.listdir(directory)}
         changed = old_files_hash.keys() != new_files_hash.keys()
         if not changed:
             for k in old_files_hash.keys() & new_files_hash.keys():
@@ -637,14 +597,14 @@ def find_changed_files(directory, old_files_hash):
                     changed = True
                     break
         if changed:
-            logging.info("Refreshing Rules due to changes")
+            log.info("Refreshing Rules due to changes")
             return True, new_files_hash
     return False, old_files_hash
 
 
 def load_rules_files(directory, files_hash):
     rules = []
-    for f in iter(files_hash):
+    for f in files_hash:
         rule = []
         with open(os.path.join(directory, f)) as rule_file:
             for num, line in enumerate(rule_file):
@@ -664,9 +624,7 @@ if __name__ == "__main__":
         default=HOST,
         help="The host IP Address to run this server on. Should be 0.0.0.0 for Google Cloud.",
     )
-    parser.add_argument(
-        "--port", default=PORT, help="The port the server is listening on."
-    )
+    parser.add_argument("--port", default=PORT, help="The port the server is listening on.")
     parser.add_argument(
         "--pbs_dir",
         default=PBS_DIR,
@@ -685,12 +643,12 @@ if __name__ == "__main__":
     args = parser.parse_args()
     loglevel = getattr(logging, args.log.upper())
     if not isinstance(loglevel, int):
-        raise ValueError("Invalid log level: %s" % loglevel)
+        raise ValueError(f"Invalid log level: {loglevel}")
     logging.basicConfig(
         format="%(asctime)s: %(levelname)s: %(message)s",
         filename=os.path.join(LOG_DIR, "server.log"),
         level=loglevel,
     )
-    logging.info("---------------")
+    log.info("---------------")
     Server(args.host, int(args.port), args.pbs_dir, args.rules_dir).run()
     logging.shutdown()

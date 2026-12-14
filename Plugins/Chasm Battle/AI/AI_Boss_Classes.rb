@@ -352,10 +352,10 @@ class PokeBattle_AI_GENESECT < PokeBattle_AI_Boss
 
         @beginBattle.push(proc { |user, battle|
             battle.pbDisplayBossNarration(_INTL("The avatar of Genesect is analyzing your whole team for weaknesses..."))
-            weakToElectric	= 0
-            weakToFire	= 0
-            weakToIce	= 0
-            weakToWater	= 0
+            weakToElectric = 0
+            weakToFire  = 0
+            weakToIce   = 0
+            weakToWater = 0
             maxValue = 0
 
             $Trainer.party.each do |b|
