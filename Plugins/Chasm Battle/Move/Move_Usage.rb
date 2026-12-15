@@ -60,6 +60,22 @@ class PokeBattle_Move
 
     def resolutionChoice(_user, _replayed_choice); return nil; end
 
+    # Shared chooser for moves that pick one of several options when used (a type,
+    # a move, a form, an item, etc.), for resolutionChoice implementations. The AI
+    # takes ai_default_index; the player is asked, unless a replay supplies
+    # replayed_choice. Asked through @decision_sync, which may supply the pick.
+    def pbChooseOption(user, options, optionNames, prompt, replayed_choice = nil, ai_default_index: 0)
+        return nil if options.empty?
+        return options[0] if options.length == 1
+        return options.sample if @battle.autoTesting
+        return @battle.decision_sync.choose_option(user, options, optionNames, prompt, replayed_choice, ai_default_index) do
+            next options[ai_default_index] unless user.pbOwnedByPlayer? # Trainer AI
+            next replayed_choice unless replayed_choice.nil?
+            chosenIndex = @battle.scene.pbChooseWithThinkingLoop(prompt, optionNames)
+            next options[chosenIndex]
+        end
+    end
+
     #=============================================================================
     # Methods for displaying stuff when the move is used
     #=============================================================================
