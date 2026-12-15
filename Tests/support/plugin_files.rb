@@ -38,6 +38,8 @@ module PluginFiles
         "Chasm Battle/Effects/BattleEffect.rb",
         "Chasm Battle/BattleHandlers.rb",
         "Chasm Battle/AI/AI_Boss.rb",
+        "Chasm Battle/AI/AI_Boss_Behaviours.rb",
+        "Chasm Battle/AI/AI_Boss_Classes.rb",
         "Chasm Battle/Battler/Battler_Properties.rb",
         "Chasm Battle/Battler/Battler_Stats.rb",
         "Chasm Battle/Battler/Battler_StatStages.rb",

@@ -30,7 +30,7 @@ class PokeBattle_Battle
                     possibleAbilitySwitches.push(abil)
                 end
                 next unless possibleAbilitySwitches.length >= 1
-                newAbility = possibleAbilitySwitches.sample
+                newAbility = pbRandomSample(possibleAbilitySwitches)
                 pbDisplay(_INTL("{1} was overwhelmed with emotion!", b.pbThis))
                 b.replaceAbility(newAbility)
             }
