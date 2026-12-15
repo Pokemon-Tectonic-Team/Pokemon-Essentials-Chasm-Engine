@@ -146,6 +146,7 @@ class FightMenuDisplay < BattleMenuBase
         @shiftBitmap&.dispose
         @moveInfoDisplayBitmap&.dispose
         @ppUsageUpBitmap&.dispose
+        @cursorShadeBitmap&.dispose
     end
 
     def z=(value)
