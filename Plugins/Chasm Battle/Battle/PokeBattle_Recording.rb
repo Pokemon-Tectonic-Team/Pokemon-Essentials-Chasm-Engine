@@ -1,4 +1,6 @@
 module PokeBattle_BattleRecorder
+    include PokeBattle_BattleRandomSync
+
     attr_accessor :type # Battle type. 0 for wild, 1 for trainer, 2 for avatar
 
     attr_accessor :recorded_choices # Array of the move choices made
@@ -28,6 +30,7 @@ module PokeBattle_BattleRecorder
         @recorded_switches = []
         @random = []
         @random_log = []
+        @random_source = BattleRandomSource.new(mode: :live_logging, log: @random)
         @is_recorded = true
         @save_battle = true
         @type = type
@@ -42,14 +45,8 @@ module PokeBattle_BattleRecorder
         makeFolder("./VSRecorder/#{save_file_name}")
     end
 
-    def pbRandom(x)
-        if x == 1 && x.is_a?(Integer)
-            return 0 # Don't add to random stack if the outcome is certain
-        end
-        ret = rand(x)
-        @random.push(ret)
-        @random_log.push("#{ret}#{$/}#{caller}#{$/}")
-        return ret
+    def pbLogRandomRoll(result)
+        @random_log.push("#{result}#{$/}#{caller}#{$/}")
     end
 
     def recordChoices
@@ -176,7 +173,6 @@ end
 module PokeBattle_BattleReplayer
     include PokeBattle_BattleRecorder
 
-    attr_accessor :randomindex
     attr_accessor :level_cap
 
     def initialize(scene, file_name)
@@ -186,7 +182,6 @@ module PokeBattle_BattleReplayer
         battle = File.open("./VSRecorder/#{save_file_name}/#{file_name}.dat", "rb") { |f| Marshal.load(f) }
         raise LoadError _INTL("Record is from a different version ({1}), and cannot be opened.", battle[:version]) if battle[:version] != Settings::GAME_VERSION
 
-        @randomindex               = 0
         @player_info               = Marshal.load(battle[:player_info])
         @opponent_info             = Marshal.load(battle[:opponent_info])
         @player_party              = Marshal.load(battle[:player_party])
@@ -223,6 +218,7 @@ module PokeBattle_BattleReplayer
         @recorded_choices          = battle[:recorded_choices]
         @recorded_switches         = battle[:recorded_switches]
         @random                    = battle[:random]
+        @random_source             = BattleRandomSource.new(mode: :replay, log: @random)
         @save_battle               = false
         @is_replayed               = true
         @is_recorded               = false
@@ -241,14 +237,8 @@ module PokeBattle_BattleReplayer
         @bossBattle = true if battle[:type] == 2
     end
 
-    def pbRandom(x)
-        if x == 1 && x.is_a?(Integer)
-            return 0 # Don't take from random stack if the outcome is certain
-        end
-        ret = @random[@randomindex]
-        @randomindex += 1
-        @random_log.push("#{ret}\n#{caller}\n")
-        return ret
+    def pbLogRandomRoll(result)
+        @random_log.push("#{result}\n#{caller}\n")
     end
 
     def pbCommandPhase
