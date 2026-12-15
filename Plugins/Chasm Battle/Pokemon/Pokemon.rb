@@ -1169,7 +1169,7 @@ class Pokemon
         if !value || value.empty? || value == speciesName
             value = nil
         else
-            value.gsub!("%", "")
+            value = value.delete("%")
         end
         @name = value
     end
@@ -1664,6 +1664,123 @@ class Pokemon
                 pbSEPlay("Battle catch click")
                 @poke_ball = itemID
             end
+        end
+    end
+
+    #=============================================================================
+    # Plain-data records
+    #=============================================================================
+
+    # Recorded raw, nils included: several fields are lazily derived when nil
+    # (gender, shiny, ability), and must derive identically after a load.
+    #
+    # Loaded as recorded: these have no setter, or one that only assigns.
+    PLAIN_RECORD_FIELDS = %i[
+        forced_form time_form_set steps_to_hatch
+        shiny shiny_variant shinyRolls manual_hue_shift manual_shade_shift aestheticsRandomness
+        extraAbilities extraMoves extraTypes itemTypeChosen cool beauty cute smart tough sheen
+        happiness poke_ball markings ev
+        obtain_method obtain_map obtain_text obtain_level hatched_map timeReceived timeEggHatched
+        personalID assignedPosition battlingStreak
+        boss hpMult dmgMult dmgResist bossVersion bossType extraMovesPerTurn
+    ].freeze
+    # Loaded through their setters, which check the value (see #load_record).
+    SETTER_RECORD_FIELDS = %i[form exp gender ability_index ability nature nature_for_stats name first_moves ribbons].freeze
+    # Loaded last and as recorded, over what the setters recalculated. Status
+    # skips its setter, which refuses a Pokémon that can't battle.
+    STATE_RECORD_FIELDS = %i[totalhp attack defense spatk spdef speed hp status statusCount afraid].freeze
+    RECORD_FIELDS = (PLAIN_RECORD_FIELDS + SETTER_RECORD_FIELDS + STATE_RECORD_FIELDS).freeze
+
+    # Personality fields hold GameData objects, so they are recorded by ID.
+    def self.personality_record_fields
+        return {
+            :Trait1  => GameData::Trait,
+            :Trait2  => GameData::Trait,
+            :Trait3  => GameData::Trait,
+            :Like    => GameData::Like,
+            :Dislike => GameData::Dislike,
+        }
+    end
+
+    def self.copy_record_value(value)
+        return value.clone if value.is_a?(Array) || value.is_a?(Hash) || value.is_a?(String)
+        return value
+    end
+
+    # @return [Hash] this Pokémon's full state as plain data (see Pokemon.from_record)
+    def to_record
+        # Pokemon.from_record builds from these; the level follows from the exp.
+        record = { :species => @species, :level => level }
+        RECORD_FIELDS.each do |field|
+            record[field] = Pokemon.copy_record_value(instance_variable_get("@#{field}"))
+        end
+        Pokemon.personality_record_fields.each_key do |field|
+            record[field] = instance_variable_get("@#{field}")&.id
+        end
+        record[:items] = items.clone
+        record[:moves] = @moves.map(&:to_record)
+        record[:owner] = @owner.to_record
+        record[:fused] = @fused&.to_record
+        return record
+    end
+
+    # Builds a Pokémon from a record, whole as #to_record makes it or partial.
+    # Keys missing from the record keep the defaults of a freshly created
+    # Pokémon, and values the setters refuse (an unknown nature or ribbon, say) are dropped.
+    # @param record [Hash] the record to load
+    # @return [Pokemon] the loaded Pokémon
+    def self.from_record(record)
+        pkmn = Pokemon.new(record[:species], record[:level] || 1, nil, false, false)
+        pkmn.load_record(record)
+        return pkmn
+    end
+
+    def load_record(record)
+        load_record_fields(record, PLAIN_RECORD_FIELDS)
+        Pokemon.personality_record_fields.each do |field, data_class|
+            next unless record.key?(field)
+            instance_variable_set("@#{field}", record[field] && data_class.get(record[field]))
+        end
+        self.form_simple = record[:form] if record.key?(:form)
+        self.exp = record[:exp] if record.key?(:exp)
+        self.gender = record[:gender] if record.key?(:gender)
+        load_ability_record(record)
+        self.nature = record[:nature] if record.key?(:nature)
+        self.nature_for_stats = record[:nature_for_stats] if record.key?(:nature_for_stats)
+        self.name = record[:name] if record.key?(:name)
+        if record.key?(:first_moves)
+            clear_first_moves
+            record[:first_moves].each { |move| add_first_move(move) }
+        end
+        if record.key?(:ribbons)
+            @ribbons = []
+            record[:ribbons].each { |ribbon| giveRibbon(ribbon) }
+        end
+        # After the ability, so its setters' item check (which takes away items
+        # with a message) sees no items: the items load as recorded.
+        setItems(record[:items]) if record.key?(:items)
+        @moves = record[:moves].map { |move| Pokemon::Move.from_record(move) } if record.key?(:moves)
+        self.owner = Pokemon::Owner.from_record(record[:owner]) if record.key?(:owner)
+        @fused = record[:fused] && Pokemon.from_record(record[:fused]) if record.key?(:fused)
+        load_record_fields(record, STATE_RECORD_FIELDS)
+    end
+
+    def load_record_fields(record, fields)
+        fields.each do |field|
+            next unless record.key?(field)
+            instance_variable_set("@#{field}", Pokemon.copy_record_value(record[field]))
+        end
+    end
+
+    # The ability follows from the index unless the record names one, as an
+    # avatar's or a trainer's can.
+    def load_ability_record(record)
+        self.ability_index = record[:ability_index] unless record[:ability_index].nil?
+        return unless record.key?(:ability)
+        if record[:ability].nil?
+            @ability = nil
+        else
+            self.ability = record[:ability]
         end
     end
 end
