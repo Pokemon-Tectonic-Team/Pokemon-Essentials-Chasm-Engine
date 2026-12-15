@@ -188,6 +188,11 @@ class Bitmap
     def stop; end
     def goto_and_stop(_frame); end
 
+    # Whether it is too large for one texture. No test's image is.
+    def mega?
+        return false
+    end
+
     def dispose
         @disposed = true
     end

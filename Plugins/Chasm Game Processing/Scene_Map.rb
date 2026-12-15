@@ -46,11 +46,15 @@ class Scene_Map
         @spritesetGlobal = nil
     end
 
+    # Images that both the old and new maps use are kept rather than loaded again
     def recreateSpritesets
-		disposeSpritesets
-		RPG::Cache.clear
-		createSpritesets
-	end
+        RPG::Cache.hold_loaded do
+            @map_renderer.hold_loaded do
+                disposeSpritesets
+                createSpritesets
+            end
+        end
+    end
 
     def force_update_characters
         for map in $MapFactory.maps
@@ -89,7 +93,7 @@ class Scene_Map
         @spritesetGlobal.playersprite.clearShadows if @spritesetGlobal
         if $game_map.map_id != $game_temp.player_new_map_id
             $game_switches[35] = false # Enable Auto Clouds, if it was disabled
-            $MapFactory.setup($game_temp.player_new_map_id) 
+            $MapFactory.setup($game_temp.player_new_map_id)
         end
         $game_player.moveto($game_temp.player_new_x, $game_temp.player_new_y)
         case $game_temp.player_new_direction

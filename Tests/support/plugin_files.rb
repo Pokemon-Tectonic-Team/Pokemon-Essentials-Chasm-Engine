@@ -100,6 +100,7 @@ module PluginFiles
         "Chasm Graphics and UI/Objects and windows/Dialogue Portraits/DialoguePortraits.rb",
         "Chasm Graphics and UI/Objects and windows/Sprite Window/WindowskinInsets.rb",
         "Chasm Graphics and UI/Graphics Code/BitmapHueShifts.rb",
+        "Chasm Graphics and UI/Graphics Code/TilemapRenderer.rb",
         "Chasm Graphics and UI/Menus/Move Tutoring/EggMoveTutor.rb",
         "Chasm Graphics and UI/Menus/Battle guide/BattleGuideText.rb",
         "Chasm Graphics and UI/Menus/Tutorials.rb",

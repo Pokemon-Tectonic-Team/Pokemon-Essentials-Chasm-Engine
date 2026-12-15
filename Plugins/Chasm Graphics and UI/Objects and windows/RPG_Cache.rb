@@ -29,31 +29,42 @@ module RPG
 
     def self.load_bitmap(folder_name, filename, hue = 0)
       path = folder_name + filename
-      cached = true
-      ret = fromCache(path)
-      if !ret
-        if filename == ""
-          ret = BitmapWrapper.new(32, 32)
-        else
-          ret = BitmapWrapper.new(path)
-        end
-        @cache[path] = ret
-        cached = false
-      end
-      if hue == 0
-        ret.addRef if cached
+      key = hue == 0 ? path : [path, hue]
+      ret = fromCache(key)
+      if ret
+        ret.addRef
         return ret
       end
-      key = [path, hue]
-      ret2 = fromCache(key)
-      if ret2
-        ret2.addRef
+      if hue != 0
+        base = load_bitmap(folder_name, filename)
+        ret = base.copy
+        ret.hue_change(hue)
+        base.dispose
+      elsif filename == ""
+        ret = BitmapWrapper.new(32, 32)
       else
-        ret2 = ret.copy
-        ret2.hue_change(hue)
-        @cache[key] = ret2
+        ret = BitmapWrapper.new(path)
       end
-      return ret2
+      @cache[key] = ret
+      return ret
+    end
+
+    # Forgets every image except those marked by retain, which would otherwise be loaded again as
+    # new copies. An undisposed image that nothing refers to is freed by the garbage collection,
+    # so anything kept here needlessly would never be freed.
+    def self.clear
+      @cache = @cache.select { |_key, bitmap| bitmap && !bitmap.disposed? && bitmap.never_dispose }
+      GC.start
+    end
+
+    # Keeps every loaded image loaded while the block runs, so that one the block disposes and
+    # then loads again is reused.
+    def self.hold_loaded
+      held = @cache.values.reject { |bitmap| !bitmap || bitmap.disposed? }
+      held.each(&:addRef)
+      yield
+    ensure
+      held&.each(&:dispose)
     end
 
     def self.tileEx(filename, tile_id, hue, width = 1, height = 1)

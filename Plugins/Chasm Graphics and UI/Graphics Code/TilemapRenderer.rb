@@ -100,7 +100,17 @@ class TilemapRenderer
         @bitmap_wraps.delete(filename)
         @load_counts.delete(filename)
       end
-  
+
+      # Keeps every loaded bitmap loaded while the block runs, so that one the block removes and
+      # then adds again is reused.
+      def hold_loaded
+        held = @bitmaps.keys
+        held.each { |filename| add(filename) }
+        yield
+      ensure
+        held&.each { |filename| remove(filename) }
+      end
+
       def set_src_rect(tile, tile_id)
         return if nil_or_empty?(tile.filename)
         return if !@bitmaps[tile.filename]
@@ -320,7 +330,12 @@ class TilemapRenderer
     end
   
     #=============================================================================
-  
+
+    # Keeps every loaded tileset and autotile loaded while the block runs.
+    def hold_loaded(&block)
+      @tilesets.hold_loaded { @autotiles.hold_loaded(&block) }
+    end
+
     def add_tileset(filename)
       @tilesets.add(filename)
     end
