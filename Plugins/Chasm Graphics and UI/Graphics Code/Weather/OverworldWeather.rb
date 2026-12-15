@@ -127,10 +127,9 @@ class OverworldWeather
     end
 
     def prepare_bitmaps(type, resetParticles = true, resetTiles = true)
-        disposeBitmaps
-
         # Load and set particle bitmaps
         if resetParticles
+            disposeParticleBitmaps
             @particleBitmaps = []
             @particleNames = []
             @weatherData.particle_names.each do |name|
@@ -147,6 +146,7 @@ class OverworldWeather
 
         # Load and set tile bitmap
         if resetTiles
+            disposeTileBitmap
             @tileBitmap = nil
             @tileName = ""
             if @weatherData.tile_name
@@ -254,8 +254,16 @@ class OverworldWeather
     end
 
     def disposeBitmaps
-        @particleBitmaps.each { |bitmap| bitmap.dispose if bitmap } if @particleBitmap
-        @tileBitmap.dispose if @tileBitmap
+        disposeParticleBitmaps
+        disposeTileBitmap
+    end
+
+    def disposeParticleBitmaps
+        @particleBitmaps.each(&:dispose)
+    end
+
+    def disposeTileBitmap
+        @tileBitmap&.dispose
     end
 
     def ox=(value)
