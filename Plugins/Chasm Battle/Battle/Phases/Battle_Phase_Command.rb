@@ -198,9 +198,8 @@ class PokeBattle_Battle
         end
     end
 
-    def pbCommandPhase
-        @scene.pbBeginCommandPhase
-
+    # Clears last phase's choices, other than those of battlers locked into an action.
+    def resetPhaseChoices
         # Reset choices if commands can be shown
         @battlers.each_with_index do |b, i|
             next unless b
@@ -213,6 +212,12 @@ class PokeBattle_Battle
                 @megaEvolution[side][i] = -1 if megaEvo >= 0
             end
         end
+    end
+
+    def pbCommandPhase
+        @scene.pbBeginCommandPhase
+
+        resetPhaseChoices
 
         preSelectionAlerts
 
@@ -220,11 +225,7 @@ class PokeBattle_Battle
 
         # Turn skipped due to ambush
         if @turnCount == 0 && @playerAmbushing
-            # Player ambushes successfully!
-            pbDisplayBossNarration(_INTL("Your foe was <imp>ambushed</imp>! You get a free turn!"))
-            eachOtherSideBattler do |b|
-                b.extraMovesPerTurn = 0
-            end
+            announcePlayerAmbush
         else
             # AI chooses their actions
             pbCommandPhaseLoop(false)
@@ -232,46 +233,32 @@ class PokeBattle_Battle
 
         return if @decision != 0 # Battle ended, stop choosing actions
 
-        if pbCheckGlobalAbility(:INVESTIGATOR)
-            # Each of the player's pokemon (or NPC allies)
-            eachSameSideBattler do |b|
-                next unless b.hasActiveAbility?(:INVESTIGATOR)
-                possibleInvestigation = []
-                b.eachOpposing do |bOpp|
-                    next if bOpp.fainted?
-                    possibleInvestigation.push(bOpp)
-                end
-                next if possibleInvestigation.empty?
-                investigating = pbRandomSample(possibleInvestigation)
-                pbShowAbilitySplash(b, :INVESTIGATOR)
-                choice = @choices[investigating.index]
-                case choice[0]
-                when :UseMove
-                    moveUsing = choice[2]
-                    if moveUsing.statusMove?
-                        pbDisplay(_INTL("{1} predicts that {2} will use a status move!", b.pbThis, investigating.pbThis(true)))
-                    else
-                        pbDisplay(_INTL("{1} predicts that {2} will use an attack!", b.pbThis, investigating.pbThis(true)))
-                    end
-                when :SwitchOut
-                    pbDisplay(_INTL("{1} predicts that {2} will switch out!", b.pbThis, investigating.pbThis(true)))
-                end
-                pbHideAbilitySplash(b)
-            end
-        end
+        investigatorAlerts
 
         # Turn skipped due to ambush
         if @turnCount == 0 && @foeAmbushing
-            # The player is ambushed by the foe!
-            pbDisplayBossNarration(_INTL("You were <imp>ambushed</imp>! The foe gets a free turn!"))
-            eachSameSideBattler do |b|
-                b.extraMovesPerTurn = 0
-            end
+            announceFoeAmbush
         else
             pbCommandPhaseLoop(true) # Player chooses their actions
         end
 
         triggerAllChoicesDialogue
+    end
+
+    # The player ambushes the foes, who choose nothing on turn 0.
+    def announcePlayerAmbush
+        pbDisplayBossNarration(_INTL("Your foe was <imp>ambushed</imp>! You get a free turn!"))
+        eachOtherSideBattler do |b|
+            b.extraMovesPerTurn = 0
+        end
+    end
+
+    # The foes ambush the player, who chooses nothing on turn 0.
+    def announceFoeAmbush
+        pbDisplayBossNarration(_INTL("You were <imp>ambushed</imp>! The foe gets a free turn!"))
+        eachSameSideBattler do |b|
+            b.extraMovesPerTurn = 0
+        end
     end
 
     def preSelectionAlerts
@@ -288,6 +275,36 @@ class PokeBattle_Battle
         end
     end
 
+    # Each INVESTIGATOR on the player's side reads the choice of a random foe
+    def investigatorAlerts
+        return unless pbCheckGlobalAbility(:INVESTIGATOR)
+        # Each of the player's pokemon (or NPC allies)
+        eachSameSideBattler do |b|
+            next unless b.hasActiveAbility?(:INVESTIGATOR)
+            possibleInvestigation = []
+            b.eachOpposing do |bOpp|
+                next if bOpp.fainted?
+                possibleInvestigation.push(bOpp)
+            end
+            next if possibleInvestigation.empty?
+            investigating = pbRandomSample(possibleInvestigation)
+            pbShowAbilitySplash(b, :INVESTIGATOR)
+            choice = @choices[investigating.index]
+            case choice[0]
+            when :UseMove
+                moveUsing = choice[2]
+                if moveUsing.statusMove?
+                    pbDisplay(_INTL("{1} predicts that {2} will use a status move!", b.pbThis, investigating.pbThis(true)))
+                else
+                    pbDisplay(_INTL("{1} predicts that {2} will use an attack!", b.pbThis, investigating.pbThis(true)))
+                end
+            when :SwitchOut
+                pbDisplay(_INTL("{1} predicts that {2} will switch out!", b.pbThis, investigating.pbThis(true)))
+            end
+            pbHideAbilitySplash(b)
+        end
+    end
+
     def triggerAllChoicesDialogue
         idxBattler = -1
         loop do
@@ -301,17 +318,7 @@ class PokeBattle_Battle
 
     def pbExtraCommandPhase
         @scene.pbBeginCommandPhase
-        # Reset choices if commands can be shown
-        @battlers.each_with_index do |b, i|
-            next unless b
-            pbClearChoice(i) if pbCanShowCommands?(i)
-        end
-        # Reset choices to perform Mega Evolution if it wasn't done somehow
-        (0...2).each do |side|
-            @megaEvolution[side].each_with_index do |megaEvo, i|
-                @megaEvolution[side][i] = -1 if megaEvo >= 0
-            end
-        end
+        resetPhaseChoices
         # Choose actions for the round (AI first, then player)
         pbCommandPhaseLoop(false) # AI chooses their actions
         return if @decision != 0 # Battle ended, stop choosing actions
@@ -467,7 +474,13 @@ class PokeBattle_Battle
                 # Have the AI choose an action
                 # For Cable Club reasons, this happens even on an extra turn if the AI can't move
                 # But it will make sure communication still happens and shouldn't have ill effects
-                @battleAI.pbDefaultChooseEnemyCommand(idxBattler)
+                recorded_choice = @decision_sync.command_choice(idxBattler, @turnCount, @commandPhasesThisRound + 1)
+                if recorded_choice
+                    @choices[idxBattler] = recorded_choice
+                    @battleAI.pbEnemyCommandChosen(idxBattler)
+                else
+                    @battleAI.pbDefaultChooseEnemyCommand(idxBattler)
+                end
 
                 # Go to the next battler
                 next
