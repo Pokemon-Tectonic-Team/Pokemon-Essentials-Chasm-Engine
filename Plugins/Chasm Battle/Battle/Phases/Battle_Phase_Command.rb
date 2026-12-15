@@ -261,6 +261,12 @@ class PokeBattle_Battle
         end
     end
 
+    # Whether an ambush took the battler's choice on turn 0.
+    def ambushedThisTurn?(idxBattler)
+        return false unless @turnCount == 0
+        return @battlers[idxBattler].opposes? ? @playerAmbushing : @foeAmbushing
+    end
+
     def preSelectionAlerts
         # Soul Read alerts
         @battlers.each do |battler|

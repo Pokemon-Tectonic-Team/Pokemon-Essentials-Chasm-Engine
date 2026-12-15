@@ -1,10 +1,32 @@
+# Records each command phase's choices into @recorded_choices, through
+# @decision_sync.
+module PokeBattle_ChoiceLog
+    # Called before a turn's first command phase.
+    def beginRecordedTurn
+        @recorded_choices.push(Array.new(maxBattlerIndex + 1) { [] })
+    end
+
+    # Called after each command phase.
+    def recordChoices
+        @choices.each_with_index do |c, i|
+            @decision_sync.record_command_choice(i, @turnCount, @commandPhasesThisRound + 1, c)
+        end
+    end
+
+    def recordSkippedTurn
+        @recorded_choices.push([])
+    end
+end
+
 module PokeBattle_BattleRecorder
     include PokeBattle_BattleRandomSync
+    include PokeBattle_ChoiceLog
 
     attr_accessor :type # Battle type. 0 for wild, 1 for trainer, 2 for avatar
 
     attr_accessor :recorded_choices # Array of the move choices made
-    attr_accessor :recorded_switches # Array of switches made
+    attr_accessor :recorded_switches # Hash of battler index => queue of switches made
+    attr_accessor :recorded_options # Hash of battler index => queue of the options the player picked outside a move's use
     attr_accessor :random # Array of the random numbers used in the battle
     attr_accessor :random_log
 
@@ -27,10 +49,12 @@ module PokeBattle_BattleRecorder
     def initialize(scene, playerParty, foeParty, playerTrainers, foeTrainers, type)
         super(scene, playerParty, foeParty, playerTrainers, foeTrainers)
         @recorded_choices = []
-        @recorded_switches = []
+        @recorded_switches = {}
+        @recorded_options = {}
         @random = []
         @random_log = []
         @random_source = BattleRandomSource.new(mode: :live_logging, log: @random)
+        @decision_sync = BattleDecisionSync::LogSinkBackend.new(recorded_choices: @recorded_choices, recorded_switches: @recorded_switches, recorded_options: @recorded_options)
         @is_recorded = true
         @save_battle = true
         @type = type
@@ -49,17 +73,8 @@ module PokeBattle_BattleRecorder
         @random_log.push("#{result}#{$/}#{caller}#{$/}")
     end
 
-    def recordChoices
-        @choices.each_with_index do |c, i|
-            c_clone = c.clone
-            c_clone[2] = nil unless c_clone.nil? # Remove move object (not parsable)
-            @recorded_choices[@turnCount][i].push(c_clone)
-        end
-    end
-
     def pbCommandPhase
-        @recorded_choices.push([]) # Add turn array
-        (maxBattlerIndex + 1).times { |_i| @recorded_choices[@turnCount].push([]) } # Add array for each battler
+        beginRecordedTurn
         super
         recordChoices
     end
@@ -67,10 +82,6 @@ module PokeBattle_BattleRecorder
     def pbExtraCommandPhase
         super
         recordChoices
-    end
-
-    def recordSkippedTurn
-        @recorded_choices.push([])
     end
 
     def pbStartBattle
@@ -91,22 +102,6 @@ module PokeBattle_BattleRecorder
         save_random_log = true
         saveRandomLog(@save_battle ? "random_record.txt" : "random_replay.txt") if save_random_log
         super
-    end
-
-    def pbSwitchInBetween(idxBattler, checkLaxOnly: false, canCancel: false, safeSwitch: nil)
-        if pbOwnedByPlayer?(idxBattler) && !@autoTesting && !@controlPlayer
-            ret = pbPartyScreen(idxBattler, checkLaxOnly, canCancel)
-            @recorded_switches.push(ret)
-            return ret
-        else
-            return @battleAI.pbDefaultChooseNewEnemy(idxBattler, safeSwitch)
-        end
-    end
-
-    def registerRecordedChoice(index)
-        return if @recorded_choices[@turnCount][index].length < @commandPhasesThisRound
-        @recorded_choices[@turnCount][index][@commandPhasesThisRound - 1] ||= []
-        @recorded_choices[@turnCount][index][@commandPhasesThisRound - 1].push(@recorded_choice)
     end
 
     def registerRules
@@ -133,6 +128,7 @@ module PokeBattle_BattleRecorder
             :type => @type,
             :recorded_choices => @recorded_choices,
             :recorded_switches => @recorded_switches,
+            :recorded_options => @recorded_options,
             :random => @random,
             :player_info => @player_info,
             :player_party => @player_party,
@@ -217,8 +213,11 @@ module PokeBattle_BattleReplayer
         @level_cap                 = battle[:level_cap]
         @recorded_choices          = battle[:recorded_choices]
         @recorded_switches         = battle[:recorded_switches]
+        @recorded_options          = battle[:recorded_options]
         @random                    = battle[:random]
         @random_source             = BattleRandomSource.new(mode: :replay, log: @random)
+        @decision_sync             = BattleDecisionSync::LogSourceBackend.new(battle: self, recorded_choices: @recorded_choices, recorded_switches: @recorded_switches,
+                                                                              recorded_options: @recorded_options)
         @save_battle               = false
         @is_replayed               = true
         @is_recorded               = false
@@ -242,66 +241,47 @@ module PokeBattle_BattleReplayer
     end
 
     def pbCommandPhase
-        pbCommandPhaseLoop(false)
-        @choices = []
-        @recorded_choices[@turnCount].each do |c|
-            if c.empty? # If choice is empty
-                @choices.push([])
-                next
-            end
-            @choices.push(c[0])
-            next if @choices[-1].nil?
-            currentBattlerIndex = @choices.length - 1
-            if @choices[-1][0] == :UseMove
-                if @choices[-1][1] == -1
-                    @choices[-1][2] = @struggle
-                else
-                    @choices[-1][2] = @battlers[currentBattlerIndex].moves[@choices[-1][1]] # Restore move from index
-                end
-            elsif @choices[-1][0] == :None && !@battlers[currentBattlerIndex].fainted? # If no action was taken and the battler is able (run/forfeit)
-                pbRun(currentBattlerIndex)
-            end
+        @scene.pbBeginCommandPhase
+        resetPhaseChoices # Otherwise pbCommandPhaseLoop skips each battler still holding last turn's choice
+        preSelectionAlerts
+        if @turnCount == 0 && @playerAmbushing
+            announcePlayerAmbush
+        else
+            pbCommandPhaseLoop(false)
+        end
+        replayCommandChoices
+        investigatorAlerts # Rolls after the foes' choices and before the player's, which include running
+        announceFoeAmbush if @turnCount == 0 && @foeAmbushing
+        @choices.each_with_index do |c, i|
+            next if c[0] != :None || @battlers[i].fainted? || ambushedThisTurn?(i)
+            pbRun(i) # The battler could act but took no action, so it ran or forfeited
         end
     end
 
     def pbExtraCommandPhase
+        @scene.pbBeginCommandPhase
+        resetPhaseChoices
         pbCommandPhaseLoop(false)
-        @choices = []
-        @recorded_choices[@turnCount].each do |c|
-            if c.length < @commandPhasesThisRound + 1 # If there is no choice for this command phase
-                @choices.push([])
-                next
-            end
-            @choices.push(c[@commandPhasesThisRound]) # Not decremented since commandPhasesThisRound is incremented AFTER the command phase
-            next if @choices[-1].nil?
-            currentBattlerIndex = @choices.length - 1
-            if @choices[-1][0] == :UseMove
-                if @choices[-1][1] == -1
-                    @choices[-1][2] = @struggle
-                else
-                    @choices[-1][2] = @battlers[currentBattlerIndex].moves[@choices[-1][1]] # Restore move from index
-                end
-            end
-        end
+        replayCommandChoices
     end
 
-    def registerReplayedChoice(index)
-        choice = @recorded_choices[@turnCount][index]
-        @replayed_choice = (choice[4] if choice && choice.length < 5)
-    end
-
-    def pbSwitchInBetween(idxBattler, checkLaxOnly: false, canCancel: false, safeSwitch: nil) # rubocop:disable Lint/UnusedMethodArgument -- callers pass these by name
-        if pbOwnedByPlayer?(idxBattler) && !@autoTesting && !@controlPlayer
-            return @recorded_switches.shift
-        else
-            return @battleAI.pbDefaultChooseNewEnemy(idxBattler, safeSwitch)
+    # The decision log restores each move choice's move object.
+    def replayCommandChoices
+        @choices = Array.new(maxBattlerIndex + 1) do |i|
+            @decision_sync.command_choice(i, @turnCount, @commandPhasesThisRound + 1) || []
         end
     end
 end
 
 class PokeBattle_Battle
-    def registerRecordedChoice(index); end
-    def registerReplayedChoice(index); end
+    def registerRecordedChoice(index)
+        @decision_sync.record_resolution_choice(index, @turnCount, @commandPhasesThisRound, @recorded_choice)
+    end
+
+    def registerReplayedChoice(index)
+        @replayed_choice = @decision_sync.resolution_choice(index, @turnCount, @commandPhasesThisRound)
+    end
+
     def registerRules; end
     def recordSkippedTurn; end
 end

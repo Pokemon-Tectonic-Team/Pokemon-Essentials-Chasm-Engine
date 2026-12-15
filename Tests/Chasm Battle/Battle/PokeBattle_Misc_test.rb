@@ -35,6 +35,14 @@ class PokeBattleMiscTest < Minitest::Test
 
     def live = BattleDecisionSync::LiveBackend.new
 
+    def sink(options)
+        BattleDecisionSync::LogSinkBackend.new(recorded_choices: [], recorded_switches: {}, recorded_options: options)
+    end
+
+    def source(options)
+        BattleDecisionSync::LogSourceBackend.new(battle: nil, recorded_choices: [], recorded_switches: {}, recorded_options: options)
+    end
+
     def test_the_player_picks_through_a_prompt
         battle = OptionBattle.new(live, prompt_answer: 1)
 
@@ -69,5 +77,21 @@ class PokeBattleMiscTest < Minitest::Test
         battle = OptionBattle.new(live)
 
         assert_equal [:only, 0], [battle.choose(PLAYERS, [:only]), battle.prompts]
+    end
+
+    def test_the_players_pick_is_recorded_and_replays_without_a_prompt
+        options = {}
+        OptionBattle.new(sink(options), prompt_answer: 1).choose(PLAYERS)
+        replay = OptionBattle.new(source(options))
+
+        assert_equal [:b, 0], [replay.choose(PLAYERS), replay.prompts]
+    end
+
+    # The AI's pick is rolled again on replay, from the battle's rolls.
+    def test_the_ais_pick_is_not_recorded
+        options = {}
+        OptionBattle.new(sink(options)).choose(FOES)
+
+        assert_empty options
     end
 end
