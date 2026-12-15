@@ -82,6 +82,14 @@ class GameDataClassMethodsTest < Minitest::Test
         assert_raises(ArgumentError) { data_class.get(:FOUR) }
     end
 
+    def test_data_known_only_by_id_number_finds_only_a_defined_number
+        data_class = new_data_class(GameData::ClassMethodsIDNumbers)
+        record = data_class.register({ id: 4 })
+
+        assert_equal [true, false], [4, 5].map(&data_class.method(:exists?))
+        assert_equal [record, nil], [4, 5].map(&data_class.method(:try_get))
+    end
+
     private
 
     def new_data_class(class_methods)

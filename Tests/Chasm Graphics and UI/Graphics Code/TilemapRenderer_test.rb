@@ -63,3 +63,37 @@ class TilesetBitmapsTest < Minitest::Test
         assert_nil @tilesets[TOWN]
     end
 end
+
+class TilemapRendererTest < Minitest::Test
+    TOWN = TilesetBitmapsTest::TOWN
+
+    def run(...)
+        GraphicsFolder.with("Graphics/Tilesets/Town" => [256, 128]) { super }
+    end
+
+    def setup
+        @renderer = TilemapRenderer.new(nil)
+        @renderer.add_tileset(TOWN)
+    end
+
+    def test_hold_loaded_reuses_a_tileset_removed_and_added_again
+        town = @renderer.tilesets[TOWN]
+
+        @renderer.hold_loaded do
+            @renderer.remove_tileset(TOWN)
+            @renderer.add_tileset(TOWN)
+        end
+
+        assert_same town, @renderer.tilesets[TOWN]
+    end
+
+    def test_dispose_disposes_its_tiles_and_tilesets
+        town = @renderer.tilesets[TOWN]
+        tile = @renderer.instance_variable_get(:@tiles)[0][0][0]
+
+        @renderer.dispose
+
+        assert_predicate town, :disposed?
+        assert_predicate tile, :disposed?
+    end
+end

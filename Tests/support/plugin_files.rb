@@ -5,6 +5,7 @@ module PluginFiles
         RubyUtilities
         FileTests
         Intl_Messages
+        Input
         PBDebug
         Errors
         Validation
@@ -13,6 +14,8 @@ module PluginFiles
         EventSystem
         SaveData
         SaveData_Value
+        PictureEx
+        ScreenPosHelper
     ].freeze
 
     PLUGIN_FILES = [
@@ -49,6 +52,7 @@ module PluginFiles
         "Chasm Battle/Move Codes/MoveScoringHelpers.rb",
         "Chasm Battle/DamageState.rb",
         "Chasm Battle/Pokemon/Pokemon_Move.rb",
+        "Chasm Battle/Pokemon/Pokemon.rb",
         "Chasm Battle/Move/PokeBattle_Move.rb",
         "Chasm Battle/Move/Move_Usage.rb",
         "Chasm Battle/Move Codes/ParentMoveCodes.rb",
@@ -72,8 +76,27 @@ module PluginFiles
         "Chasm Battle/Items/ItemHandlerHelpers.rb",
         "Chasm Battle/Items/BattleHandlers/Damage/DamageCalcUserItems.rb",
         "Chasm Battle/Abilities/Ability Event Handlers/Modify Move/MoveBaseTypeModifierAbilities.rb",
+        "Chasm Battle/Scene/PokeBattle_Scene_Constants.rb",
+        "Chasm Battle/Scene/SceneMenus/BattleMenuBase.rb",
+        "Chasm Battle/Scene/SceneMenus/CommandMenuDisplay.rb",
+        "Chasm Battle/Scene/SceneMenus/FightMenuDisplay.rb",
+        "Chasm Graphics and UI/Objects and windows/SpriteWrapper.rb",
+        "Chasm Graphics and UI/Sprites/Item Sprites/ItemIconSprite.rb",
+        "Chasm Graphics and UI/Sprites/Item Sprites/DynamicItemIcons.rb",
+        "Chasm Graphics and UI/Menus/MoveInfo.rb",
+        "Chasm Other/EffectivenessColorConstants.rb",
         "Chasm Game Processing/Scene_Map.rb",
         "Chasm Game Processing/MapFilter.rb",
+        "Chasm Game Processing/OverworldEvents.rb",
+        "Chasm Game Data/Static Data/TerrainTag.rb",
+        "Chasm Graphics and UI/Sprites/SpriteSet_Map.rb",
+        "Chasm Graphics and UI/Sprites/SpriteSet_Global.rb",
+        "Chasm Other/Audio/Audio_Play.rb",
+        "Chasm Other/Overworld/Time.rb",
+        "Chasm Other/Overworld/Bridge.rb",
+        "Chasm Other/Player Event/Player_Global_Helpers.rb",
+        "Chasm Other/Event Helpers/TimeTravel.rb",
+        "Chasm Multiple Save/Saving.rb",
         "Chasm Other/Event Helpers/Misc.rb",
         "Chasm Other/SpeciesMetaHelper.rb",
         "Chasm Debug/Debug Menus/Debug_MenuExtraCode.rb",
@@ -101,6 +124,13 @@ module PluginFiles
         "Chasm Graphics and UI/Objects and windows/Sprite Window/WindowskinInsets.rb",
         "Chasm Graphics and UI/Graphics Code/BitmapHueShifts.rb",
         "Chasm Graphics and UI/Graphics Code/TilemapRenderer.rb",
+        "Chasm Graphics and UI/Graphics Code/Overlays/BrightLightEffect.rb",
+        "Chasm Graphics and UI/Graphics Code/Weather/OverworldWeather.rb",
+        "Chasm Graphics and UI/Graphics Code/Weather/TimedWeatherController.rb",
+        "Chasm Game Data/Static Data/Weather.rb",
+        "Chasm Other/Event Helpers/Events.rb",
+        "Chasm Other/Event Helpers/DragonCandles.rb",
+        "Chasm Main Quest Tracker/MainQuestHelpers.rb",
         "Chasm Graphics and UI/Menus/Move Tutoring/EggMoveTutor.rb",
         "Chasm Graphics and UI/Menus/Battle guide/BattleGuideText.rb",
         "Chasm Graphics and UI/Menus/Tutorials.rb",

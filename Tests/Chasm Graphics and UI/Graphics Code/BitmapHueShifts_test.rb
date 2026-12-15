@@ -147,4 +147,13 @@ class BitmapHueShiftsTest < Minitest::Test
 
         assert_equal [250, 128, 5], [color.red, color.green, color.blue]
     end
+
+    def test_shade_change_by_nothing_leaves_the_pixels_unread
+        bitmap = FakePixels.new(1, 1, Color.new(250, 64, 5))
+        reads = 0
+
+        bitmap.stub(:raw_data, -> { reads += 1 }) { shade_change(bitmap, 0) }
+
+        assert_equal 0, reads
+    end
 end
