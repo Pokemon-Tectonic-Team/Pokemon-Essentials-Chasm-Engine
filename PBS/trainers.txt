@@ -134,6 +134,7 @@ Pokemon = TRAPINCH,13
 #-------------------------------
 [BATTLEGIRL,Eliza]
 Pokemon = MAKUHITA,15
+    Moves = FAKEOUT,SCUFFLE,BREACH,TACKLE
     AbilityIndex = 0 # Thick Fat
 Pokemon = SCRAGGY,15
     Moves = SMASH,SCHEME,QUICKATTACK,PILFER
