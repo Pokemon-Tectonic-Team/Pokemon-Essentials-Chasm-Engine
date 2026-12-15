@@ -2,7 +2,8 @@ require "socket"
 require "io/wait"
 
 class Connection
-    class Disconnected < Exception; end # rubocop:disable Lint/InheritException -- a StandardError wouldn't get past logonerr in battle
+    # A BattleInterruptedError, so a disconnect mid-battle reaches do_battle.
+    class Disconnected < PokeBattle_Battle::BattleInterruptedError; end
     class ProtocolError < StandardError; end
 
     def self.open(host, port)
