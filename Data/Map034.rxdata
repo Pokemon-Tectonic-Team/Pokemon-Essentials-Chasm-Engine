@@ -1269,6 +1269,32 @@ Event 107 "EV107" at 18,18
   Page
     condition.self_switch_valid true
 
+Event 108 "BerryPlant" at 31,17
+  Page
+    graphic.character_name "berrytreeLUMBERRY"
+    graphic.direction 8
+    walk_anime false
+    step_anime true
+    direction_fix true
+    Script "pbPickBerry(:LUMBERRY,1)"
+  Page
+    condition.switch1_valid true
+    condition.self_switch_valid true
+    condition.switch1_id 78
+    graphic.character_name "berrytreePERSIMBERRY"
+    move_frequency 2
+    walk_anime false
+    step_anime true
+    direction_fix true
+    Text "The berry plant is growing."
+  Page
+    condition.self_switch_valid true
+    condition.switch1_id 78
+    move_frequency 2
+    walk_anime false
+    step_anime true
+    direction_fix true
+
 Layer 0
   2273 2273 2273 2273 2273 2273 2273 2273 2273 2273 2273 2273 2273 2273 2273 2273 3917 3918 3918 3918 3918 3884 3910 3910 3910 3910 3910 3910 3910 3910 3910 3910 3910 3910 3910 3910 3910 3910 3910 3910 3910 3911 2273 2273 2273 2273 2273 2197 2273 2273 0 2273 2273 2273 2273 2273 2273 2273 2197 2197 2197 2197 2197
   2273 2273 2273 2273 2273 2273 2273 2273 2273 2273 2273 2273 2273 2273 2273 2273 2273 2273 2273 2273 2273 3909 0 0 0 0 3910 3910 3910 0 0 0 0 0 0 3910 3910 3910 3910 3910 3910 3911 2273 2273 2273 2273 2273 2197 2273 2273 2273 0 0 0 0 0 0 0 2197 2197 2197 2197 2197
