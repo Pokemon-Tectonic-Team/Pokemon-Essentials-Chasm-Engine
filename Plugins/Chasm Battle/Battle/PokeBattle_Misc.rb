@@ -5,6 +5,13 @@ class PokeBattle_Battle
     # rather than Array#sample, so a battle whose rolls must match elsewhere can override both.
     def pbRandomSample(array); return array.sample; end
 
+    # Runs the block with pbRandom and pbRandomSample off the rolls that must match elsewhere, for
+    # work that not every run of the battle repeats, such as the AI making its choices. An ordinary
+    # battle has no such rolls.
+    def pbWithoutSyncedRandom
+        return yield
+    end
+
     #=============================================================================
     # Information about the type and size of the battle
     #=============================================================================

@@ -321,6 +321,7 @@ class PokeBattle_Battle
     def chooseAutoTesting(idxBattler)
         if @battlers[idxBattler].boss?
             @battleAI.pbChooseMovesBoss(idxBattler)
+            @battleAI.pbEnemyCommandChosen(idxBattler)
         else
             chooseAutoTestingTrainer(idxBattler)
         end
