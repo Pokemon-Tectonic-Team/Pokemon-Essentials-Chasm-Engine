@@ -74,11 +74,15 @@ module RPG
         ret.addRef
       else
         ret = BitmapWrapper.new(32 * width, 32 * height)
-        x = (tile_id - 384) % 8 * 32
-        y = (((tile_id - 384) / 8) - height + 1) * 32
-        tileset = yield(filename)
-        ret.blt(0, 0, tileset, Rect.new(x, y, 32 * width, 32 * height))
-        tileset.dispose
+        # Loading a large tileset takes long enough to stutter, so use the map's copy if it has one
+        loaded_tilesets = $scene.map_renderer&.tilesets if $scene.is_a?(Scene_Map)
+        if !loaded_tilesets&.draw_tiles(ret, filename, tile_id, width, height)
+          x = (tile_id - 384) % 8 * 32
+          y = (((tile_id - 384) / 8) - height + 1) * 32
+          tileset = yield(filename)
+          ret.blt(0, 0, tileset, Rect.new(x, y, 32 * width, 32 * height))
+          tileset.dispose
+        end
         ret.hue_change(hue) if hue != 0
         @cache[key] = ret
       end

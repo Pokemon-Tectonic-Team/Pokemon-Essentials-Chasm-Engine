@@ -111,6 +111,26 @@ class TilemapRenderer
         held&.each { |filename| remove(filename) }
       end
 
+      # Draws a block of a tileset's tiles onto a bitmap, where tile_id is the bottom left tile.
+      # @return [Boolean] false if the tileset isn't loaded, in which case nothing is drawn
+      def draw_tiles(dest, filename, tile_id, width, height)
+        tileset = @bitmaps[filename]
+        return false if !tileset || tileset.disposed?
+        left = (tile_id - TILESET_START_ID) % TILESET_TILES_PER_ROW
+        top = ((tile_id - TILESET_START_ID) / TILESET_TILES_PER_ROW) - height + 1
+        rows_per_column = tileset.height / SOURCE_TILE_HEIGHT
+        (0...height).each do |j|
+          next if top + j < 0
+          column, row = @bitmap_wraps[filename] ? (top + j).divmod(rows_per_column) : [0, top + j]
+          (0...[width, TILESET_TILES_PER_ROW - left].min).each do |i|
+            src_x = ((column * TILESET_TILES_PER_ROW) + left + i) * SOURCE_TILE_WIDTH
+            src_rect = Rect.new(src_x, row * SOURCE_TILE_HEIGHT, SOURCE_TILE_WIDTH, SOURCE_TILE_HEIGHT)
+            dest.blt(i * SOURCE_TILE_WIDTH, j * SOURCE_TILE_HEIGHT, tileset, src_rect)
+          end
+        end
+        return true
+      end
+
       def set_src_rect(tile, tile_id)
         return if nil_or_empty?(tile.filename)
         return if !@bitmaps[tile.filename]
