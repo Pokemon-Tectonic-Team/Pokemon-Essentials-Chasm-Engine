@@ -42,7 +42,6 @@ class CommandMenuDisplay < BattleMenuBase
             addSprite("background",background)
             # Create bitmaps
             @buttonBitmap = AnimatedBitmap.new(addLanguageSuffix("Graphics/Pictures/Battle/cursor_command"))
-            @buttonBitmap = AnimatedBitmap.new(addLanguageSuffix("Graphics/Pictures/Battle/cursor_command"))
             # Create action buttons
             @buttons = Array.new(6) do |i|   # 4 command options, therefore 4 buttons
                 button = SpriteWrapper.new(viewport)
