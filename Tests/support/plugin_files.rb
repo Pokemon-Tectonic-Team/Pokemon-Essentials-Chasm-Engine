@@ -59,6 +59,7 @@ module PluginFiles
         "Chasm Battle/Battler/Battler_Queries.rb",
         "Chasm Battle/Battler/Battler_UseMove_SuccessChecks.rb",
         "Chasm Battle/Move Codes/Move_Codes_FixedDamage.rb",
+        "Chasm Battle/Move Codes/Move_Codes_Flinch.rb",
         "Chasm Battle/Move Codes/Move_Codes_HelpingHand.rb",
         "Chasm Battle/Move Codes/Move_Codes_MoveOrder.rb",
         "Chasm Battle/Move Codes/Move_Codes_Misc.rb",
