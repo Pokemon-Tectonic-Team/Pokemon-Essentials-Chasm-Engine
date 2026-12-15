@@ -106,5 +106,6 @@ module PluginFiles
         "Chasm Other/Globals/GlobalMetadata.rb",
         "Chasm MasterDex/Config.rb",
         "Chasm MasterDex/Other.rb",
+        "Chasm Other/Utilities/Utilities.rb",
     ].freeze
 end

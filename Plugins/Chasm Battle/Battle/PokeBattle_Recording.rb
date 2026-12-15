@@ -34,12 +34,12 @@ module PokeBattle_BattleRecorder
     end
 
     def self.createDir
-        Dir.mkdir("./VSRecorder") unless Dir.exist?("./VSRecorder")
+        makeFolder("./VSRecorder")
         if $current_save_file_name.nil?
             return
         end
         save_file_name = $current_save_file_name.split("/")[1].delete_suffix(".rxdata")
-        Dir.mkdir("./VSRecorder/#{save_file_name}") unless Dir.exist?("./VSRecorder/#{save_file_name}")
+        makeFolder("./VSRecorder/#{save_file_name}")
     end
 
     def pbRandom(x)

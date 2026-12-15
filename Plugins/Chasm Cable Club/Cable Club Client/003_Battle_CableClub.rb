@@ -100,7 +100,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
         # Diagnostic RNG logging for desync debugging (Debug mode only)
         @rngLogFile = nil
         if $DEBUG
-            Dir.mkdir("Analysis") unless Dir.exist?("Analysis")
+            makeFolder("Analysis")
             timestamp = Time.now.strftime("%Y%m%d_%H%M%S")
             filename = "Analysis/rng_log_client#{client_id}_#{timestamp}.txt"
             @rngLogFile = File.open(filename, "w:UTF-8")
