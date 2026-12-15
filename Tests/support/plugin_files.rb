@@ -68,6 +68,7 @@ module PluginFiles
         "Chasm Battle/Move Codes/Stat changes/Move_Codes_TeamStatUp.rb",
         "Chasm Battle/Abilities/Ability Event Handlers/Move End/UserAbilitiesEndOfMove.rb",
         "Chasm Battle/Battle/PokeBattle_Battle.rb",
+        "Chasm Battle/Battle/Actions/Battle_Action_AttacksPriority.rb",
         "Chasm Battle/Battle/PokeBattle_Catching.rb",
         "Chasm Battle/Battle/PokeBattle_Weather.rb",
         "Chasm Battle/Items/ItemHandlerHelpers.rb",
