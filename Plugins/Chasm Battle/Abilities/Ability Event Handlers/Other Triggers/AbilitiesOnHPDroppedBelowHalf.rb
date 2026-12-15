@@ -72,14 +72,9 @@ BattleHandlers::AbilityOnHPDroppedBelowHalf.add(:VOIDWARRANTY,
       next if formChoices.empty?
 
       battle.pbShowAbilitySplash(battler, ability)
-      if battle.autoTesting
-          choiceIndex = rand(formChoices.length)
-      elsif !battler.pbOwnedByPlayer? # Trainer AI
-          choiceIndex = 0
-      else
-          choiceIndex = battle.scene.pbChooseWithThinkingLoop(_INTL("Which form should {1} take?", battler.name), choiceNames)
-      end
-      battler.pbChangeForm(formChoices[choiceIndex], _INTL("{1} takes on a new machine!", battler.pbThis))
+      chosenForm = battle.pbChooseTriggeredOption(battler, formChoices, choiceNames,
+                                                  _INTL("Which form should {1} take?", battler.name), ai_default_index: 0)
+      battler.pbChangeForm(chosenForm, _INTL("{1} takes on a new machine!", battler.pbThis))
       battler.refreshBattleMoves
       battle.pbHideAbilitySplash(battler)
   }

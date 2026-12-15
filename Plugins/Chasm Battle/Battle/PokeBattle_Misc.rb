@@ -12,6 +12,24 @@ class PokeBattle_Battle
         return yield
     end
 
+    # Has the battler's owner pick one of the options outside a move's use, as an ability may:
+    # the player through a prompt, the AI by ai_default_index, or at random if that is nil.
+    def pbChooseTriggeredOption(battler, options, optionNames, prompt, ai_default_index: nil)
+        return options[0] if options.length <= 1
+        return @decision_sync.choose_option(battler, options, optionNames, prompt, nil, ai_default_index) do
+            next pbRandomSample(options) if @autoTesting
+            unless battler.pbOwnedByPlayer? # Trainer AI
+                next ai_default_index.nil? ? pbRandomSample(options) : options[ai_default_index]
+            end
+            chosenIndex = @decision_sync.option_choice(battler.index)
+            if chosenIndex.nil?
+                chosenIndex = @scene.pbChooseWithThinkingLoop(prompt, optionNames)
+                @decision_sync.record_option_choice(battler.index, chosenIndex)
+            end
+            next options[chosenIndex]
+        end
+    end
+
     #=============================================================================
     # Information about the type and size of the battle
     #=============================================================================

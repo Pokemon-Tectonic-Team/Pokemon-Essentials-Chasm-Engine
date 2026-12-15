@@ -71,23 +71,11 @@ BattleHandlers::AbilityOnSwitchOut.add(:INSECTCOLLECTOR,
 BattleHandlers::AbilityOnSwitchOut.add(:CLUMSYKINESIS,
   proc { |ability, battler, battle, endOfBattle|
       next if endOfBattle
-      next unless battler.losableItemCount > 0
+      droppableItems = battler.loseableItems
+      next if droppableItems.empty?
       battle.pbShowAbilitySplash(battler, ability)
-      if battler.losableItemCount == 1
-          chosenItem = battler.loseableItems[0]
-      elsif battler.losableItemCount > 1
-          if battle.autoTesting
-              chosenItem = battler.loseableItems.sample
-          elsif !battler.pbOwnedByPlayer? # Trainer AI
-              chosenItem = battler.loseableItems[0]
-          else
-              itemNames = battler.loseableItems.map do |itemID|
-                  getItemName(itemID)
-              end
-              chosenIndex = battle.scene.pbChooseWithThinkingLoop(_INTL("Which item should {1} drop?", battler.pbThis(true)), itemNames)
-              chosenItem = battler.loseableItems[chosenIndex]
-          end
-      end
+      chosenItem = battle.pbChooseTriggeredOption(battler, droppableItems, droppableItems.map { |item| getItemName(item) },
+                                                  _INTL("Which item should {1} drop?", battler.pbThis(true)), ai_default_index: 0)
       battler.removeItem(chosenItem)
       battle.pbDisplay(_INTL("{1} dropped its {2}!", battler.pbThis, getItemName(chosenItem)))
       battle.pbHideAbilitySplash(battler)
@@ -98,18 +86,10 @@ BattleHandlers::AbilityOnSwitchOut.add(:COSTUMECHANGE,
   proc { |_ability, battler, battle, endOfBattle|
       next if endOfBattle
       next unless battler.species == :ORICORIO
-      form0Name = GameData::Species.get_species_form(:ORICORIO, 0).form_name
-      form1Name = GameData::Species.get_species_form(:ORICORIO, 1).form_name
-      form2Name = GameData::Species.get_species_form(:ORICORIO, 2).form_name
-      form3Name = GameData::Species.get_species_form(:ORICORIO, 3).form_name
-      choices = [form0Name, form1Name, form2Name, form3Name]
-      if battle.autoTesting
-          choice = rand(3)
-      elsif !battler.pbOwnedByPlayer? # Trainer AI
-          choice = 0
-      else
-          choice = battle.scene.pbChooseWithThinkingLoop(_INTL("Which form should it take?"), choices)
-      end
-      battler.pbChangeForm(choice, _INTL("{1} takes on a new style!", battler.pbThis))
+      forms = [0, 1, 2, 3]
+      formNames = forms.map { |form| GameData::Species.get_species_form(:ORICORIO, form).form_name }
+      chosenForm = battle.pbChooseTriggeredOption(battler, forms, formNames,
+                                                  _INTL("Which form should it take?"), ai_default_index: 0)
+      battler.pbChangeForm(chosenForm, _INTL("{1} takes on a new style!", battler.pbThis))
   }
 )

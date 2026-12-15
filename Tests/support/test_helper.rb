@@ -41,6 +41,7 @@ require_relative "localisation_stubs"
 PluginLoader.load(repo_root, PluginFiles::PLUGIN_FILES)
 require_relative "test_battler"
 require_relative "test_battle"
+require_relative "option_test_battle"
 require_relative "weather_test_battle"
 
 TestReset.baseline = StateSnapshot.take

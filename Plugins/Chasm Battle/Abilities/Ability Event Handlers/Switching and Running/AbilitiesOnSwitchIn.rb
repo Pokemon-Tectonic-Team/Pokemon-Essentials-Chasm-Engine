@@ -1230,21 +1230,10 @@ BattleHandlers::AbilityOnSwitchIn.add(:FALSEFRONT,
       validTypeNames = validTypes.map do |typeID|
           GameData::Type.get(typeID).name
       end
-      if validTypes.length == 1
-          chosenType = validTypes[0]
-      elsif validTypes.length > 1
-          if battle.autoTesting
-              chosenType = validTypes.sample
-          elsif !battler.pbOwnedByPlayer? # Trainer AI
-              validTypes.each do |type|
-                  next unless battler.pbHasAttackingType?(type)
-                  chosenType = type
-              end
-              chosenType ||= validTypes[0]
-          else
-              chosenType = validTypes[battle.scene.pbChooseWithThinkingLoop(_INTL("Which type should {1} fake?", battler.pbThis(true)), validTypeNames)]
-          end
-      end
+      aiDefaultIndex = validTypes.rindex { |type| battler.pbHasAttackingType?(type) } || 0
+      chosenType = battle.pbChooseTriggeredOption(battler, validTypes, validTypeNames,
+                                                  _INTL("Which type should {1} fake?", battler.pbThis(true)),
+                                                  ai_default_index: aiDefaultIndex)
       battler.applyEffect(:Type3, chosenType)
       battler.hideMyAbilitySplash
   }
