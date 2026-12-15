@@ -248,7 +248,12 @@ class LightEffect_Totem < LightEffect
       # 2 golden glow fading away
       @animationMode = 0
     end
-    
+
+    def dispose
+      @activationSprite.dispose
+      super
+    end
+
     def switchAnimationMode(mode)
       @animationMode = mode
       @opacityCounter = 0 if mode == 0
