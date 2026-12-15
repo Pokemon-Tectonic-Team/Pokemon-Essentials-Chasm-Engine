@@ -365,8 +365,7 @@ end
 
 class LightEffect_DragonFlame < LightEffect
     def initialize(event, viewport = nil, map = nil)
-        super
-        @light.setBitmap("Graphics/Pictures/Light Effects/dragon_flame")
+        super(event, viewport, map, nil, "dragon_flame")
         @opacityCounter = 0
     end
 
@@ -389,8 +388,7 @@ end
 
 class LightEffect_Condensed < LightEffect
     def initialize(event, viewport = nil, map = nil)
-        super
-        @light.setBitmap("Graphics/Pictures/Light Effects/halo_light")
+        super(event, viewport, map, nil, "halo_light")
         @opacityCounter = 0
         @light.ox      = (@light.bitmap.width * 2) / 4
         @light.oy      = (@light.bitmap.height * 2) / 4
