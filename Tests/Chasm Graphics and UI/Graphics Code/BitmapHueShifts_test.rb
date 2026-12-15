@@ -28,8 +28,17 @@ class BitmapHueShiftsTest < Minitest::Test
 
         def width = @pixels.keys.map(&:first).max + 1
         def height = @pixels.keys.map(&:last).max + 1
-        def get_pixel(x, y) = @pixels[[x, y]].clone
-        def set_pixel(x, y, color) = @pixels[[x, y]] = color
+        def positions = (0...height).flat_map { |y| (0...width).map { |x| [x, y] } }
+
+        # Four bytes a pixel, red green blue alpha, row by row
+        def raw_data
+            colors = @pixels.values_at(*positions)
+            return colors.flat_map { |color| [color.red, color.green, color.blue, color.alpha] }.pack("C*")
+        end
+
+        def raw_data=(bytes)
+            positions.zip(bytes.unpack("C*").each_slice(4)) { |position, channels| @pixels[position] = Color.new(*channels) }
+        end
     end
 
     # Stands in for a still bitmap: copy returns one copy, not a list of frames
@@ -116,6 +125,17 @@ class BitmapHueShiftsTest < Minitest::Test
         color = bitmap.pixels[[0, 0]]
 
         assert_equal [255, 128, 0], [color.red, color.green, color.blue]
+    end
+
+    def test_shade_change_keeps_a_see_through_pixel_s_alpha
+        bitmap = FakePixels.new(2, 1, Color.new(250, 64, 5))
+        bitmap.pixels[[1, 0]] = Color.new(64, 250, 5, 90)
+
+        shade_change(bitmap, 255)
+
+        color = bitmap.pixels[[1, 0]]
+
+        assert_equal [128, 255, 0, 90], [color.red, color.green, color.blue, color.alpha]
     end
 
     def test_shade_change_skips_transparent_pixels
