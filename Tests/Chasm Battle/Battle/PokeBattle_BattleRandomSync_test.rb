@@ -48,10 +48,10 @@ class PokeBattleBattleRandomSyncTest < Minitest::Test
         assert_equal [0, [], 1], [battle.pbRandom(1), battle.hook_calls, battle.source.buffered_ahead]
     end
 
-    def test_a_sample_buffers_a_value_and_picks_with_it
+    def test_a_sample_buffers_a_value_picks_with_it_and_logs_it
         battle = SyncedBattle.new([2])
 
-        assert_equal [:c, [[:ensure, 1]]], [battle.pbRandomSample(%i[a b c]), battle.hook_calls]
+        assert_equal [:c, [[:ensure, 1], [:log, 2]]], [battle.pbRandomSample(%i[a b c]), battle.hook_calls]
     end
 
     def test_a_sample_of_one_element_takes_no_roll

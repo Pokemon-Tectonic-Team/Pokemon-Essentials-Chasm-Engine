@@ -57,6 +57,13 @@ class BattleRandomSourceTest < Minitest::Test
         assert_equal 0, source.buffered_ahead
     end
 
+    def test_sample_from_yields_its_roll
+        rolls = []
+        network_source([7]).sample_from(%i[a b c d]) { |roll| rolls.push(roll) }
+
+        assert_equal [3], rolls
+    end
+
     def test_sample_from_a_single_element_uses_no_roll
         source = network_source([7])
 

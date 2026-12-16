@@ -38,11 +38,13 @@ class BattleRandomSource
         return @log.length - @cursor
     end
 
-    # Picks an element with one roll, so the pick replays exactly. A one-element
-    # array takes no roll, like pbRandom(1).
+    # Picks an element with one roll, so the pick replays exactly, and yields the
+    # roll. A one-element array takes no roll, like pbRandom(1).
     def sample_from(array)
         return nil if array.empty?
         return array[0] if array.length == 1
-        return array[self.next(array.length)]
+        roll = self.next(array.length)
+        yield roll if block_given?
+        return array[roll]
     end
 end

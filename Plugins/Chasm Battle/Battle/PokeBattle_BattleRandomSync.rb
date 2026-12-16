@@ -13,7 +13,7 @@ module PokeBattle_BattleRandomSync
     def pbRandomSample(array)
         return super if @syncedRandomOff
         pbEnsureRandomAvailable(1) if array.length > 1 # Fewer elements take no roll
-        return @random_source.sample_from(array)
+        return @random_source.sample_from(array) { |roll| pbLogRandomRoll(roll) }
     end
 
     def pbWithoutSyncedRandom
