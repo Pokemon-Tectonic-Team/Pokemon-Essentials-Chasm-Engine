@@ -521,24 +521,24 @@ class CableClubScreen
 
     def choose_activity(connection)
         # Disable trades, but still go through this menu, because skipping it causes sync issues when disconnecting
-        cmds = [_INTL("Battle")] # , _INTL("Trade")]
-        cmds.push(_INTL("Mix Records")) if CableClub::ENABLE_RECORD_MIXER
+        activities = [[_INTL("Battle"), :battle]] # , [_INTL("Trade"), :trade]]
+        activities.push([_INTL("Mix Records"), :record_mix]) if CableClub::ENABLE_RECORD_MIXER
         cmd = -1
         # Cancelling disconnects, so it asks first, and shows the menu again if not.
         change_state(:choose_activity) {
-            cmd = pbShowCommands(_INTL("Choose an activity."), cmds, -1)
+            cmd = pbShowCommands(_INTL("Choose an activity."), activities.map(&:first), -1)
             break if cmd >= 0 || pbConfirmSerious(_INTL("Disconnect?"))
         }
-        case cmd
-        when 0 # Battle
+        case cmd >= 0 && activities[cmd][1]
+        when :battle
             @battle_settings = nil
             choose_battle_settings(connection)
-        when 1 # Trade
+        when :trade
             connection.send do |writer|
                 writer.sym(:trade)
             end
             await_accept_activity(connection, :trade, :choose_trade_pokemon)
-        when 2 # # Mix Records
+        when :record_mix
             connection.send do |writer|
                 writer.sym(:record_mix)
             end
