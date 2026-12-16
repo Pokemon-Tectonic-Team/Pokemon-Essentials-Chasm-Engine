@@ -128,6 +128,7 @@ class PokeBattle_Move_TechnoBlast < PokeBattle_Move_TypeDependsOnUserSpecialItem
                                        _INTL("Which drive should {1} use?", user.pbThis(true)), replayed_choice)
         newForm = @itemTypes.keys.index(@chosenDrive) + 1
         user.pbChangeForm(newForm, _INTL("{1} loaded a {2}!", user.pbThis, GameData::Item.get(@chosenDrive).name)) unless user.form == newForm
+        return @chosenDrive
     end
 
     def resetMoveUsageState

@@ -94,6 +94,7 @@ module PluginFiles
         "Chasm Battle/Move Codes/Move_Codes_Mimicry.rb",
         "Chasm Battle/Move Codes/Move_Codes_MoveOrder.rb",
         "Chasm Battle/Move Codes/Move_Codes_Misc.rb",
+        "Chasm Battle/Move Codes/Move_Codes_VariableType.rb",
         "Chasm Battle/Move Codes/Status Infliction/Move_Codes_StatusMisc.rb",
         "Chasm Battle/Move Codes/Items/Move_Codes_ItemUse.rb",
         "Chasm Battle/Move Codes/Stat changes/Move_Codes_TeamStatUp.rb",
