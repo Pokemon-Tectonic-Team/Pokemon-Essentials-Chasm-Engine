@@ -65,6 +65,7 @@ module PluginFiles
         "Chasm Battle/Battler/Battler_Properties.rb",
         "Chasm Battle/Battler/Battler_Stats.rb",
         "Chasm Battle/Battler/Battler_StatStages.rb",
+        "Chasm Battle/Battler/Battler_UseMove_Targeting.rb",
         "Chasm Battle/LevelingAndStats/GlobalStatCalc.rb",
         "Chasm Battle/Battle/PokeBattle_Misc.rb",
         "Chasm Battle/Battle/Phases/Battle_Phase_Command.rb",
@@ -86,6 +87,7 @@ module PluginFiles
         "Chasm Battle/Move Codes/Move_Codes_FixedDamage.rb",
         "Chasm Battle/Move Codes/Move_Codes_Flinch.rb",
         "Chasm Battle/Move Codes/Move_Codes_HelpingHand.rb",
+        "Chasm Battle/Move Codes/Move_Codes_Mimicry.rb",
         "Chasm Battle/Move Codes/Move_Codes_MoveOrder.rb",
         "Chasm Battle/Move Codes/Move_Codes_Misc.rb",
         "Chasm Battle/Move Codes/Status Infliction/Move_Codes_StatusMisc.rb",
@@ -152,5 +154,6 @@ module PluginFiles
         "Chasm Cable Club/002_UserFunctions.rb",
         "Chasm Cable Club/Cable Club Client/001_Connection_Communication.rb",
         "Chasm Cable Club/Cable Club Client/002_CableClub.rb",
+        "Chasm Cable Club/Cable Club Client/003_Battle_CableClub.rb",
     ].freeze
 end

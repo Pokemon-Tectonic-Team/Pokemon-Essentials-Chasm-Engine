@@ -149,6 +149,11 @@ class PokeBattle_Battle
     #=============================================================================
     # Turn order calculation (priority)
     #=============================================================================
+    # The battler indices, up to maxBattlerIndex, in the order to go through them.
+    def pbSyncedBattlerIndices
+        return (0..maxBattlerIndex).to_a
+    end
+
     def pbCalculatePriority(fullCalc = false, indexArray = nil)
         needRearranging = false
         if fullCalc
@@ -160,12 +165,8 @@ class PokeBattle_Battle
                 randomOrder[i], randomOrder[r] = randomOrder[r], randomOrder[i]
             end
             @priority.clear
-            (0..maxBattlerIndex).each do |i|
-                b = @battlers[i]
-                next unless b
-            end
-            (0..maxBattlerIndex).each do |i|
-                b = @battlers[i]
+            pbSyncedBattlerIndices.each_with_index do |battlerIndex, i|
+                b = @battlers[battlerIndex]
                 next unless b
                 # [battler, speed, sub-priority, priority, tie-breaker order]
                 bArray = [b, b.pbSpeed, 0, 0, randomOrder[i]]
@@ -173,11 +174,7 @@ class PokeBattle_Battle
                     # Calculate move's priority
                     if @choices[b.index][0] == :UseMove
                         move = @choices[b.index][2]
-                        target_index = @choices[b.index][3]
-                        if @client_id == 1
-                            target_index = CableClub.pokemon_target_order(@client_id)[target_index]
-                        end
-                        targets = b.pbFindTargets(target_index, move, b)
+                        targets = b.pbFindTargets(@choices[b.index][3], move, b)
                         pri = getMovePriority(move, b, targets)
                         bArray[3] = pri
                         @choices[b.index][4] = pri

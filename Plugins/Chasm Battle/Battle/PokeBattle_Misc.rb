@@ -76,7 +76,7 @@ class PokeBattle_Battle
     def maxBattlerIndex
         player = 0
         opp = 1
-        # cable club messes with the order of battlers to ensure consistency
+        # cable club goes through the battlers in a synced order (pbSyncedBattlerIndices)
         # so we have to do the same here to get the sides right
         # doesn't matter in balanced matches but comes up with avatar summons
         if @client_id == 1

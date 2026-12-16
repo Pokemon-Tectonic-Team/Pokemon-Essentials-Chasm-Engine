@@ -298,18 +298,10 @@ class PokeBattle_CableClub < PokeBattle_Battle
         return ret
     end
 
-    # Rearrange the battlers into a consistent order, do the function, then restore the order.
-    def pbCalculatePriority(*args)
-        battlers = @battlers.dup
-        begin
-            order = CableClub.pokemon_order(@client_id)
-            order.each_with_index do |o, i|
-                @battlers[i] = battlers[o]
-            end
-            return super
-        ensure
-            @battlers = battlers
-        end
+    # Both clients go through the battlers in the same order, so their rolls match. Only
+    # the order differs: @battlers itself keeps its indices, which targets are given by.
+    def pbSyncedBattlerIndices
+        return CableClub.pokemon_order(@client_id).first(maxBattlerIndex + 1)
     end
 
     def pbCanShowCommands?(idxBattler)
@@ -329,12 +321,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
         loop do
             switched.clear
             # check in same order
-            battlers = []
-            order = CableClub.pokemon_order(@client_id)
-            order.each_with_index do |o, i|
-                battlers[i] = @battlers[o]
-            end
-            battlers.each do |b|
+            pbSyncedBattlerIndices.map { |i| @battlers[i] }.each do |b|
                 next if !b || !b.fainted?
                 idxBattler = b.index
                 next if !pbCanChooseNonActive?(idxBattler)
@@ -368,9 +355,6 @@ class PokeBattle_CableClub_AI < PokeBattle_AI
         # Sends our choices after they have all been locked in.
         if index == their_indices.last
             echoln("Cable Club: Sending choices")
-            # TODO: patch this up to be index agnostic.
-            # Would work fine if restricted to single/double battles
-            target_order = CableClub.pokemon_target_order(@battle.client_id)
             @battle.connection.send do |writer|
                 writer.sym(:battle_data)
                 # Send Extra Battle Mechanics
@@ -393,13 +377,7 @@ class PokeBattle_CableClub_AI < PokeBattle_AI
                         @battle.choices[our_index][3] = their_indices[0]
                     end
                     # Target from their POV.
-                    our_target = @battle.choices[our_index][3]
-                    their_target = begin
-                        target_order[our_target]
-                    rescue StandardError
-                        our_target
-                    end
-                    writer.int(their_target)
+                    writer.int(CableClub.peer_index(@battle.choices[our_index][3]))
                 end
                 echoln("Cable Club: Sent choices")
             end
