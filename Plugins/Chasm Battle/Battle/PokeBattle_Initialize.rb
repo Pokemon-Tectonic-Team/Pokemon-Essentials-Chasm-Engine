@@ -73,8 +73,6 @@ class PokeBattle_Battle
     attr_accessor :doubleShift # Whether shifting is allowed in double battles
     attr_accessor :is_recorded
     attr_accessor :is_replayed
-    attr_accessor :recorded_choice # Only used in recorded battles, logs the last non-move choice made
-    attr_accessor :replayed_choice # Only used in replayed battles, logs the next non-move choice that will be made
     attr_accessor :decision_sync # BattleDecisionSync backend for this battle (record/replay/network/no-op)
 
     #=============================================================================
@@ -173,8 +171,8 @@ class PokeBattle_Battle
         @laneTargeting = false
         @shiftEnabled = false
         @doubleShift = false
-        @recorded_choice = nil
-        @replayed_choice = nil
+        @recorded_resolution_choices = []
+        @replayed_resolution_choices = []
         @decision_sync = BattleDecisionSync::LiveBackend.new
         @is_recorded = false
         @is_replayed = false

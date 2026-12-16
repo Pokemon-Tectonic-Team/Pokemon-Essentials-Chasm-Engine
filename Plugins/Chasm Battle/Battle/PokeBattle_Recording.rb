@@ -336,12 +336,25 @@ module PokeBattle_BattleReplayer
 end
 
 class PokeBattle_Battle
+    # A battler's turn records every resolution choice made in it, in order, so a
+    # move called within it (pbUseMoveSimple) keeps its own beside its caller's.
+    # Choices made outside a turn, such as Future Sight's, aren't recorded.
     def registerRecordedChoice(index)
-        @decision_sync.record_resolution_choice(index, @turnCount, @commandPhasesThisRound, @recorded_choice)
+        @decision_sync.record_resolution_choice(index, @turnCount, @commandPhasesThisRound, @recorded_resolution_choices)
     end
 
+    # Starts a battler's turn: also clears the choices recorded since the last.
     def registerReplayedChoice(index)
-        @replayed_choice = @decision_sync.resolution_choice(index, @turnCount, @commandPhasesThisRound)
+        replayed = @decision_sync.resolution_choice(index, @turnCount, @commandPhasesThisRound)
+        @replayed_resolution_choices = replayed ? replayed.dup : []
+        @recorded_resolution_choices = []
+    end
+
+    # The replayed choice for the next move to resolve this turn, or nil.
+    def nextReplayedChoice = @replayed_resolution_choices.shift
+
+    def recordResolutionChoice(choice)
+        @recorded_resolution_choices.push(choice)
     end
 
     def registerRules; end

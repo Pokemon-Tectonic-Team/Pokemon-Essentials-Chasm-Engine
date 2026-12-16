@@ -416,3 +416,48 @@ class ReplayedThrowTest < Minitest::Test
         assert_raises(PokeBattle_BattleReplayer::RecordingEndedError) { ReplayedThrow.new(ROLLS).outcome }
     end
 end
+
+# The resolution choices of battler 0's turn in the first command phase of turn 0.
+class ResolutionChoiceRecordingTest < Minitest::Test
+    class ChoiceBattle < PokeBattle_Battle
+        def initialize(backend) # rubocop:disable Lint/MissingSuper -- a fake: sets only its own state
+            @decision_sync = backend
+            @turnCount = 0
+            @commandPhasesThisRound = 1
+            @recorded_resolution_choices = []
+            @replayed_resolution_choices = []
+        end
+    end
+
+    def setup
+        # Battler 0 chose a move in turn 0's only command phase.
+        @choices = [[[[:UseMove, 0, nil, -1, 0]]]]
+        @recorder = ChoiceBattle.new(BattleDecisionSync::LogSinkBackend.new(recorded_choices: @choices, recorded_switches: [], recorded_options: []))
+    end
+
+    # The first three choices the replay gives battler 0's turn.
+    def replayed_turn
+        backend = BattleDecisionSync::LogSourceBackend.new(battle: nil, recorded_choices: @choices, recorded_switches: [], recorded_options: [])
+        replayer = ChoiceBattle.new(backend)
+        replayer.registerReplayedChoice(0)
+        Array.new(3) { replayer.nextReplayedChoice }
+    end
+
+    def test_a_called_moves_choice_replays_after_its_callers
+        @recorder.registerReplayedChoice(0)
+        @recorder.recordResolutionChoice(:CALLER)
+        @recorder.recordResolutionChoice(:CALLED)
+        @recorder.registerRecordedChoice(0)
+
+        assert_equal [:CALLER, :CALLED, nil], replayed_turn
+    end
+
+    def test_a_choice_made_before_the_turn_is_not_recorded
+        @recorder.recordResolutionChoice(:FUTURESIGHT)
+        @recorder.registerReplayedChoice(0)
+        @recorder.recordResolutionChoice(:MOVE)
+        @recorder.registerRecordedChoice(0)
+
+        assert_equal [:MOVE, nil, nil], replayed_turn
+    end
+end
