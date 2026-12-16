@@ -54,6 +54,7 @@ module PluginFiles
         "Chasm Other/Items/ItemFunctions.rb",
         "Chasm Other/Items/Item Behaviours/PokeBalls.rb",
         "Chasm Other/Items/ItemStorageHelper.rb",
+        "Chasm Other/Utilities/Utilities_TeamCode.rb",
         "Chasm Battle/Effects/BattleEffect.rb",
         "Chasm Battle/BattleHandlers.rb",
         "Chasm Battle/AI/AI_Boss.rb",

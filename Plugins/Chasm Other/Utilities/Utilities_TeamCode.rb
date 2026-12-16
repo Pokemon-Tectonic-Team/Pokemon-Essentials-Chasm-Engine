@@ -1,5 +1,10 @@
 require "stringio"
 
+# Raised when a team code doesn't match the binary layout this decoder expects
+# (e.g. a Team Builder website sharing code, which uses a different, shorter format
+# meant only for importing into the website, not the game). Its message is for the console.
+class TeamCodeFormatError < StandardError; end
+
 # Bytes required enum
 module BytesRequired
     U8 = 1
@@ -60,22 +65,35 @@ def encode_stats(mon)
     return stats
 end
 
+# This game's version as a team code header's u16: major, minor and patch, plus the dev flag
+def team_code_game_version
+    version_split = Settings::GAME_VERSION.split(".")
+    version_u16 = Settings::DEV_VERSION ? VERSION_DEV_MASK : 0
+    version_u16 |= (version_split[0].to_i & 0x1f) << VERSION_MAJOR_SHIFT
+    version_u16 |= (version_split[1].to_i & 0x1f) << VERSION_MINOR_SHIFT
+    version_u16 |= (version_split[2].to_i & 0x1f) << VERSION_PATCH_SHIFT
+    return version_u16
+end
+
+# A team code header's version u16 as text, such as "3.1.0" or "3.1.0 (dev)"
+def format_team_code_game_version(version_u16)
+    numbers = [VERSION_MAJOR_SHIFT, VERSION_MINOR_SHIFT, VERSION_PATCH_SHIFT].map { |shift| (version_u16 >> shift) & 0x1f }
+    text = numbers.join(".")
+    text += " (dev)" if version_u16.anybits?(VERSION_DEV_MASK)
+    return text
+end
+
 def encode_team(party)
     buffer = StringIO.new
 
     # Header
     poke_party_encoding_u8 = 0 # Encoding is always 0 in this context
     poke_party_version_u8 = POKE_PARTY_FORMAT_VERSION
-    version_split = Settings::GAME_VERSION.split(".")
-    version_u16 = Settings::DEV_VERSION ? VERSION_DEV_MASK : 0
-    version_u16 |= (version_split[0].to_i & 0x1f) << VERSION_MAJOR_SHIFT
-    version_u16 |= (version_split[1].to_i & 0x1f) << VERSION_MINOR_SHIFT
-    version_u16 |= (version_split[2].to_i & 0x1f) << VERSION_PATCH_SHIFT
 
     data = [
         [poke_party_version_u8, BytesRequired::U8],
         [poke_party_encoding_u8, BytesRequired::U8],
-        [version_u16, BytesRequired::U16]
+        [team_code_game_version, BytesRequired::U16]
     ]
 
     party.each do |mon|
@@ -123,16 +141,26 @@ def encode_team(party)
     return code
 end
 
-# Decodes the string id from (num chars (u8)) (u8 value 1, 2, 3...). Returns [id, new_offset]
+# Reads exactly `length` bytes from buffer, raising TeamCodeFormatError instead of
+# crashing with a NoMethodError on nil if the buffer runs out of data unexpectedly.
+def read_team_code_bytes(buffer, length)
+    data = buffer.read(length)
+    if data.nil? || data.bytesize < length
+        raise TeamCodeFormatError, "Expected #{length} byte(s) at offset #{buffer.pos}, but only #{data.nil? ? 0 : data.bytesize} were available (buffer size #{buffer.size})"
+    end
+    return data
+end
+
+# Decodes the string id from (num chars (u8)) (u8 value 1, 2, 3...). Returns the id, "" for none
 def decode_string_id(buffer)
-    num_chars = buffer.read(1).unpack1("C")
-    id = num_chars > 0 ? buffer.read(num_chars) : ""
+    num_chars = read_team_code_bytes(buffer, 1).unpack1("C")
+    id = num_chars > 0 ? read_team_code_bytes(buffer, num_chars) : ""
     return id
 end
 
 # Decodes style points and level from a u32
 def decode_stats(mon, buffer)
-    stats = buffer.read(4).unpack1("N")
+    stats = read_team_code_bytes(buffer, 4).unpack1("N")
     style_hp = (stats & STYLE_HP_MASK) >> STYLE_HP_SHIFT
     style_atk = (stats & STYLE_ATK_MASK) >> STYLE_ATK_SHIFT
     style_def = (stats & STYLE_DEF_MASK) >> STYLE_DEF_SHIFT
@@ -152,9 +180,11 @@ def decode_stats(mon, buffer)
     mon.calc_stats
 end
 
+# Returns the party a team code holds, or [] for a code too short to have a header. Raises
+# TeamCodeFormatError for a code in another layout.
 def decode_team(code)
-    # Convert from URL-safe base64
-    code = code.gsub("-", "+").gsub("_", "/")
+    # Convert from URL-safe base64, ignoring the whitespace a code file may end with
+    code = code.strip.gsub("-", "+").gsub("_", "/")
     code += "=" * ((4 - (code.length % 4)) % 4)
 
     buffer = StringIO.new(code.unpack1("m"))
@@ -163,12 +193,19 @@ def decode_team(code)
     return party if buffer.size < VERSION_BYTES
 
     # Read header
-    encoding = (buffer.read(1).unpack1("C") & ENCODING_MASK) >> ENCODING_SHIFT
-    buffer.read(1).unpack1("C")
-    buffer.read(2).unpack1("n")
+    poke_party_version = read_team_code_bytes(buffer, 1).unpack1("C")
+    encoding = (read_team_code_bytes(buffer, 1).unpack1("C") & ENCODING_MASK) >> ENCODING_SHIFT
+    version_u16 = read_team_code_bytes(buffer, 2).unpack1("n")
 
     # Only encoding 0 is supported
-    return nil if encoding != 0
+    raise TeamCodeFormatError, "Encoding #{encoding} isn't supported, only 0" if encoding != 0
+    if poke_party_version != POKE_PARTY_FORMAT_VERSION
+        raise TeamCodeFormatError, "Format version #{poke_party_version} isn't supported, only #{POKE_PARTY_FORMAT_VERSION}"
+    end
+    if version_u16 != team_code_game_version
+        echoln(_INTL("WARNING: Team code is from game version {1}, but this is version {2}.",
+          format_team_code_game_version(version_u16), format_team_code_game_version(team_code_game_version)))
+    end
 
     # Decode each Pokemon
     while buffer.pos < buffer.size
@@ -181,7 +218,7 @@ def decode_team(code)
         move2_id = decode_string_id(buffer)
         move3_id = decode_string_id(buffer)
         move4_id = decode_string_id(buffer)
-        form = buffer.read(1).unpack1("C")
+        form = read_team_code_bytes(buffer, 1).unpack1("C")
 
         # Create Pokemon
         species = GameData::Species.get(mon_id.to_sym)
@@ -240,16 +277,21 @@ def decode_team(code)
     return party
 end
 
-def read_team_code
-    filename = "Analysis/teamcode.txt"
-    code = File.read(filename)
-    if code.nil?
-        pbMessage(_INTL("Could not read team code from file."))
+def read_team_code(filename = "Analysis/teamcode.txt")
+    begin
+        code = File.read(filename)
+    rescue SystemCallError => e # Such as a missing file (Errno::ENOENT) or no permission to read it
+        echoln(_INTL("WARNING: Could not read team code from {1} ({2})", filename, e.message))
+        pbMessage(_INTL("Could not read team code from {1}.", filename))
         return
     end
-    pokemon = decode_team(code)
-    if pokemon.nil?
-        pbMessage(_INTL("Unsupported team code format."))
+    begin
+        pokemon = decode_team(code)
+    rescue TeamCodeFormatError => e
+        # internal error in the console
+        echoln(_INTL("WARNING: Team code does not match the expected import format ({1}). This is usually caused by using a general Team Code instead of the specific Tectonic format.", e.message))
+        # player-facing error message
+        pbMessage(_INTL("Error reading team code. Make sure you're using the right format by clicking Advanced > Export for Tectonic on the website."))
         return
     end
     if pokemon.empty?
