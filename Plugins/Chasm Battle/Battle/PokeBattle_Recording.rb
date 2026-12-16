@@ -91,6 +91,7 @@ module PokeBattle_BattleRecorder
         @recorded_choices = []
         @recorded_switches = {}
         @recorded_options = {}
+        @recorded_throws = [] # What throwConditions returned for each Poké Ball thrown
         @random = []
         @random_log = []
         @random_source = BattleRandomSource.new(mode: :live_logging, log: @random)
@@ -138,6 +139,12 @@ module PokeBattle_BattleRecorder
         super
     end
 
+    def throwConditions(*)
+        conditions = super
+        @recorded_throws.push(conditions)
+        return conditions
+    end
+
     def pbEndOfBattle
         saveBattle("Last battle") if @save_battle
         save_random_log = true
@@ -165,6 +172,7 @@ module PokeBattle_BattleRecorder
             :recorded_choices => @recorded_choices,
             :recorded_switches => @recorded_switches,
             :recorded_options => @recorded_options,
+            :recorded_throws => @recorded_throws,
             :random => @random,
             :player_info => @player_info,
             :player_party => @player_party,
@@ -198,6 +206,10 @@ end
 module PokeBattle_BattleReplayer
     include PokeBattle_BattleRecorder
 
+    # The recording has no more rolls or choices, as a desync or disconnection cut it off.
+    # A BattleInterruptedError, so it gets out of the battle's phases.
+    class RecordingEndedError < PokeBattle_Battle::BattleInterruptedError; end
+
     attr_accessor :level_cap
 
     def initialize(scene, file_name)
@@ -206,8 +218,8 @@ module PokeBattle_BattleReplayer
         raise _INTL("Record {1} does not exist", file_name) unless File.exist?("./VSRecorder/#{save_file_name}/#{file_name}.dat")
         battle = PokeBattle_BattleRecorder.decode_record(File.binread("./VSRecorder/#{save_file_name}/#{file_name}.dat"))
         raise LoadError, _INTL("Record is from a different version ({1}), and cannot be opened.", battle[:version]) if battle[:version] != Settings::GAME_VERSION
-        # Older records lack the prepared settings, or don't say whether the battle was internal
-        raise LoadError, _INTL("Record is not in this version's format.") unless battle[:prepared_settings] && battle.key?(:internalBattle)
+        # Older records lack the prepared settings or throws, or don't say whether the battle was internal
+        raise LoadError, _INTL("Record is not in this version's format.") unless battle[:prepared_settings] && battle.key?(:internalBattle) && battle.key?(:recorded_throws)
 
         @player_info               = PokeBattle_BattleRecorder.load_trainers(battle[:player_info])
         @opponent_info             = PokeBattle_BattleRecorder.load_trainers(battle[:opponent_info])
@@ -230,6 +242,7 @@ module PokeBattle_BattleReplayer
         @recorded_choices          = battle[:recorded_choices]
         @recorded_switches         = battle[:recorded_switches]
         @recorded_options          = battle[:recorded_options]
+        @recorded_throws           = battle[:recorded_throws]
         @random                    = battle[:random]
         @random_source             = BattleRandomSource.new(mode: :replay, log: @random)
         @decision_sync             = BattleDecisionSync::LogSourceBackend.new(battle: self, recorded_choices: @recorded_choices, recorded_switches: @recorded_switches,
@@ -261,6 +274,7 @@ module PokeBattle_BattleReplayer
     end
 
     def pbCommandPhase
+        checkPhaseRecorded
         @scene.pbBeginCommandPhase
         resetPhaseChoices # Otherwise pbCommandPhaseLoop skips each battler still holding last turn's choice
         preSelectionAlerts
@@ -279,6 +293,7 @@ module PokeBattle_BattleReplayer
     end
 
     def pbExtraCommandPhase
+        checkPhaseRecorded
         @scene.pbBeginCommandPhase
         resetPhaseChoices
         pbCommandPhaseLoop(false)
@@ -290,6 +305,23 @@ module PokeBattle_BattleReplayer
         @choices = Array.new(maxBattlerIndex + 1) do |i|
             @decision_sync.command_choice(i, @turnCount, @commandPhasesThisRound + 1) || []
         end
+    end
+
+    # The live values would give other shakes, or another number of rolls.
+    def throwConditions(*)
+        return @recorded_throws.shift || raise(RecordingEndedError)
+    end
+
+    # Before the phase starts, as the AI would choose for a foe with no recorded choice.
+    def checkPhaseRecorded
+        raise RecordingEndedError unless @decision_sync.phase_recorded?(@turnCount, @commandPhasesThisRound + 1)
+    end
+
+    private
+
+    # PokeBattle_BattleRandomSync hook.
+    def pbEnsureRandomAvailable(count)
+        raise RecordingEndedError if @random_source.buffered_ahead < count
     end
 end
 
@@ -314,6 +346,14 @@ class PokeBattle_TectonicReplayedBattle < PokeBattle_Battle
     include PokeBattle_BattleReplayer
 end
 
+# Runs a replay, which ends with a message if its recording was cut off.
+def runRecordedBattle(battle, scene)
+    battle.pbStartBattle
+rescue PokeBattle_BattleReplayer::RecordingEndedError
+    pbMessage(_INTL("The recording ends here."))
+    scene.pbEndBattle(0)
+end
+
 def playRecordedBattle(record_name)
     original_level_cap = getLevelCap
     scene = pbNewBattleScene
@@ -330,21 +370,21 @@ def playRecordedBattle(record_name)
     when 0 # Wild battle
         pbBattleAnimation(pbGetWildBattleBGM(battle.party2), (battle.party2.length == 1) ? 0 : 2, battle.party2) do
             pbSceneStandby do
-                battle.pbStartBattle
+                runRecordedBattle(battle, scene)
             end
         end
         Input.update
     when 1 # Trainer battle
         pbBattleAnimation(pbGetTrainerBattleBGM(battle.opponent), battle.singleBattle? ? 1 : 3, battle.opponent) do
             pbSceneStandby do
-                battle.pbStartBattle
+                runRecordedBattle(battle, scene)
             end
         end
         Input.update
     when 2 # Avatar battle
         pbBattleAnimation(pbGetAvatarBattleBGM(battle.party2), (battle.party2.length == 1) ? 0 : 2, battle.party2) do
             pbSceneStandby do
-                battle.pbStartBattle
+                runRecordedBattle(battle, scene)
             end
         end
         Input.update

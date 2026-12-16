@@ -94,14 +94,20 @@ module BattleDecisionSync
 
         def switch_choice(battler_index)
             queue = @recorded_switches[battler_index]
-            return nil if queue.nil? || queue.empty?
+            return choices_ran_out if queue.nil? || queue.empty?
             return queue.shift
         end
 
         def option_choice(battler_index)
             queue = @recorded_options[battler_index]
-            return nil if queue.nil? || queue.empty?
+            return choices_ran_out if queue.nil? || queue.empty?
             return queue.shift
+        end
+
+        # Whether the recording has any battler's choice for this command phase. One cut
+        # off during the phase has none, while a battler that ran has a :None choice.
+        def phase_recorded?(turn, phase)
+            return (@recorded_choices[turn] || []).any? { |tuple_list| tuple_list && tuple_list[phase - 1] }
         end
 
         def command_choice(battler_index, turn, phase)
@@ -115,6 +121,13 @@ module BattleDecisionSync
         end
 
         private
+
+        # An online recording holds every switch and option, so a missing one is where it
+        # was cut off. Offline, the AI's options aren't recorded, and no recording is cut off.
+        def choices_ran_out
+            raise PokeBattle_BattleReplayer::RecordingEndedError if @battle.is_online?
+            return nil
+        end
 
         def replayed_move(battler_index, choice)
             return @battle.battlers[battler_index].getMoves[choice[1]] unless choice[1] == -1

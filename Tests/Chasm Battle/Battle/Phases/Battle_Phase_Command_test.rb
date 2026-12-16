@@ -138,6 +138,16 @@ class BattlePhaseCommandTest < Minitest::Test
         assert_equal %i[None None SwitchOut None], battle.loop_saw
     end
 
+    # Cut off before the phase's choices were recorded: the foes' AI mustn't choose instead.
+    def test_a_replay_ends_at_a_command_phase_with_no_recorded_choices
+        %i[pbCommandPhase pbExtraCommandPhase].each do |phase|
+            battle = ReplayBattle.new(battlers, [nil, nil, nil, nil])
+
+            assert_raises(PokeBattle_BattleReplayer::RecordingEndedError) { battle.public_send(phase) }
+            assert_nil battle.loop_saw
+        end
+    end
+
     # The extra moves per turn of the player's battler and each foe, the fainted ally skipped.
     def extra_moves(battle) = [0, 1, 3].map { |i| battle.battlers[i].pokemon.extraMovesPerTurn }
 

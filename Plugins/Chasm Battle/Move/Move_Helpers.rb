@@ -118,7 +118,7 @@ class PokeBattle_Move
             # Permanently steal items from wild pokemon
             if victim.shouldStoreStolenItem?(item)
                 victim.setInitialItems(nil)
-                pbReceiveItem(item)
+                pbReceiveItem(item) unless @battle.is_replayed
                 @battle.pbHideAbilitySplash(stealer) if ability
             else
                 stealer.giveItem(item, true)
@@ -477,7 +477,7 @@ class PokeBattle_Move
         elsif !user.opposes? && target.shouldStoreStolenItem?(oldTargetItem)
             @battle.pbDisplay(_INTL("{1} switched items with its opponent!", user.pbThis))
             target.setInitialItems(nil)
-            pbReceiveItem(oldTargetItem)
+            pbReceiveItem(oldTargetItem) unless @battle.is_replayed
             target.giveItem(oldUserItem)
             @battle.pbDisplay(_INTL("{1} obtained {2}.", target.pbThis, oldUserItemName)) if oldUserItem
             target.pbHeldItemTriggerCheck

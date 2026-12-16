@@ -30,6 +30,17 @@ class BattleRandomSourceTest < Minitest::Test
         assert_equal [:only, 7], [source.sample_from([:only]), source.next(10)]
     end
 
+    def test_buffered_ahead_counts_the_values_left_after_the_cursor
+        source = replay_source([10, 20, 30])
+        counts = [source.buffered_ahead]
+        3.times do
+            source.next(5)
+            counts.push(source.buffered_ahead)
+        end
+
+        assert_equal [3, 2, 1, 0], counts
+    end
+
     def test_sample_from_no_elements_is_nil
         assert_nil replay_source([1]).sample_from([])
     end

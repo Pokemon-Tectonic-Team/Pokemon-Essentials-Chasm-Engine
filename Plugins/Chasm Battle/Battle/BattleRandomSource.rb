@@ -21,6 +21,11 @@ class BattleRandomSource
         end
     end
 
+    # How many logged values remain ahead of the cursor.
+    def buffered_ahead
+        return @log.length - @cursor
+    end
+
     # Picks an element with one roll, so the pick replays exactly. A one-element
     # array takes no roll, like pbRandom(1).
     def sample_from(array)

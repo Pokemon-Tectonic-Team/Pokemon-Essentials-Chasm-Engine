@@ -28,7 +28,10 @@ class PokeBattle_Battle
     end
 
     # Register all caught Pokémon in the Pokédex, and store them.
+    # A replay skips this, as it would store duplicates in the real party and PC.
     def pbRecordAndStoreCaughtPokemon
+        return if @is_replayed
+
         @caughtPokemon.each do |pkmn|
             pbPlayer.pokedex.register(pkmn) # In case the form changed upon leaving battle
 
@@ -164,7 +167,8 @@ class PokeBattle_Battle
         # Calculate the number of shakes (4=capture)
         pkmn = battler.pokemon
         @criticalCapture = false
-        numShakes = pbCaptureCalc(pkmn, battler, catch_rate, ball)
+        conditions = throwConditions(pkmn, battler, catch_rate, ball)
+        numShakes = pbCaptureCalc(conditions)
         # PBDebug.log("[Threw Poké Ball] #{itemName}, #{numShakes} shakes (4=capture)")
         # Animation of Ball throw, absorb, shake and capture/burst out
         velocityMult = launching ? 2.0 : 1.0
@@ -213,7 +217,7 @@ class PokeBattle_Battle
             @caughtPokemon.push(pkmn)
         end
 
-        if numShakes < 4 && !launching && pbHasItem?(:MAGNETICGAUNTLET) && @magneticGauntletBallsRecovered == 0
+        if numShakes < 4 && !launching && conditions[:has_gauntlet] && @magneticGauntletBallsRecovered == 0
             pbDisplayWithFormatting(_INTL("\\i[MAGNETICGAUNTLET]You recovered the lost {1} with the {2}!", getItemName(ball), getItemName(:MAGNETICGAUNTLET)))
             @magneticGauntletBallsRecovered += 1
             return false
@@ -227,18 +231,28 @@ class PokeBattle_Battle
     #=============================================================================
     CATCH_BASE_CHANCE = 65_536
 
-    def pbCaptureCalc(pkmn, battler, catch_rate, ball)
-        return 4 if debugControl
-        return 4 if BallHandlers.isUnconditional?(ball, self, battler)
-        y = captureThresholdCalc(pkmn, battler, catch_rate, ball)
+    # Everything a throw reads from the player's save, the overworld or the debug keys.
+    # A replay reuses what the recording had, so read nothing live after this.
+    # @return [Hash] :threshold, nil if the catch is certain; :critical_chance, in percent;
+    #   and :has_gauntlet, whether the player has the Magnetic Gauntlet
+    def throwConditions(pkmn, battler, catch_rate, ball)
+        certain = debugControl || BallHandlers.isUnconditional?(ball, self, battler)
+        return {
+            :threshold => certain ? nil : captureThresholdCalc(pkmn, battler, catch_rate, ball),
+            :critical_chance => Settings::ENABLE_CRITICAL_CAPTURES ? criticalCaptureChance : 0,
+            :has_gauntlet => pbHasItem?(:MAGNETICGAUNTLET),
+        }
+    end
+
+    # @param conditions [Hash] what throwConditions returned
+    def pbCaptureCalc(conditions)
+        y = conditions[:threshold]
+        return 4 if y.nil?
         # Critical capture check
-        if Settings::ENABLE_CRITICAL_CAPTURES
-            c = criticalCaptureChance
-            # Calculate the number of shakes
-            if c > 0 && pbRandom(100) < c && (pbRandom(CATCH_BASE_CHANCE) < y)
-                @criticalCapture = true
-                return 4
-            end
+        c = conditions[:critical_chance]
+        if c > 0 && pbRandom(100) < c && (pbRandom(CATCH_BASE_CHANCE) < y)
+            @criticalCapture = true
+            return 4
         end
         # Calculate the number of shakes
         numShakes = 0
@@ -333,7 +347,7 @@ def runCaptureTest(species = :MEWTWO, level = 50, hpPercentile = 0.2, status = :
 
     successes = 0
     trialCount.times do
-        next if fakeBattle.pbCaptureCalc(pokemon, fakeBattler, nil, :ULTRABALL) < 4
+        next if fakeBattle.pbCaptureCalc(fakeBattle.throwConditions(pokemon, fakeBattler, nil, :ULTRABALL)) < 4
         successes += 1
     end
 
