@@ -13,9 +13,13 @@ module GameData
             return record
         end
 
+        # Each lookup tries DATA before validating: battles make tens of thousands
+        # of lookups a turn, and validate is slow. A hit is always a valid ID.
+
         # @param other [Symbol, self, String, Integer]
         # @return [Boolean] whether the given other is defined as a self
         def exists?(other)
+            return true if self::DATA[other]
             return false if other.nil?
             validate other => [Symbol, self, String, Integer]
             other = other.id if other.is_a?(self)
@@ -26,6 +30,8 @@ module GameData
         # @param other [Symbol, self, String, Integer]
         # @return [self]
         def get(other)
+            record = self::DATA[other]
+            return record if record
             validate other => [Symbol, self, String, Integer]
             return other if other.is_a?(self)
             other = other.to_sym if other.is_a?(String)
@@ -39,6 +45,8 @@ module GameData
         # @param other [Symbol, self, String, Integer]
         # @return [self, nil]
         def try_get(other)
+            record = self::DATA[other]
+            return record if record
             return nil if other.nil?
             validate other => [Symbol, self, String, Integer]
             return other if other.is_a?(self)
@@ -88,9 +96,12 @@ module GameData
             self::DATA[hash[:id]] = new(hash)
         end
 
+        # Each lookup tries DATA before validating, as in ClassMethods
+
         # @param other [Symbol, self, String]
         # @return [Boolean] whether the given other is defined as a self
         def exists?(other)
+            return true if self::DATA[other]
             return false if other.nil?
             validate other => [Symbol, self, String]
             other = other.id if other.is_a?(self)
@@ -101,6 +112,8 @@ module GameData
         # @param other [Symbol, self, String]
         # @return [self]
         def get(other)
+            record = self::DATA[other]
+            return record if record
             validate other => [Symbol, self, String]
             return other if other.is_a?(self)
             other = other.to_sym if other.is_a?(String)
@@ -111,6 +124,8 @@ module GameData
         # @param other [Symbol, self, String]
         # @return [self, nil]
         def try_get(other)
+            record = self::DATA[other]
+            return record if record
             return nil if other.nil?
             validate other => [Symbol, self, String]
             return other if other.is_a?(self)
@@ -157,9 +172,12 @@ module GameData
             self::DATA[hash[:id]] = new(hash)
         end
 
+        # Each lookup tries DATA before validating, as in ClassMethods
+
         # @param other [self, Integer]
         # @return [Boolean] whether the given other is defined as a self
         def exists?(other)
+            return true if self::DATA[other]
             return false if other.nil?
             validate other => [self, Integer]
             other = other.id if other.is_a?(self)
@@ -169,6 +187,8 @@ module GameData
         # @param other [self, Integer]
         # @return [self]
         def get(other)
+            record = self::DATA[other]
+            return record if record
             validate other => [self, Integer]
             return other if other.is_a?(self)
             raise "Unknown ID #{other}." unless self::DATA.key?(other)
@@ -176,6 +196,8 @@ module GameData
         end
 
         def try_get(other)
+            record = self::DATA[other]
+            return record if record
             return nil if other.nil?
             validate other => [self, Integer]
             return other if other.is_a?(self)

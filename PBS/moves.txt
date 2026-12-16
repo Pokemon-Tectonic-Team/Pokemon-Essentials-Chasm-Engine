@@ -222,7 +222,7 @@ Target = NearOther
 Priority = 2
 FunctionCode = Basic
 Flags = CanProtect
-Description = The user rushes the target at blinding speed. This attack always goes before any other move.
+Description = The user rushes the target at blinding speed. This attack strikes before most other moves.
 #-------------------------------
 [FACADE]
 Name = Facade
@@ -588,7 +588,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = Basic
 Flags = CanProtect
-Description = The user lunges at the target at a speed that makes it almost invisible. It is sure to strike first.
+Description = The user lunges at the target at a speed that makes it almost invisible. This attack strikes before most other moves.
 #-------------------------------
 [RAPIDSPIN]
 Name = Rapid Spin
@@ -1302,7 +1302,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = Basic
 Flags = CanProtect,Punch
-Description = The user throws a punch at blinding speed. It is certain to strike first.
+Description = The user throws a punch at blinding speed. This attack strikes before most other moves.
 #-------------------------------
 [MATBLOCK]
 Name = Mat Block
@@ -1460,7 +1460,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = Basic
 Flags = CanProtect
-Description = The user whirls its fists to send a wave of pure vacuum at the target. This move always goes first.
+Description = The user whirls its fists to send a wave of pure vacuum at the target. This attack strikes before most other moves.
 #-------------------------------
 #		FLYING MOVES
 #-------------------------------
@@ -2136,7 +2136,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = Basic
 Flags = CanProtect
-Description = The user smashes into the target at high speed. This move always goes first.
+Description = The user smashes into the target at high speed. This attack strikes before most other moves.
 #-------------------------------
 [ANCIENTPOWER]
 Name = Ancient Power
@@ -2367,7 +2367,7 @@ Target = User
 Priority = 1
 FunctionCode = RaiseUserDefSpDef2
 Flags = CanSnatch
-Description = The user calls its underlings to shield it, raising its Defense and Sp. Def by two steps. Always goes first.
+Description = The user calls its underlings to shield it, raising its Defense and Sp. Def by two steps. This move goes before most other moves.
 #-------------------------------
 [FELLSTINGER]
 Name = Fell Stinger
@@ -2392,7 +2392,7 @@ Target = NearOther
 Priority = 2
 FunctionCode = FailsIfNotUserFirstTurn
 Flags = CanProtect
-Description = Only works on the first turn the user is in battle. This move always goes first.
+Description = Only works on the first turn the user is in battle. This attack strikes before most other moves.
 #-------------------------------
 [HEALORDER]
 Name = Heal Order
@@ -2813,7 +2813,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = Basic
 Flags = CanProtect
-Description = The user extends its shadow and attacks the target from behind. This move always goes first.
+Description = The user extends its shadow and attacks the target from behind. This attack strikes before most other moves.
 #-------------------------------
 [SPECTRALTHIEF]
 Name = Spectral Thief
@@ -2910,7 +2910,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = Basic
 Flags = CanProtect,Punch
-Description = The user strikes the target with tough punches as fast as bullets. This move always goes first.
+Description = The user strikes the target with tough punches as fast as bullets. This attack strikes before most other moves.
 #-------------------------------
 [DOOMDESIRE]
 Name = Doom Desire
@@ -3518,7 +3518,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = Basic
 Flags = CanProtect
-Description = The user lunges at the target at a speed that makes it almost invisible. It is sure to strike first.
+Description = The user lunges at the target at a speed that makes it almost invisible. This attack strikes before most other moves.
 #-------------------------------
 [BRINE]
 Name = Brine
@@ -3813,7 +3813,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = HitTwoToFiveTimes
 Flags = CanProtect
-Description = The user multi-hits the target two to five times with throwing stars. This move always goes first.
+Description = The user multi-hits the target two to five times with throwing stars. This attack strikes before most other moves.
 #-------------------------------
 [WATERSPOUT]
 Name = Water Spout
@@ -4965,7 +4965,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = Basic
 Flags = CanProtect
-Description = The user flash freezes chunks of ice and hurls them at the target. This move always goes first.
+Description = The user flash freezes chunks of ice and hurls them at the target. This attack strikes before most other moves.
 #-------------------------------
 [ICICLESPEAR]
 Name = Icicle Spear
@@ -5300,7 +5300,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = LowerTargetSpAtk3
 Flags = CanMagicCoat,Sound
-Description = The user tells the target a secret, lowering its Sp. Atk by three steps. Always goes first.
+Description = The user tells the target a secret, lowering its Sp. Atk by three steps. This move goes before most other moves.
 #-------------------------------
 [CRUNCH]
 Name = Crunch
@@ -5715,7 +5715,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = LowerTargetAtk3
 Flags = CanProtect,CanMagicCoat
-Description = The user stares with its baby-doll eyes, which lowers the target's Attack by three steps. Always goes first.
+Description = The user stares with its baby-doll eyes, which lowers the target's Attack by three steps. This move goes before most other moves.
 #-------------------------------
 [CHARM]
 Name = Charm
