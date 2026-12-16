@@ -38,8 +38,8 @@ class PokeBattle_AI
     #=============================================================================
     # Choose an action
     #=============================================================================
-    # Only the AI's side makes the choice, so it must not use up the battle's rolls.
-    # What follows from the choice is part of the battle, so its rolls must come from them.
+    # The choice is recorded and replay skips making it, so it must not use up the battle's rolls.
+    # What follows from the choice runs on replay too, so its rolls must come from them.
     def pbDefaultChooseEnemyCommand(idxBattler)
         @battle.pbWithoutSyncedRandom { chooseEnemyCommand(idxBattler) }
         pbEnemyCommandChosen(idxBattler)
@@ -61,8 +61,9 @@ class PokeBattle_AI
         end
     end
 
-    # Applies the side effects of the AI's choice.
+    # Applies the side effects of a choice, whether made here or replayed.
     # Online, only one client would apply them, and they can take a synced roll, so neither does.
+    # A replay of an online battle must match it.
     def pbEnemyCommandChosen(idxBattler)
         return if @battle.is_online?
         battler = @battle.battlers[idxBattler]

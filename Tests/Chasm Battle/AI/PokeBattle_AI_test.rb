@@ -1,6 +1,6 @@
 require_relative "../../support/test_helper"
 
-# Which of the AI's work is off the battle's synced rolls.
+# Which of the AI's work is off the battle's random source.
 class PokeBattleAITest < Minitest::Test
     # A battle that knows whether its rolls are synced.
     class SyncBattle
@@ -33,7 +33,7 @@ class PokeBattleAITest < Minitest::Test
 
     def ai = SteppedAI.new(SyncBattle.new)
 
-    # What follows from the choice is part of the battle, so its rolls stay synced.
+    # What follows from the choice runs on replay too, so its rolls stay synced.
     def test_only_choosing_a_command_is_unsynced_not_what_follows_from_it
         stepped = ai
         stepped.pbDefaultChooseEnemyCommand(1)
@@ -72,6 +72,7 @@ class EnemyCommandChosenTest < Minitest::Test
         assert_equal 1, side_effects
     end
 
+    # A replay of an online battle also answers is_online?.
     def test_an_avatars_move_has_none_online
         assert_equal 0, side_effects(online: true)
     end

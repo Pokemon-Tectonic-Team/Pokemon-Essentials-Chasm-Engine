@@ -6,8 +6,79 @@ class PokeBattle_Battle
     end
 end
 
+# Where an online battle's rolls and choices come in a different order from an offline
+# one's. Shared with the replay of an online battle, which must take them in that order.
+module PokeBattle_OnlineOrder
+    # Both clients go through the battlers in the same order, so their rolls match. Only
+    # the order differs: @battlers itself keeps its indices, which targets are given by.
+    def pbSyncedBattlerIndices
+        return CableClub.pokemon_order(@client_id).first(maxBattlerIndex + 1)
+    end
+
+    def pbCanShowCommands?(idxBattler)
+        return true if idxBattler == sideIndices(1).last
+        return super
+    end
+
+    # The battler indices of a side's slots, ascending: 0, 2, 4 for side 0. Each of
+    # a client's battlers is at the same place in this list on the peer's other side.
+    def sideIndices(side)
+        return Array.new(pbSideSize(side)) { |i| (i * 2) + side }
+    end
+
+    # avoid unnecessary checks and check in same order
+    def pbEORSwitch(favorDraws = false)
+        return if @decision > 0 && !favorDraws
+        return if @decision == 5 && favorDraws
+        pbJudge
+        return if @decision > 0
+        # Check through each fainted battler to see if that spot can be filled.
+        switched = []
+        loop do
+            switched.clear
+            # check in same order
+            pbSyncedBattlerIndices.map { |i| @battlers[i] }.each do |b|
+                next if !b || !b.fainted?
+                idxBattler = b.index
+                next if !pbCanChooseNonActive?(idxBattler)
+                if pbOwnedByPlayer?(idxBattler)
+                    idxPlayerPartyNew = pbGetReplacementPokemonIndex(idxBattler) # Owner chooses
+                    pbRecallAndReplace(idxBattler, idxPlayerPartyNew)
+                else # Opponent/ally is switching in
+                    idxPartyNew = pbSwitchInBetween(idxBattler)
+                    pbRecallAndReplace(idxBattler, idxPartyNew)
+                end
+                switched.push(idxBattler)
+            end
+            break if switched.empty?
+            pbPriority(true).each do |b|
+                b.pbEffectsOnSwitchIn(true) if switched.include?(b.index)
+            end
+        end
+    end
+
+    # The opponent can't be predicted online, so this names no target and takes no
+    # roll, unlike the base method, which samples one.
+    def investigatorAlerts
+        return unless pbCheckGlobalAbility(:INVESTIGATOR)
+        # Each of the player's pokemon (or NPC allies)
+        eachSameSideBattler do |b|
+            next unless b.hasActiveAbility?(:INVESTIGATOR)
+            hasTarget = false
+            b.eachOpposing { |_bOpp| hasTarget = true }
+            next unless hasTarget
+            pbShowAbilitySplash(b, :INVESTIGATOR)
+            pbDisplay(_INTL("{1} cannot get a read on the opposing team!", b.pbThis))
+            pbHideAbilitySplash(b)
+        end
+    end
+end
+
 class PokeBattle_CableClub < PokeBattle_Battle
     include PokeBattle_BattleRandomSync
+    include PokeBattle_ChoiceLog
+    include PokeBattle_RecordingFile
+    include PokeBattle_OnlineOrder
 
     # How many random values to ask the server for at the start of the battle, and
     # at least how many whenever a roll finds none buffered.
@@ -15,6 +86,8 @@ class PokeBattle_CableClub < PokeBattle_Battle
 
     attr_reader :connection
     attr_reader :rngCalls
+    # What a VS Recorder recording holds of the battle's decisions and rolls.
+    attr_reader :recorded_choices, :recorded_switches, :recorded_options, :random
 
     def initialize(connection, client_id, scene, player_party, opponent_party, opponent)
         @connection = connection
@@ -32,10 +105,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
         opponent.party = opponent_party
         super(scene, player_party, opponent_party, [player], [opponent])
         @battleAI = PokeBattle_CableClub_AI.new(self)
-        @decision_sync = BattleDecisionSync::NetworkPeerBackend.new(self)
-        # The relay server generates the random values and sends both peers the same
-        # ones, so neither client can dictate rolls to the other.
-        @random_source = BattleRandomSource.new(mode: :network_replay, log: [])
+        startRecording
         @random_batch_pending = false
         @rngCalls = 0
         connection.begin_battle
@@ -53,9 +123,30 @@ class PokeBattle_CableClub < PokeBattle_Battle
         @desyncLogFilename = nil
     end
 
+    # The relay server generates the random values and sends both peers the same
+    # ones, so neither client can dictate rolls to the other. Each roll and
+    # decision is also recorded, as the VS Recorder records them.
+    def startRecording
+        @type = 1 # A trainer battle
+        @recorded_choices = []
+        @recorded_switches = {}
+        @recorded_options = {}
+        @random = []
+        @random_source = BattleRandomSource.new(mode: :network_replay, log: [], rolls: @random)
+        sink = BattleDecisionSync::LogSinkBackend.new(recorded_choices: @recorded_choices, recorded_switches: @recorded_switches,
+                                                      recorded_options: @recorded_options)
+        @decision_sync = BattleDecisionSync::TeeBackend.new(primary: BattleDecisionSync::NetworkPeerBackend.new(self), sink: sink)
+    end
+
     # Swaps the base method's order: the player chooses first, then the opponent's choices
     # are received.
     def pbCommandPhase
+        beginRecordedTurn
+        pbCommandPhaseChoices
+        recordChoices
+    end
+
+    def pbCommandPhaseChoices
         @scene.pbBeginCommandPhase
 
         resetPhaseChoices
@@ -90,22 +181,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
         resetPhaseChoices
         pbCommandPhaseLoop(true)
         pbCommandPhaseLoop(false)
-    end
-
-    # The opponent can't be predicted online, so this names no target and takes no
-    # roll, unlike the base method, which samples one.
-    def investigatorAlerts
-        return unless pbCheckGlobalAbility(:INVESTIGATOR)
-        # Each of the player's pokemon (or NPC allies)
-        eachSameSideBattler do |b|
-            next unless b.hasActiveAbility?(:INVESTIGATOR)
-            hasTarget = false
-            b.eachOpposing { |_bOpp| hasTarget = true }
-            next unless hasTarget
-            pbShowAbilitySplash(b, :INVESTIGATOR)
-            pbDisplay(_INTL("{1} cannot get a read on the opposing team!", b.pbThis))
-            pbHideAbilitySplash(b)
-        end
+        recordChoices
     end
 
     # PokeBattle_BattleRandomSync hook: counts the roll for pbCheckRngCalls and
@@ -282,54 +358,6 @@ class PokeBattle_CableClub < PokeBattle_Battle
             @connection.discard(1)
         end
         return ret
-    end
-
-    # Both clients go through the battlers in the same order, so their rolls match. Only
-    # the order differs: @battlers itself keeps its indices, which targets are given by.
-    def pbSyncedBattlerIndices
-        return CableClub.pokemon_order(@client_id).first(maxBattlerIndex + 1)
-    end
-
-    def pbCanShowCommands?(idxBattler)
-        return true if idxBattler == sideIndices(1).last
-        return super
-    end
-
-    # The battler indices of a side's slots, ascending: 0, 2, 4 for side 0. Each of
-    # a client's battlers is at the same place in this list on the peer's other side.
-    def sideIndices(side)
-        return Array.new(pbSideSize(side)) { |i| (i * 2) + side }
-    end
-
-    # avoid unnecessary checks and check in same order
-    def pbEORSwitch(favorDraws = false)
-        return if @decision > 0 && !favorDraws
-        return if @decision == 5 && favorDraws
-        pbJudge
-        return if @decision > 0
-        # Check through each fainted battler to see if that spot can be filled.
-        switched = []
-        loop do
-            switched.clear
-            # check in same order
-            pbSyncedBattlerIndices.map { |i| @battlers[i] }.each do |b|
-                next if !b || !b.fainted?
-                idxBattler = b.index
-                next if !pbCanChooseNonActive?(idxBattler)
-                if pbOwnedByPlayer?(idxBattler)
-                    idxPlayerPartyNew = pbGetReplacementPokemonIndex(idxBattler) # Owner chooses
-                    pbRecallAndReplace(idxBattler, idxPlayerPartyNew)
-                else # Opponent/ally is switching in
-                    idxPartyNew = pbSwitchInBetween(idxBattler)
-                    pbRecallAndReplace(idxBattler, idxPartyNew)
-                end
-                switched.push(idxBattler)
-            end
-            break if switched.empty?
-            pbPriority(true).each do |b|
-                b.pbEffectsOnSwitchIn(true) if switched.include?(b.index)
-            end
-        end
     end
 end
 

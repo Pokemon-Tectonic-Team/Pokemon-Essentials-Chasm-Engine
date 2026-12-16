@@ -1724,7 +1724,7 @@ class Pokemon
         return record
     end
 
-    # Builds a Pokémon from a record, whole as #to_record makes it or partial.
+    # Builds a Pokémon from a record made by #to_record, or read from Cable Club.
     # Keys missing from the record keep the defaults of a freshly created
     # Pokémon, and values the setters refuse (an unknown nature or ribbon, say) are dropped.
     # @param record [Hash] the record to load

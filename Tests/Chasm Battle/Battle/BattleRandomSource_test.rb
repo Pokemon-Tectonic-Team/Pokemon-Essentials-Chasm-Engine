@@ -12,6 +12,16 @@ class BattleRandomSourceTest < Minitest::Test
         assert_equal [0, 1, 2, 0, 63, 5000 % 7], rolls
     end
 
+    # Cable Club's recording: the rolls, already bounded, replay where the raw values couldn't.
+    def test_a_network_battles_rolls_replay_through_its_rolls_array
+        rolls = []
+        source = BattleRandomSource.new(mode: :network_replay, log: [7, 100, 5000], rolls: rolls)
+        played = [2, 6, %i[a b c]].map { |x| x.is_a?(Array) ? source.sample_from(x) : source.next(x) }
+        replay = BattleRandomSource.new(mode: :replay, log: rolls)
+
+        assert_equal played, [replay.next(2), replay.next(6), replay.sample_from(%i[a b c])]
+    end
+
     def test_buffered_ahead_counts_the_values_left_after_the_cursor
         source = network_source([10, 20, 30])
         counts = [source.buffered_ahead]

@@ -1,5 +1,6 @@
 # Records each command phase's choices into @recorded_choices, through
-# @decision_sync.
+# @decision_sync, for the VS Recorder and for Cable Club, whose command phase
+# doesn't call the base one.
 module PokeBattle_ChoiceLog
     # Called before a turn's first command phase.
     def beginRecordedTurn
@@ -18,9 +19,75 @@ module PokeBattle_ChoiceLog
     end
 end
 
+# Saves a battle as a VS Recorder file, for the VS Recorder and for Cable Club.
+# The battle sets @type, @random and the recorded decisions.
+module PokeBattle_RecordingFile
+    # Records the starting state, before the battle changes it.
+    def pbStartBattle
+        @player_info                  = PokeBattle_BattleRecorder.trainers_record(@player)
+        @opponent_info                = PokeBattle_BattleRecorder.trainers_record(@opponent)
+        @player_party                 = PokeBattle_BattleRecorder.party_record(@party1)
+        @opponent_party               = PokeBattle_BattleRecorder.party_record(@party2)
+        @player_party_starts          = @party1starts.clone
+        @opponent_party_starts        = @party2starts.clone
+        @starting_weather             = @field.weather
+        @starting_weather_duration    = @field.weatherDuration
+        @held_items                   = @items&.map { |items| items&.clone }
+        super
+    end
+
+    # The battle's fields pbPrepareBattle sets from the battle rules and the overworld,
+    # other than the default weather and the "alwaysflee" rule, kept elsewhere.
+    PREPARED_FIELDS = %i[sideSizes canLose canRun expGain moneyGain switchStyle turnsToSurvive showAnims environment
+                         backdrop backdropBase time playerAmbushing foeAmbushing laneTargeting doubleShift shiftEnabled].freeze
+
+    # Records what pbPrepareBattle set, which a replay restores as is: replaying the
+    # battle rules would need each rule's name and value, and the overworld as it was.
+    def registerRules
+        @prepared_settings = PREPARED_FIELDS.to_h { |field| [field, instance_variable_get(:"@#{field}")] }
+        @prepared_settings[:defaultWeather] = @field.defaultWeather
+        @prepared_settings[:alwaysflee] = @rules["alwaysflee"]
+    end
+
+    def getBattleData
+        return PokeBattle_BattleRecorder.encode_record({
+            :type => @type,
+            :client_id => @client_id, # nil unless the battle was online
+            :internalBattle => @internalBattle,
+            :recorded_choices => @recorded_choices,
+            :recorded_switches => @recorded_switches,
+            :recorded_options => @recorded_options,
+            :recorded_throws => @recorded_throws, # nil if the battle was online, where no ball can be thrown
+            :random => @random,
+            :player_info => @player_info,
+            :player_party => @player_party,
+            :player_party_starts => @player_party_starts,
+            :opponent_info => @opponent_info,
+            :opponent_party => @opponent_party,
+            :opponent_party_starts => @opponent_party_starts,
+            :starting_weather => @starting_weather,
+            :starting_weather_duration => @starting_weather_duration,
+            :held_items => @held_items,
+            :prepared_settings => @prepared_settings,
+            :endSpeeches => @endSpeeches ? @endSpeeches.clone : "",
+            :endSpeechesWin => @endSpeechesWin ? @endSpeechesWin.clone : "",
+            :level_cap => getLevelCap,
+            :version => Settings::GAME_VERSION
+        })
+    end
+
+    def saveBattle(name)
+        return if $current_save_file_name.nil?
+        save_file_name = $current_save_file_name.split("/")[1].delete_suffix(".rxdata")
+        PokeBattle_BattleRecorder.createDir
+        File.binwrite("./VSRecorder/#{save_file_name}/#{name}.dat", getBattleData)
+    end
+end
+
 module PokeBattle_BattleRecorder
     include PokeBattle_BattleRandomSync
     include PokeBattle_ChoiceLog
+    include PokeBattle_RecordingFile
 
     attr_accessor :type # Battle type. 0 for wild, 1 for trainer, 2 for avatar
 
@@ -125,20 +192,6 @@ module PokeBattle_BattleRecorder
         recordChoices
     end
 
-    # Records the starting state, before the battle changes it.
-    def pbStartBattle
-        @player_info                  = PokeBattle_BattleRecorder.trainers_record(@player)
-        @opponent_info                = PokeBattle_BattleRecorder.trainers_record(@opponent)
-        @player_party                 = PokeBattle_BattleRecorder.party_record(@party1)
-        @opponent_party               = PokeBattle_BattleRecorder.party_record(@party2)
-        @player_party_starts          = @party1starts.clone
-        @opponent_party_starts        = @party2starts.clone
-        @starting_weather             = @field.weather
-        @starting_weather_duration    = @field.weatherDuration
-        @held_items                   = @items&.map { |items| items&.clone }
-        super
-    end
-
     def throwConditions(*)
         conditions = super
         @recorded_throws.push(conditions)
@@ -150,52 +203,6 @@ module PokeBattle_BattleRecorder
         save_random_log = true
         saveRandomLog(@save_battle ? "random_record.txt" : "random_replay.txt") if save_random_log
         super
-    end
-
-    # The battle's fields pbPrepareBattle sets from the battle rules and the overworld,
-    # other than the default weather and the "alwaysflee" rule, kept elsewhere.
-    PREPARED_FIELDS = %i[sideSizes canLose canRun expGain moneyGain switchStyle turnsToSurvive showAnims environment
-                         backdrop backdropBase time playerAmbushing foeAmbushing laneTargeting doubleShift shiftEnabled].freeze
-
-    # Records what pbPrepareBattle set, which a replay restores as is: replaying the
-    # battle rules would need each rule's name and value, and the overworld as it was.
-    def registerRules
-        @prepared_settings = PREPARED_FIELDS.to_h { |field| [field, instance_variable_get(:"@#{field}")] }
-        @prepared_settings[:defaultWeather] = @field.defaultWeather
-        @prepared_settings[:alwaysflee] = @rules["alwaysflee"]
-    end
-
-    def getBattleData
-        return PokeBattle_BattleRecorder.encode_record({
-            :type => @type,
-            :internalBattle => @internalBattle,
-            :recorded_choices => @recorded_choices,
-            :recorded_switches => @recorded_switches,
-            :recorded_options => @recorded_options,
-            :recorded_throws => @recorded_throws,
-            :random => @random,
-            :player_info => @player_info,
-            :player_party => @player_party,
-            :player_party_starts => @player_party_starts,
-            :opponent_info => @opponent_info,
-            :opponent_party => @opponent_party,
-            :opponent_party_starts => @opponent_party_starts,
-            :starting_weather => @starting_weather,
-            :starting_weather_duration => @starting_weather_duration,
-            :held_items => @held_items,
-            :prepared_settings => @prepared_settings,
-            :endSpeeches => @endSpeeches ? @endSpeeches.clone : "",
-            :endSpeechesWin => @endSpeechesWin ? @endSpeechesWin.clone : "",
-            :level_cap => getLevelCap,
-            :version => Settings::GAME_VERSION
-        })
-    end
-
-    def saveBattle(name)
-        return if $current_save_file_name.nil?
-        save_file_name = $current_save_file_name.split("/")[1].delete_suffix(".rxdata")
-        PokeBattle_BattleRecorder.createDir
-        File.binwrite("./VSRecorder/#{save_file_name}/#{name}.dat", getBattleData)
     end
 
     def saveRandomLog(path)
@@ -218,13 +225,16 @@ module PokeBattle_BattleReplayer
         raise _INTL("Record {1} does not exist", file_name) unless File.exist?("./VSRecorder/#{save_file_name}/#{file_name}.dat")
         battle = PokeBattle_BattleRecorder.decode_record(File.binread("./VSRecorder/#{save_file_name}/#{file_name}.dat"))
         raise LoadError, _INTL("Record is from a different version ({1}), and cannot be opened.", battle[:version]) if battle[:version] != Settings::GAME_VERSION
-        # Older records lack the prepared settings or throws, or don't say whether the battle was internal
+        # Older records lack the prepared settings or throws, or don't say whether the battle was online
         raise LoadError, _INTL("Record is not in this version's format.") unless battle[:prepared_settings] && battle.key?(:internalBattle) && battle.key?(:recorded_throws)
 
         @player_info               = PokeBattle_BattleRecorder.load_trainers(battle[:player_info])
         @opponent_info             = PokeBattle_BattleRecorder.load_trainers(battle[:opponent_info])
         @player_party              = PokeBattle_BattleRecorder.load_party(battle[:player_party])
         @opponent_party            = PokeBattle_BattleRecorder.load_party(battle[:opponent_party])
+
+        @client_id                 = battle[:client_id] # Before super, which reads is_online?
+        extend(PokeBattle_OnlineOrder) if is_online?
 
         super(scene, @player_party, @opponent_party, @player_info, @opponent_info, battle[:type])
 

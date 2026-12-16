@@ -1,3 +1,4 @@
+require "tmpdir"
 require_relative "../../support/test_helper"
 
 # The command phase of an online battle: its order, and the choices exchanged with the peer
@@ -26,6 +27,7 @@ class BattleCableClubTest < Minitest::Test
             @turnCount = 0
             @loops = []
             @sent = []
+            startRecording
         end
 
         def pbCommandPhaseLoop(isPlayer) = @loops.push(isPlayer)
@@ -54,6 +56,17 @@ class BattleCableClubTest < Minitest::Test
         battle.pbExtraCommandPhase
 
         assert_equal [true, false], battle.loops
+    end
+
+    # Recorded as the VS Recorder records them, the peer's choices included.
+    def test_an_extra_command_phase_records_its_choices
+        battle = OfflineCableClubBattle.new([1, 1])
+        battle.beginRecordedTurn
+        battle.commandPhasesThisRound = 1
+        choose = ->(isPlayer) { battle.choices[isPlayer ? 0 : 1] = [:SwitchOut, isPlayer ? 2 : 3, nil] }
+        battle.stub(:pbCommandPhaseLoop, choose) { battle.pbExtraCommandPhase }
+
+        assert_equal [[nil, [:SwitchOut, 2, nil]], [nil, [:SwitchOut, 3, nil]]], battle.recorded_choices[0]
     end
 
     def test_side_indices_ascend_whatever_the_sides_sizes
@@ -119,6 +132,233 @@ class BattleCableClubTest < Minitest::Test
 
     def test_the_peers_index_flips_the_side_but_keeps_no_battler
         assert_equal([-1, 1, 0, 3, 2, 5, 4], (-1..5).map { |index| CableClub.peer_index(index) })
+    end
+end
+
+# The VS Recorder file of an online battle.
+class CableClubRecordingTest < Minitest::Test
+    include RulesHelpers
+
+    PokemonTemp = Struct.new(:regionalDexes)
+    SpeakerBox = Struct.new(:visible)
+
+    # A battle with its parties and trainers, but no connection or scene.
+    class RecordedCableClubBattle < PokeBattle_CableClub
+        Field = Struct.new(:weather, :weatherDuration, :defaultWeather)
+
+        def initialize(player, opponent, client_id: 1) # rubocop:disable Lint/MissingSuper -- a fake: sets only its own state, skipping the real initializer by design
+            @player = [player]
+            @opponent = [opponent]
+            @party1 = player.party
+            @party2 = opponent.party
+            @party1starts = @party2starts = [0]
+            @sideSizes = [1, 1]
+            @field = Field.new(:None, 0, :None)
+            @rules = {}
+            @items = []
+            @endSpeeches = ["Lost"]
+            @endSpeechesWin = ["Won"]
+            @client_id = client_id
+            @internalBattle = false
+            startRecording
+        end
+    end
+
+    # Stands in for building a battle, which starts as an offline one. Notes whether it counted
+    # as online by then.
+    class BuiltBattle < PokeBattle_Battle
+        attr_reader :built_online
+
+        def initialize(*) # rubocop:disable Lint/MissingSuper -- a fake: sets only its own state, skipping the real initializer by design
+            @built_online = is_online?
+            @internalBattle = true
+            @field = RecordedCableClubBattle::Field.new(:None, 0, :None)
+            @rules = {}
+        end
+    end
+
+    class ReplayedCableClubBattle < BuiltBattle
+        include PokeBattle_BattleReplayer
+
+        attr_reader :internalBattle
+    end
+
+    # A replay in which both battlers have fainted, and each has Investigator. It notes what it
+    # does, rather than doing it.
+    class FaintedReplay < ReplayedCableClubBattle
+        Battler = Struct.new(:battle, :index, :fainted) do
+            def fainted? = fainted
+            def hasActiveAbility?(ability) = ability == :INVESTIGATOR
+            def eachOpposing = yield(battle.battlers[index ^ 1])
+            def pbThis(_lowerCase = false) = "Battler #{index}"
+            def pbEffectsOnSwitchIn(_switchIn); end
+        end
+
+        attr_reader :battlers, :replaced, :messages, :samples
+
+        def initialize(*)
+            super
+            @battlers = [0, 1].map { |index| Battler.new(self, index, true) }
+            @choices = [[:None], [:None]]
+            @decision = 0
+            @battleAI = Struct.new(:resetPrecalculations).new
+            @replaced = []
+            @messages = []
+            @samples = 0
+        end
+
+        def pbJudge; end
+        def pbCanChooseNonActive?(_index) = true
+        def pbOwnedByPlayer?(index) = index.even?
+        def wildBattle? = false
+        def trainerBattle? = true
+        def pbSwitchInBetween(_index, **) = 1
+        def pbGetReplacementPokemonIndex(_index) = 1
+        def pbPriority(_ignoreQuickClaw) = []
+
+        def pbRecallAndReplace(index, _party_index)
+            @replaced.push(index)
+            @battlers[index].fainted = false
+        end
+
+        def pbCheckGlobalAbility(_ability) = true
+        def eachSameSideBattler = yield(@battlers[0])
+        def pbShowAbilitySplash(*); end
+        def pbHideAbilitySplash(*); end
+        def pbDisplay(message) = @messages.push(message)
+
+        def pbRandomSample(array)
+            @samples += 1
+            array.first
+        end
+    end
+
+    def setup
+        create_type(id: :NORMAL)
+        create_ability(id: :RUNAWAY)
+        create_species(id: :EEVEE, abilities: [:RUNAWAY], happiness: 0)
+        $PokemonTemp = PokemonTemp.new([])
+        $game_variables = { LEVEL_CAP_VAR => 40 }
+        $current_save_file_name = "Saves/File1.rxdata"
+        @player = with_party(Player.new("Luna", :PLAYER), 2)
+        @partner = with_party(NPCTrainer.new("Blue", :RIVAL), 1)
+    end
+
+    def teardown
+        $PokemonTemp = $game_variables = $current_save_file_name = $SpeakerNameWindow = nil
+    end
+
+    def with_party(trainer, size)
+        trainer.party = Array.new(size) { make_pokemon(:EEVEE, level: 20) }
+        trainer
+    end
+
+    # Starts the battle, which desyncs after a roll and a switch, then saves it as do_battle does.
+    # @return [Hash] the saved recording, or what the block returns, run where the file can be opened
+    def desynced_recording(client_id: 1)
+        battle = RecordedCableClubBattle.new(@player, @partner, client_id: client_id)
+        battle.registerRules
+        desync = lambda { |*|
+            battle.random.push(7)
+            battle.recorded_switches[1] = [2]
+            @player.party.first.hp = 1
+            raise CableClub::DesyncError, "RNG call count mismatch"
+        }
+        Dir.mktmpdir do |dir|
+            Dir.chdir(dir) do
+                PBDebug.stub(:log, desync) { assert_raises(CableClub::DesyncError) { battle.pbStartBattle } }
+                CableClub.save_recording(battle)
+                next yield if block_given?
+                PokeBattle_BattleRecorder.decode_record(File.binread("VSRecorder/File1/Last online battle.dat"))
+            end
+        end
+    end
+
+    def test_a_desynced_battle_saves_what_it_recorded
+        saved = desynced_recording
+
+        assert_equal [1, [7], { 1 => [2] }, 40], saved.values_at(:type, :random, :recorded_switches, :level_cap)
+        assert_equal [1, 1], saved[:prepared_settings][:sideSizes]
+    end
+
+    def test_a_desync_clears_the_current_battle
+        desynced_recording
+
+        assert_nil $battle
+    end
+
+    def test_a_desync_shows_the_speaker_box_the_battle_hid
+        battle = RecordedCableClubBattle.new(@player, @partner)
+        $SpeakerNameWindow = SpeakerBox.new(true)
+        visible_in_battle = nil
+        # The first thing the battle calls after hiding the box.
+        battle.define_singleton_method(:trackPerfectBattle) do |*|
+            visible_in_battle = $SpeakerNameWindow.visible
+            raise CableClub::DesyncError, "RNG call count mismatch"
+        end
+
+        assert_raises(CableClub::DesyncError) { battle.pbStartBattle }
+        assert_equal [false, true], [visible_in_battle, $SpeakerNameWindow.visible]
+    end
+
+    # Building the battle already reads whether it is online.
+    def test_a_replay_is_marked_online_from_the_start
+        replay = desynced_recording { ReplayedCableClubBattle.new(nil, "Last online battle") }
+
+        assert_attributes({ :client_id => 1, :built_online => true, :internalBattle => false }, replay)
+    end
+
+    def replay_of(client_id)
+        desynced_recording(client_id: client_id) { FaintedReplay.new(nil, "Last online battle") }
+    end
+
+    # Client 1 goes through the battlers in client 0's order, so the foe's comes first.
+    def test_a_replay_replaces_fainted_battlers_in_the_battles_order
+        replaced = [nil, 0, 1].map do |client_id|
+            replay = replay_of(client_id)
+            replay.pbEORSwitch
+            replay.replaced
+        end
+
+        assert_equal [[0, 1], [0, 1], [1, 0]], replaced
+    end
+
+    def test_a_replay_goes_through_battlers_in_the_battles_order
+        assert_equal([[0, 1], [0, 1], [1, 0]], [nil, 0, 1].map { |client_id| replay_of(client_id).pbSyncedBattlerIndices })
+    end
+
+    # As online, where the foe's last battler always reaches the exchange of choices.
+    def test_only_an_online_replay_always_lets_the_foes_last_battler_show_commands
+        assert_equal([false, true], [nil, 1].map { |client_id| replay_of(client_id).pbCanShowCommands?(1) })
+    end
+
+    # A roll the battle didn't take would shift every later one.
+    def test_investigator_takes_no_roll_in_an_online_replay
+        replay = replay_of(1)
+        replay.investigatorAlerts
+
+        assert_equal ["Battler 0 cannot get a read on the opposing team!"], replay.messages
+        assert_equal 0, replay.samples
+    end
+
+    def test_a_failed_save_does_not_raise
+        battle = RecordedCableClubBattle.new(@player, @partner)
+        failed = ->(*) { raise Errno::EACCES }
+        warnings = []
+        CableClub.stub(:echoln, ->(line) { warnings.push(line) }) do
+            battle.stub(:saveBattle, failed) { CableClub.save_recording(battle) }
+        end
+
+        assert_equal ["WARNING: Couldn't save the online battle's recording (Permission denied)"], warnings
+    end
+
+    # Tribes count the partner's whole roster, not only the Pokémon picked.
+    def test_a_saved_battle_holds_both_sides_as_they_started
+        party = @player.party.map(&:to_record)
+        partner = @partner.to_record
+        saved = desynced_recording
+
+        assert_equal [party, [partner], partner[:party]], saved.values_at(:player_party, :opponent_info, :opponent_party)
     end
 end
 

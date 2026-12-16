@@ -61,9 +61,13 @@ class PokeBattle_Move
     def resolutionChoice(_user, _replayed_choice); return nil; end
 
     # Shared chooser for moves that pick one of several options when used (a type,
-    # a move, a form, an item, etc.), for resolutionChoice implementations. The AI
-    # takes ai_default_index; the player is asked, unless a replay supplies
-    # replayed_choice. Asked through @decision_sync, which may supply the pick.
+    # a move, a form, an item, etc.) - used by resolutionChoice implementations.
+    # Routed through @decision_sync#choose_option so a network peer (Cable Club)
+    # can intercept the "Trainer AI" branch (taken for any battler not owned by
+    # the local player) and wait for the real choice the opponent's own client
+    # sent over the network, rather than always defaulting to ai_default_index.
+    # A replay reads that choice back from the recording. Otherwise the block
+    # below runs unchanged.
     def pbChooseOption(user, options, optionNames, prompt, replayed_choice = nil, ai_default_index: 0)
         return nil if options.empty?
         return options[0] if options.length == 1

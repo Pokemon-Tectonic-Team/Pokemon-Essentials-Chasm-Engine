@@ -21,7 +21,7 @@ class AIBossClassesTest < Minitest::Test
         $Trainer = nil
     end
 
-    # The drive is picked through the battle, so a battle whose rolls must match picks the same.
+    # The drive isn't a recorded choice, so it is rolled again on replay, from the battle's rolls.
     def test_genesect_breaks_a_tie_between_drives_with_the_battles_rolls
         %i[ELECTRIC FIRE ICE WATER].each { |type| create_type(id: type) }
         create_type(id: :STEEL, weaknesses: %i[FIRE WATER])
