@@ -26,8 +26,8 @@ module PokeBattle_BattleRandomSync
 
     private
 
-    # Hook: makes sure `count` values are ready ahead of the cursor. Only a
-    # replay, whose recording may have been cut off, needs it.
+    # Hook: blocks until `count` values are buffered ahead of the cursor. Only
+    # Cable Club, whose rolls come from the server, needs it.
     def pbEnsureRandomAvailable(count); end
 
     # Hook: records diagnostics about a roll.

@@ -1,7 +1,7 @@
 require_relative "../../support/test_helper"
 
-# The rolls of a battle that includes PokeBattle_BattleRandomSync, as VS Recorder battles do. A
-# roll asks the hook to buffer a value first, then logs what it got.
+# The rolls of a battle that includes PokeBattle_BattleRandomSync, as VS Recorder and Cable Club
+# battles do. A roll asks the hook to buffer a value first, then logs what it got.
 class PokeBattleBattleRandomSyncTest < Minitest::Test
     # The battle's unsynced rolls, as PokeBattle_Battle's are.
     class UnsyncedBattle

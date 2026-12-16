@@ -1,6 +1,8 @@
-# A battle's stream of random rolls, in one of two modes:
-# - :live_logging - rolls and logs each roll (VS Recorder recording)
-# - :replay       - returns the logged rolls in order (VS Recorder replay)
+# A battle's stream of random rolls, in one of three modes:
+# - :live_logging   - rolls and logs each roll (VS Recorder recording)
+# - :replay         - returns the logged rolls in order (VS Recorder replay)
+# - :network_replay - returns the server's raw values in order, each modulo x
+#                     (Cable Club; the server can't know x in advance)
 class BattleRandomSource
     attr_reader :log
 
@@ -18,6 +20,10 @@ class BattleRandomSource
             return roll
         when :replay
             return @log[@cursor].tap { @cursor += 1 }
+        when :network_replay
+            raw = @log[@cursor]
+            @cursor += 1
+            return raw % x
         end
     end
 

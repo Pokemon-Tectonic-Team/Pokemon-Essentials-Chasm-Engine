@@ -11,6 +11,50 @@ import cable_club_v19 as cc
 PRESETS_DIR = os.path.join(os.path.dirname(__file__), "..", "OnlinePresets")
 
 
+class CountingRng:
+    """Hands out 0, 1, 2, ... so a test can tell which values were issued."""
+
+    def __init__(self):
+        self.next = 0
+
+    def getrandbits(self, _bits):
+        self.next += 1
+        return self.next - 1
+
+
+class RandomStreamTest(unittest.TestCase):
+    def setUp(self):
+        self.stream = cc.RandomStream(CountingRng())
+
+    def test_a_request_gets_the_values_it_wants(self):
+        self.assertEqual(self.stream.values_for(1, 3), [0, 1, 2])
+
+    def test_the_peers_request_for_the_same_values_gets_none(self):
+        self.stream.values_for(1, 3)
+        self.assertEqual(self.stream.values_for(1, 3), [])
+
+    def test_a_request_for_more_gets_only_the_values_past_those_issued(self):
+        self.stream.values_for(1, 3)
+        self.assertEqual(self.stream.values_for(1, 5), [3, 4])
+
+    def test_a_new_battle_starts_its_count_again(self):
+        self.stream.values_for(1, 3)
+        self.assertEqual(self.stream.values_for(2, 2), [3, 4])
+
+    def test_a_request_from_an_earlier_battle_gets_none(self):
+        self.stream.values_for(1, 1)
+        self.stream.values_for(2, 1)
+        self.assertEqual(self.stream.values_for(1, 5), [])
+
+    def test_a_request_past_the_next_battle_gets_none(self):
+        self.assertEqual(self.stream.values_for(2, 5), [])
+        self.assertEqual(self.stream.values_for(1, 1), [0])
+
+    def test_a_batch_holds_at_most_the_cap(self):
+        values = self.stream.values_for(1, cc.MAX_RANDOM_BATCH + 10)
+        self.assertEqual(len(values), cc.MAX_RANDOM_BATCH)
+
+
 class RecordEscapingTest(unittest.TestCase):
     def test_commas_backslashes_and_newlines_survive_a_round_trip(self):
         fields = ["a,b", "c\\d", "plain", "", "ends\\", ",", "two\nlines", "\n", "back\\nslash", "\\\n"]

@@ -74,7 +74,7 @@ module CableClub
         end
     end
 
-    def self.do_battle(connection, client_id, seed, battle_rules, player_party, partner, partner_party)
+    def self.do_battle(connection, client_id, battle_rules, player_party, partner, partner_party)
         $Trainer.heal_party # Avoids having to transmit damaged state.
         partner_party.each(&:heal) # back to back battles desync without it.
         oldlevels = battle_rules.adjustLevels($Trainer.party, partner_party)
@@ -85,7 +85,7 @@ module CableClub
             oldmoves2 = partner_party.transform { |p| p.moves.dup }
         end
         scene = pbNewBattleScene
-        battle = PokeBattle_CableClub.new(connection, client_id, scene, player_party, partner_party, partner, seed)
+        battle = PokeBattle_CableClub.new(connection, client_id, scene, player_party, partner_party, partner)
         battle.endSpeechesWin = [partner.win_text]
         battle.endSpeeches = [partner.lose_text]
         battle.items = []
