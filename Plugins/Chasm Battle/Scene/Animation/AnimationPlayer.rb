@@ -440,8 +440,8 @@ class PBAnimation < Array
         return @array.length
     end
 
-    def each
-        @array.each(&block)
+    def each(&)
+        @array.each(&)
     end
 
     def [](i)

@@ -281,7 +281,7 @@ class PokemonGlobalMetadata
     
     attr_writer :typeChartChangesTutorialized
     def typeChartChangesTutorialized
-        @typeChartChangesTutorialized = false if @daycareEggSteps.nil?
+        @typeChartChangesTutorialized = false if @typeChartChangesTutorialized.nil?
         return @typeChartChangesTutorialized
     end
 
