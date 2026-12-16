@@ -108,8 +108,8 @@ class PokeBattle_CableClub < PokeBattle_Battle
         end
     end
 
-    # PokeBattle_BattleRandomSync hook: counts the roll and records diagnostics
-    # about it for the desync log.
+    # PokeBattle_BattleRandomSync hook: counts the roll for pbCheckRngCalls and
+    # records diagnostics about it for the desync log.
     def pbLogRandomRoll(result)
         @rngCalls += 1
         # Capture the stack trace, filtering to only battle-relevant frames
@@ -166,12 +166,24 @@ class PokeBattle_CableClub < PokeBattle_Battle
         @random_batch_pending = false
     end
 
-    # Sends a message that both clients reach at the same point of the battle.
+    # Sends a message that both clients reach at the same point of the battle. The
+    # sender's count of random rolls follows its symbol, so the receiver can detect
+    # a missed or extra roll, which would shift every later one: the random stream
+    # never resyncs. Not for :forfeit, which can be sent while the counts differ.
     def pbSendBattleMessage(sym)
         @connection.send do |writer|
             writer.sym(sym)
+            writer.int(@rngCalls)
             yield writer if block_given?
         end
+    end
+
+    # Reads the roll count off a message pbSendBattleMessage sent, and raises if it
+    # differs from ours. Call after reading its symbol and before its payload.
+    def pbCheckRngCalls(record)
+        their_calls = record.int
+        return if their_calls == @rngCalls
+        raise CableClub::DesyncError, "RNG call count mismatch: local=#{@rngCalls}, remote=#{their_calls}"
     end
 
     # Runs the game and the connection until `until_condition` returns true (checked

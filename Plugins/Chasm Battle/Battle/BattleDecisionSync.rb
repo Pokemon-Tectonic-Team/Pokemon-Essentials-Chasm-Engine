@@ -154,6 +154,7 @@ module BattleDecisionSync
             @battle.pbWaitForMessage(status_text: "Waiting") do |type, record|
                 case type
                 when :switch
+                    @battle.pbCheckRngCalls(record)
                     result = record.int
                     true
                 else
@@ -177,6 +178,7 @@ module BattleDecisionSync
                 @battle.pbWaitForMessage(status_text: "Waiting") do |type, record|
                     case type
                     when :resolution_choice
+                        @battle.pbCheckRngCalls(record)
                         chosenIndex = record.int
                         true
                     else
@@ -224,6 +226,7 @@ module BattleDecisionSync
             @battle.pbWaitForMessage(status_text: "Waiting") do |type, record|
                 case type
                 when :battle_data
+                    @battle.pbCheckRngCalls(record)
                     loop do
                         case (t = record.sym)
                         when :mechanic

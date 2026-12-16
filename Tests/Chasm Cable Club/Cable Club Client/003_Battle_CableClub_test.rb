@@ -79,7 +79,7 @@ class BattleCableClubTest < Minitest::Test
     def test_targets_are_sent_as_the_peers_indices_with_no_target_kept
         battle = OfflineCableClubBattle.new([3, 3])
         choose(battle, 0 => [:UseMove, 1, :move, 5], 2 => [:UseMove, -1, :move, -1], 4 => [:SwitchOut, 3, nil, -1])
-        battle.incoming = "battle_data,mechanic,-1,choice,None,0,,-1,choice,None,0,,-1,choice,None,0,,-1"
+        battle.incoming = "battle_data,0,mechanic,-1,choice,None,0,,-1,choice,None,0,,-1,choice,None,0,,-1"
         backend(battle).command_choice(5, 0, 1)
 
         assert_equal [[:battle_data, "mechanic,-1,choice,UseMove,1,true,4,choice,UseMove,-1,true,-1,choice,SwitchOut,3,false,-1"]], battle.sent
@@ -92,7 +92,7 @@ class BattleCableClubTest < Minitest::Test
         battle.battlers[3] = OfflineCableClubBattle::Battler.new(%i[ember])
         battle.battlers[5] = OfflineCableClubBattle::Battler.new(%i[surf])
         choose(battle, 0 => [:UseMove, 0, :move, 1])
-        battle.incoming = "battle_data,mechanic,-1,choice,UseMove,0,true,0,choice,UseMove,0,true,0,choice,UseMove,0,true,0"
+        battle.incoming = "battle_data,0,mechanic,-1,choice,UseMove,0,true,0,choice,UseMove,0,true,0,choice,UseMove,0,true,0"
         last = backend(battle).command_choice(5, 0, 1)
 
         assert_equal [[:UseMove, 0, :tackle, 0], [:UseMove, 0, :ember, 0], [:UseMove, 0, :surf, 0]],
@@ -103,6 +103,18 @@ class BattleCableClubTest < Minitest::Test
         battle = OfflineCableClubBattle.new([1, 3])
 
         assert_equal([nil, nil, []], [1, 3].map { |index| backend(battle).command_choice(index, 0, 1) } + [battle.sent])
+    end
+
+    def test_a_message_with_the_same_roll_count_passes_the_check
+        battle = OfflineCableClubBattle.new([1, 1])
+
+        assert_nil battle.pbCheckRngCalls(RecordParser.new("0"))
+    end
+
+    def test_a_message_with_a_different_roll_count_raises_a_desync
+        battle = OfflineCableClubBattle.new([1, 1])
+
+        assert_raises(CableClub::DesyncError) { battle.pbCheckRngCalls(RecordParser.new("1")) }
     end
 
     def test_the_peers_index_flips_the_side_but_keeps_no_battler
