@@ -30,6 +30,17 @@ class PokeBattle_Battle
         end
     end
 
+    # Asks the player a yes/no question whose answer a replay needs, outside the command phase.
+    # Answers share one queue, apart from the battlers' options: the question may be about an
+    # NPC partner's battler, and a replay takes an option queued for one as a Cable Club peer's.
+    def pbRecordedConfirm(msg)
+        replayed = @decision_sync.option_choice(:confirm)
+        return replayed unless replayed.nil?
+        answer = pbDisplayConfirm(msg) ? true : false
+        @decision_sync.record_option_choice(:confirm, answer)
+        return answer
+    end
+
     #=============================================================================
     # Information about the type and size of the battle
     #=============================================================================

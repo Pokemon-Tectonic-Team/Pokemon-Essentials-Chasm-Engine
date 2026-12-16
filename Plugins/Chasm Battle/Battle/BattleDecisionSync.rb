@@ -16,7 +16,8 @@ module BattleDecisionSync
         def record_switch_choice(battler_index, choice); end
 
         # The index of the option the player picked outside a move's use (see
-        # PokeBattle_Battle#pbChooseTriggeredOption).
+        # PokeBattle_Battle#pbChooseTriggeredOption). For :confirm in place of a
+        # battler index, the player's yes/no answer (see #pbRecordedConfirm there).
         def option_choice(battler_index); end
         def record_option_choice(battler_index, choice); end
 

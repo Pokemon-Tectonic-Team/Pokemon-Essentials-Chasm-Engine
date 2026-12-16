@@ -39,8 +39,8 @@ class PokeBattleMiscTest < Minitest::Test
         BattleDecisionSync::LogSinkBackend.new(recorded_choices: [], recorded_switches: {}, recorded_options: options)
     end
 
-    def source(options)
-        BattleDecisionSync::LogSourceBackend.new(battle: nil, recorded_choices: [], recorded_switches: {}, recorded_options: options)
+    def source(options, battle: nil)
+        BattleDecisionSync::LogSourceBackend.new(battle: battle, recorded_choices: [], recorded_switches: {}, recorded_options: options)
     end
 
     def test_the_player_picks_through_a_prompt
@@ -93,5 +93,49 @@ class PokeBattleMiscTest < Minitest::Test
         OptionBattle.new(sink(options)).choose(FOES)
 
         assert_empty options
+    end
+
+    # Gives the answers in order to yes/no prompts, and counts them.
+    class ConfirmBattle < PokeBattle_Battle
+        attr_reader :prompts
+
+        def initialize(decision_sync, answers = []) # rubocop:disable Lint/MissingSuper -- a fake: sets only its own state, skipping the real initializer by design
+            @decision_sync = decision_sync
+            @answers = answers
+            @prompts = 0
+        end
+
+        def pbDisplayConfirm(_msg)
+            @prompts += 1
+            @answers.shift
+        end
+
+        def confirm(times) = Array.new(times) { pbRecordedConfirm("Sure?") }
+    end
+
+    def test_yes_and_no_answers_replay_in_order_without_a_prompt
+        options = {}
+        ConfirmBattle.new(sink(options), [false, true]).confirm(2)
+        replay = ConfirmBattle.new(source(options))
+
+        assert_equal [[false, true], 0], [replay.confirm(2), replay.prompts]
+    end
+
+    # Auto testing shows no prompt, which answers nil.
+    def test_an_unshown_prompt_is_recorded_as_a_no
+        options = {}
+        ConfirmBattle.new(sink(options), [nil]).confirm(1)
+
+        assert_equal({ :confirm => [false] }, options)
+    end
+
+    # As when an NPC partner has Empathfinder.
+    def test_a_recorded_answer_is_not_taken_as_a_battlers_option
+        options = {}
+        ConfirmBattle.new(sink(options), [true]).confirm(1)
+        partner = Chooser.new(2, false)
+        offline = Struct.new(:is_online?).new(false)
+
+        assert_equal :c, OptionBattle.new(source(options, battle: offline)).choose(partner)
     end
 end
