@@ -1622,7 +1622,7 @@ class Pokemon
     end
 
     def regeneratePersonalID
-        @personalID = rand(2**16) | (rand(2**16) << 16)
+        @personalID = rand(2**16) | (rand(2**16) << 16) # rubocop:disable Chasm/RawRandom -- on creation, not a battle roll
     end
 
     def poke_ball

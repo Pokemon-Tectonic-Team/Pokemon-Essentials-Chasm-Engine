@@ -1,9 +1,9 @@
 class PokeBattle_Battle
-    def pbRandom(x); return rand(x); end
+    def pbRandom(x); return rand(x); end # rubocop:disable Chasm/RawRandom -- the unsynced default, which synced battles override
 
     # Picks one element of array, the way pbRandom rolls dice. Battle code picks through this
     # rather than Array#sample, so a battle whose rolls must match elsewhere can override both.
-    def pbRandomSample(array); return array.sample; end
+    def pbRandomSample(array); return array.sample; end # rubocop:disable Chasm/RawRandom -- the unsynced default, which synced battles override
 
     # Runs the block with pbRandom and pbRandomSample off the rolls that must match elsewhere, for
     # work that not every run of the battle repeats, such as the AI making its choices. An ordinary

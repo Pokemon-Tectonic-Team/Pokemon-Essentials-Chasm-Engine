@@ -38,7 +38,7 @@ def pbTrainerBattleCore(*args)
         if arg.is_a?(NPCTrainer)
             foeTrainers.push(arg)
             foePartyStarts.push(foeParty.length)
-            arg.party = arg.party.shuffle if randomOrder
+            arg.party = arg.party.shuffle if randomOrder # rubocop:disable Chasm/RawRandom -- before the battle starts, which records the parties as shuffled
             arg.party.each { |pkmn| foeParty.push(pkmn) }
             foeEndSpeeches.push(arg.lose_text)
             foeItems.push(arg.items)
@@ -51,7 +51,7 @@ def pbTrainerBattleCore(*args)
             Events.onTrainerPartyLoad.trigger(nil, trainer)
             foeTrainers.push(trainer)
             foePartyStarts.push(foeParty.length)
-            trainer.party = trainer.party.shuffle if randomOrder
+            trainer.party = trainer.party.shuffle if randomOrder # rubocop:disable Chasm/RawRandom -- before the battle starts, which records the parties as shuffled
             trainer.party.each { |pkmn| foeParty.push(pkmn) }
             foeEndSpeeches.push(arg[3] || trainer.lose_text)
             foeItems.push(trainer.items)

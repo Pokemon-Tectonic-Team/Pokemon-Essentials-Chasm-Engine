@@ -15,7 +15,7 @@ class BattleRandomSource
     def next(x)
         case @mode
         when :live_logging
-            roll = rand(x)
+            roll = rand(x) # rubocop:disable Chasm/RawRandom -- the live roll this source logs
             @log.push(roll)
             return roll
         when :replay
