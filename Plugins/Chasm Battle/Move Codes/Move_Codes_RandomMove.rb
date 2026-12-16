@@ -39,8 +39,7 @@ class PokeBattle_Move_UseRandomUserMoveIfAsleep < PokeBattle_Move
     end
 
     def getDetailsForMoveDex(detailsList = [])
-        detailsList << _INTL("Can't call focusing moves, moves that call other moves, " \
-                             "Two Turn moves, Mimic, or Sketch.")
+        detailsList << _INTL("Can't call focusing moves, moves that call other moves, Two Turn moves, Mimic, or Sketch.")
     end
 end
 
