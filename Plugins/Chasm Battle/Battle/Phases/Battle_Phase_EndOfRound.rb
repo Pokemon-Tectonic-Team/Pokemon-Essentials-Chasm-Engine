@@ -264,7 +264,7 @@ class PokeBattle_Battle
         allEffectHolders do |effectHolder|
             effectHolder.effects.each do |effect, value|
                 effectData = GameData::BattleEffect.try_get(effect)
-                raise _INTL("Effect \"#{effectData.name}\" is not a defined effect.") if effectData.nil?
+                raise _INTL("Effect \"#{effect}\" is not a defined effect.") if effectData.nil?
                 raise _INTL("Effect \"#{effectData.name}\" is in invalid state: #{value}") unless effectData.valid_value?(value)
                 # Logged rather than raised until playtests show no existing mismatches
                 effectData.sub_effects_active_without_main(effectHolder.effects).each do |subEffect|

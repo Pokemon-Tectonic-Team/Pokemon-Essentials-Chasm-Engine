@@ -70,6 +70,7 @@ module PluginFiles
         "Chasm Battle/LevelingAndStats/GlobalStatCalc.rb",
         "Chasm Battle/Battle/PokeBattle_Misc.rb",
         "Chasm Battle/Battle/Phases/Battle_Phase_Command.rb",
+        "Chasm Battle/Battle/Phases/Battle_Phase_EndOfRound.rb",
         "Chasm Battle/Move/Move_Helpers.rb",
         "Chasm Battle/Move/Move_Usage_Calculations.rb",
         "Chasm Battle/Move/Move_Usage_DamageCalc.rb",
