@@ -814,11 +814,9 @@ class Pokemon
         return @itemTypeChosen
     end
 
-    def hasTypeSetterItem?
-        items.each do |itemID|
-            return itemID if GameData::Item.get(itemID).is_type_setting?
-        end
-        return false
+    # The held item whose type itemTypeChosen sets, or nil if there is none
+    def typeSetterItem
+        return items.find { |itemID| GameData::Item.get(itemID).is_type_setting? }
     end
 
     def canHaveMultipleItems?

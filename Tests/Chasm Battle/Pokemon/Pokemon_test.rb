@@ -1,6 +1,6 @@
 require_relative "../../support/test_helper"
 
-# Pokemon#to_record and Pokemon.from_record: a Pokémon's state as plain data.
+# Pokemon#to_record and Pokemon.from_record: a Pokémon's state as plain data. Also the item queries.
 class PokemonTest < Minitest::Test
     include RulesHelpers
 
@@ -14,6 +14,7 @@ class PokemonTest < Minitest::Test
         create_ability(id: :SOLARPOWER)
         create_item(id: :LEFTOVERS)
         create_item(id: :CHARCOAL)
+        create_item(id: :PRISM, flags: ["TypeSetting"])
         create_move(id: :EMBER, type: :FIRE, total_pp: 25)
         create_move(id: :SCRATCH, total_pp: 35)
         # No happiness, so reading a Pokémon rolls no traits, likes or dislikes.
@@ -194,5 +195,13 @@ class PokemonTest < Minitest::Test
         owner = Pokemon::Owner.from_record(Pokemon::Owner.new(77, "Val", 0, 3).to_record)
 
         assert_attributes({ id: 77, name: "Val", gender: 0, language: 3 }, owner)
+    end
+
+    def test_a_type_setting_item_is_the_type_setter_item
+        assert_equal :PRISM, make_pokemon(:CHARMANDER, item: :PRISM).typeSetterItem
+    end
+
+    def test_with_no_type_setting_item_there_is_no_type_setter_item
+        assert_nil charmander.typeSetterItem
     end
 end

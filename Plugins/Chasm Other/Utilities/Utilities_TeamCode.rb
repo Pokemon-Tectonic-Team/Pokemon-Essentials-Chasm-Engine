@@ -300,7 +300,7 @@ def decode_team(code)
 
         # Set item type, which only a type-setting item uses
         if item_type
-            if mon.hasTypeSetterItem?
+            if mon.typeSetterItem
                 mon.itemTypeChosen = item_type
             elsif item_type != :NORMAL # encode_team writes NORMAL, the default, for every Pokémon
                 echoln(_INTL("WARNING: {1} has item type {2} in team code but no item that sets a type. Dropping it.", species, item_type))

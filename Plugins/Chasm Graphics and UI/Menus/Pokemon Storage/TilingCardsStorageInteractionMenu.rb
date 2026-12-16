@@ -186,7 +186,7 @@ class TilingCardsStorageInteractionMenu_Scene < TilingCardsMenu_Scene
 		cmdSwapItemOrder = -1
 		cmdSetItemType = -1
 		# Build the commands
-		itemcommands[cmdSetItemType=itemcommands.length] = _INTL("Set Item Type") if @pkmn.hasTypeSetterItem?
+		itemcommands[cmdSetItemType=itemcommands.length] = _INTL("Set Item Type") if @pkmn.typeSetterItem
 		itemcommands[cmdGiveItem=itemcommands.length] = _INTL("Give")
 		if @pkmn.hasItem?
 			if @pkmn.hasMultipleItems?
@@ -246,7 +246,7 @@ class TilingCardsStorageInteractionMenu_Scene < TilingCardsMenu_Scene
 		existingIndex = typesArray.find_index(@pkmn.itemTypeChosen)
 		chosenNumber = pbShowCommands(_INTL("What type should {1} become?", @pkmn.name),typeCommands,existingIndex)
 		if chosenNumber > -1 && chosenNumber < typeCommands.length - 1
-			typeSettingItem = @pkmn.hasTypeSetterItem?
+			typeSettingItem = @pkmn.typeSetterItem
 			pbDisplay(_INTL("{1} changed its {2} to {3}-type!", @pkmn.name, getItemName(typeSettingItem), typeCommands[chosenNumber]))
 			@pkmn.itemTypeChosen = typesArray[chosenNumber]
 		end
