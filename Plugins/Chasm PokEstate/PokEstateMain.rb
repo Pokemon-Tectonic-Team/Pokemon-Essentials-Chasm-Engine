@@ -35,6 +35,13 @@ class PokEstate
     GrantAwards = DexCompletionAwardHandlerHash.new
     LoadDataDependentAwards = Event.new
 
+    # Runs the block whenever awards are worked out, when game data is loaded, to add awards that
+    # depend on that data. Event#+ changes the event itself, so += on the constant would only
+    # reassign it, with a warning.
+    def self.addDataDependentAwards(&block)
+        LoadDataDependentAwards + block
+    end
+
     def initialize
         @estate_box = 0
         @estate_teleport = nil

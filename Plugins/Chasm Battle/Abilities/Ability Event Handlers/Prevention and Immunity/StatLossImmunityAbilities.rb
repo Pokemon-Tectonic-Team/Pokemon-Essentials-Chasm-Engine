@@ -1,4 +1,4 @@
-BattleHandlers::LoadDataDependentAbilityHandlers += proc {
+BattleHandlers.addDataDependentAbilityHandlers {
     GameData::Ability.getByFlag("OtherStatDropImmunity").each do |abilityID|
         BattleHandlers::StatLossImmunityAbility.add(abilityID,
           proc { |ability, battler, _stat, battle, showMessages|

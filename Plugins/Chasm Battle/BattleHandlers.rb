@@ -11,6 +11,13 @@ module BattleHandlers
     LoadDataDependentAbilityHandlers = Event.new
     LoadDataDependentItemHandlers = Event.new
 
+    # Runs the block at the start of each battle, when game data is loaded, to add handlers for
+    # the abilities that data picks out (by a flag, say). Event#+ changes the event itself, so
+    # += on the constant would only reassign it, with a warning.
+    def self.addDataDependentAbilityHandlers(&block)
+        LoadDataDependentAbilityHandlers + block
+    end
+
     def self.loadDataDependentHandlers
         BattleHandlers::LoadDataDependentAbilityHandlers.trigger
         BattleHandlers::LoadDataDependentItemHandlers.trigger
