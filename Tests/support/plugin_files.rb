@@ -84,6 +84,7 @@ module PluginFiles
         "Chasm Battle/Move Codes/Move_Codes_TwoTurn.rb",
         "Chasm Battle/Effects/EffectDefinitions/BattlerEffects.rb",
         "Chasm Battle/Battler/Battler_Queries.rb",
+        "Chasm Battle/Battler/Battler_AbilityItem.rb",
         "Chasm Battle/Battler/Battler_UseMove_SuccessChecks.rb",
         "Chasm Battle/Move Codes/Move_Codes_FixedDamage.rb",
         "Chasm Battle/Move Codes/Move_Codes_Flinch.rb",
