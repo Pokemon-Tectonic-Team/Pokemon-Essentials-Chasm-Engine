@@ -5,6 +5,10 @@ require "stringio"
 # meant only for importing into the website, not the game). Its message is for the console.
 class TeamCodeFormatError < StandardError; end
 
+# Raised when a team code has the right layout but holds something this game can't load,
+# such as an id that names nothing or a level out of range. Its message is shown to the player.
+class TeamCodeDataError < StandardError; end
+
 # Bytes required enum
 module BytesRequired
     U8 = 1
@@ -158,6 +162,29 @@ def decode_string_id(buffer)
     return id
 end
 
+# Returns the id of the data_class entry a decoded id names, or nil for an empty id.
+# Raises TeamCodeDataError if the id names nothing.
+def resolve_team_code_id(data_class, id)
+    return nil if id.empty?
+    data = data_class.try_get(id)
+    raise TeamCodeDataError, unknown_team_code_id_message(data_class, id) if data.nil?
+    return data.id
+end
+
+def unknown_team_code_id_message(data_class, id)
+    if data_class == GameData::Species
+        return _INTL("There's no Pokémon with the ID {1} in this version of the game.", id)
+    elsif data_class == GameData::Ability
+        return _INTL("There's no ability with the ID {1} in this version of the game.", id)
+    elsif data_class == GameData::Item
+        return _INTL("There's no item with the ID {1} in this version of the game.", id)
+    elsif data_class == GameData::Type
+        return _INTL("There's no type with the ID {1} in this version of the game.", id)
+    else
+        return _INTL("There's no move with the ID {1} in this version of the game.", id)
+    end
+end
+
 # Decodes style points and level from a u32
 def decode_stats(mon, buffer)
     stats = read_team_code_bytes(buffer, 4).unpack1("N")
@@ -167,6 +194,16 @@ def decode_stats(mon, buffer)
     style_sdef = (stats & STYLE_SDEF_MASK) >> STYLE_SDEF_SHIFT
     style_speed = (stats & STYLE_SPEED_MASK) >> STYLE_SPEED_SHIFT
     level = (stats & LEVEL_MASK) >> LEVEL_SHIFT
+    max_level = GameData::GrowthRate.max_level
+    unless level.between?(1, max_level)
+        raise TeamCodeDataError, _INTL("{1} is level {2}, but levels go from 1 to {3}.", mon.name, level, max_level)
+    end
+    # Attack and Sp. Atk share one style value, so it counts once towards the total
+    style_values = [style_hp, style_atk, style_def, style_sdef, style_speed]
+    if style_values.max > STYLE_VALUE_MAX || style_values.sum > STYLE_VALUE_TOTAL
+        raise TeamCodeDataError, _INTL("{1}'s style points are invalid. Each can be at most {2}, and together at most {3}.",
+          mon.name, STYLE_VALUE_MAX, STYLE_VALUE_TOTAL)
+    end
 
     mon.ev[:HP] = style_hp
     mon.ev[:ATTACK] = style_atk
@@ -181,7 +218,9 @@ def decode_stats(mon, buffer)
 end
 
 # Returns the party a team code holds, or [] for a code too short to have a header. Raises
-# TeamCodeFormatError for a code in another layout.
+# TeamCodeFormatError for a code in another layout and TeamCodeDataError for one this game can't
+# load. Fields that are only illegal (an ability, item, item type or move the Pokémon can't have)
+# are dropped or replaced with a console warning instead.
 def decode_team(code)
     # Convert from URL-safe base64, ignoring the whitespace a code file may end with
     code = code.strip.gsub("-", "+").gsub("_", "/")
@@ -214,51 +253,77 @@ def decode_team(code)
         item1_id = decode_string_id(buffer)
         item1_type_id = decode_string_id(buffer)
         item2_id = decode_string_id(buffer)
-        move1_id = decode_string_id(buffer)
-        move2_id = decode_string_id(buffer)
-        move3_id = decode_string_id(buffer)
-        move4_id = decode_string_id(buffer)
+        move_ids = Array.new(4) { decode_string_id(buffer) }
         form = read_team_code_bytes(buffer, 1).unpack1("C")
 
+        if party.length >= Settings::MAX_PARTY_SIZE
+            raise TeamCodeDataError, _INTL("It has more than {1} Pokémon.", Settings::MAX_PARTY_SIZE)
+        end
+
+        # Check every id before building anything, so a bad one refuses the whole code
+        raise TeamCodeFormatError, "A Pokémon has no species ID" if mon_id.empty?
+        species_data = GameData::Species.get(resolve_team_code_id(GameData::Species, mon_id))
+        # The form comes from its own byte, so the species ID names the base species
+        raise TeamCodeFormatError, "Species ID #{mon_id} names a form, not a species" if species_data.form != 0
+        species = species_data.id
+        # get_species_form falls back to the base form when the species has no such form
+        if GameData::Species.get_species_form(species, form).form != form
+            raise TeamCodeDataError, _INTL("{1} has no form {2} in this version of the game.", species_data.name, form)
+        end
+        ability = resolve_team_code_id(GameData::Ability, ability_id)
+        items = [item1_id, item2_id].map { |id| resolve_team_code_id(GameData::Item, id) }.compact
+        item_type = resolve_team_code_id(GameData::Type, item1_type_id)
+        moves = move_ids.map { |id| resolve_team_code_id(GameData::Move, id) }.compact
+
         # Create Pokemon
-        species = GameData::Species.get(mon_id.to_sym)
-        mon = Pokemon.new(species.id, 1) # Level will be set by decode_stats
+        mon = Pokemon.new(species, 1) # Level will be set by decode_stats
 
         # Set form
         mon.form = form
 
-        # Set ability
-        if ability_id.empty?
-            mon.ability_index = 0 # Default to first ability index if no ability specified
-        else
-            resolved_ability = GameData::Ability.get(ability_id.to_sym).id
-            # Find the matching ability_index from species data so it stays consistent
-            sp_data = mon.species_data
-            index = sp_data.abilities.index(resolved_ability)
-            if index
-                mon.ability_index = index # Should also set ability automatically
-            elsif echoln(_INTL("WARNING: Illegal ability #{ability_id} for species #{mon_id} in team code."))
-                mon.ability_index = 0 # Default to first ability index for consistent behaviour
-                mon.ability = resolved_ability # Override with illegal ability anyway, but it may cause issues
+        # Set ability by its index in the species data, so the two stay consistent
+        index = ability ? mon.species_data.abilities.index(ability) : 0
+        if index.nil?
+            echoln(_INTL("WARNING: Illegal ability {1} for species {2} in team code. Using its first ability instead.", ability, species))
+            index = 0
+        end
+        mon.ability_index = index # Also sets the ability
+
+        # Set items, dropping any it can't hold alongside the ones before it
+        items.each do |item|
+            if mon.legalItems?(mon.items + [item])
+                mon.items.push(item)
+            else
+                echoln(_INTL("WARNING: {1} can't hold item {2} in team code. Dropping it.", species, item))
             end
         end
 
-        # Set items
-        mon.items[0] = GameData::Item.get(item1_id.to_sym).id if !item1_id.empty?
-        mon.items[1] = GameData::Item.get(item2_id.to_sym).id if !item2_id.empty?
+        # Set item type, which only a type-setting item uses
+        if item_type
+            if mon.hasTypeSetterItem?
+                mon.itemTypeChosen = item_type
+            elsif item_type != :NORMAL # encode_team writes NORMAL, the default, for every Pokémon
+                echoln(_INTL("WARNING: {1} has item type {2} in team code but no item that sets a type. Dropping it.", species, item_type))
+            end
+        end
 
-        # Set item type
-        mon.itemTypeChosen = GameData::Type.get(item1_type_id.to_sym).id if !item1_type_id.empty?
-
-        # Set moves
-        if !move1_id.empty?
+        # Set moves, dropping any it can't learn or already knows
+        learnable_moves = mon.species_data.learnable_moves
+        legal_moves = []
+        moves.each do |move|
+            if !learnable_moves.include?(move)
+                echoln(_INTL("WARNING: {1} can't learn move {2} in team code. Dropping it.", species, move))
+            elsif legal_moves.include?(move)
+                echoln(_INTL("WARNING: {1} has move {2} twice in team code. Dropping the repeat.", species, move))
+            else
+                legal_moves.push(move)
+            end
+        end
+        unless legal_moves.empty?
             # If we have moves specified, remove level 1 moves so that the Pokemon has only the specified moves
             mon.forget_all_moves
+            legal_moves.each { |move| mon.learn_move(move) }
         end
-        mon.learn_move(GameData::Move.get(move1_id.to_sym).id) if !move1_id.empty?
-        mon.learn_move(GameData::Move.get(move2_id.to_sym).id) if !move2_id.empty?
-        mon.learn_move(GameData::Move.get(move3_id.to_sym).id) if !move3_id.empty?
-        mon.learn_move(GameData::Move.get(move4_id.to_sym).id) if !move4_id.empty?
 
         # Decode stats (style points and level)
         decode_stats(mon, buffer)
@@ -292,6 +357,10 @@ def read_team_code(filename = "Analysis/teamcode.txt")
         echoln(_INTL("WARNING: Team code does not match the expected import format ({1}). This is usually caused by using a general Team Code instead of the specific Tectonic format.", e.message))
         # player-facing error message
         pbMessage(_INTL("Error reading team code. Make sure you're using the right format by clicking Advanced > Export for Tectonic on the website."))
+        return
+    rescue TeamCodeDataError => e
+        echoln(_INTL("WARNING: Team code can't be loaded ({1})", e.message))
+        pbMessage(_INTL("Couldn't load the team code. {1} The code may come from a different version of the game.", e.message))
         return
     end
     if pokemon.empty?

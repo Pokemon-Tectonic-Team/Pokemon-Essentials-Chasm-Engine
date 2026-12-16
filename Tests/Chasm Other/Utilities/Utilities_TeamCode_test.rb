@@ -36,6 +36,126 @@ class UtilitiesTeamCodeTest < Minitest::Test
         @logged << message
     end
 
+    def test_legal_ability_sets_its_index
+        mon = decode_team(team_code(ability: "SOLARPOWER")).first
+
+        assert_attributes({ ability_id: :SOLARPOWER, ability_index: 1 }, mon)
+    end
+
+    def test_no_ability_takes_the_first_without_a_warning
+        mon = decode_team(team_code(ability: "")).first
+
+        assert_equal [:BLAZE, 0, []], [mon.ability_id, mon.ability_index, @logged]
+    end
+
+    def test_illegal_ability_takes_the_first
+        mon = decode_team(team_code(ability: "LEVITATE")).first
+
+        assert_attributes({ ability_id: :BLAZE, ability_index: 0 }, mon)
+    end
+
+    def test_illegal_ability_logs_a_warning
+        decode_team(team_code(ability: "LEVITATE"))
+
+        assert_equal ["WARNING: Illegal ability LEVITATE for species CHARMANDER in team code. Using its first ability instead."], @logged
+    end
+
+    def test_items_type_and_moves_are_set
+        code = team_code(ability: "SOLARPOWER", item1: "PRISM", item1_type: "FIRE", item2: "LEFTOVERS", moves: ["EMBER", "SCRATCH"])
+        mon = decode_team(code).first
+
+        assert_equal [[:PRISM, :LEFTOVERS], :FIRE, [:EMBER, :SCRATCH], []], [mon.items, mon.itemTypeChosen, mon.moves.map(&:id), @logged]
+    end
+
+    def test_a_second_item_it_cant_hold_is_dropped_with_a_warning
+        mon = decode_team(team_code(item1: "CHARCOAL", item2: "LEFTOVERS")).first
+
+        assert_equal [[:CHARCOAL], ["WARNING: CHARMANDER can't hold item LEFTOVERS in team code. Dropping it."]], [mon.items, @logged]
+    end
+
+    def test_an_item_type_without_a_type_setting_item_is_dropped_with_a_warning
+        expected = ["WARNING: CHARMANDER has item type FIRE in team code but no item that sets a type. Dropping it."]
+        mon = decode_team(team_code(item1: "CHARCOAL", item1_type: "FIRE")).first
+
+        assert_equal [:NORMAL, expected], [mon.itemTypeChosen, @logged]
+    end
+
+    def test_the_default_normal_item_type_is_dropped_without_a_warning
+        decode_team(team_code(item1_type: "NORMAL"))
+
+        assert_empty @logged
+    end
+
+    def test_a_move_it_cant_learn_is_dropped_with_a_warning
+        mon = decode_team(team_code(moves: ["SURF", "EMBER"])).first
+
+        assert_equal [[:EMBER], ["WARNING: CHARMANDER can't learn move SURF in team code. Dropping it."]], [mon.moves.map(&:id), @logged]
+    end
+
+    def test_a_repeated_move_is_dropped_with_a_warning
+        mon = decode_team(team_code(moves: ["EMBER", "EMBER"])).first
+
+        assert_equal [[:EMBER], ["WARNING: CHARMANDER has move EMBER twice in team code. Dropping the repeat."]], [mon.moves.map(&:id), @logged]
+    end
+
+    def test_a_form_the_species_has_is_set
+        mon = decode_team(team_code(form: 1)).first
+
+        assert_equal 1, mon.form
+    end
+
+    def test_a_form_the_species_lacks_refuses_the_code
+        error = assert_raises(TeamCodeDataError) { decode_team(team_code(form: 2)) }
+
+        assert_equal "Charmander has no form 2 in this version of the game.", error.message
+    end
+
+    def test_a_species_id_naming_a_form_refuses_the_code
+        assert_raises(TeamCodeFormatError) { decode_team(team_code(species: "CHARMANDER_1")) }
+    end
+
+    def test_an_unknown_id_refuses_the_code_naming_it
+        expected = {
+            team_code(species: "MISSINGNO") => "There's no Pokémon with the ID MISSINGNO in this version of the game.",
+            team_code(ability: "MISSING") => "There's no ability with the ID MISSING in this version of the game.",
+            team_code(item1: "MISSING") => "There's no item with the ID MISSING in this version of the game.",
+            team_code(item1_type: "MISSING") => "There's no type with the ID MISSING in this version of the game.",
+            team_code(item2: "MISSING") => "There's no item with the ID MISSING in this version of the game.",
+            team_code(moves: ["EMBER", "MISSING"]) => "There's no move with the ID MISSING in this version of the game.",
+        }
+        messages = expected.keys.to_h { |code| [code, assert_raises(TeamCodeDataError) { decode_team(code) }.message] }
+
+        assert_equal expected, messages
+    end
+
+    def test_a_level_out_of_range_refuses_the_code
+        max_level = GameData::GrowthRate.max_level
+        expected = [0, max_level + 1].map { |level| "Charmander is level #{level}, but levels go from 1 to #{max_level}." }
+        messages = [0, max_level + 1].map { |level| assert_raises(TeamCodeDataError) { decode_team(team_code(level: level)) }.message }
+
+        assert_equal expected, messages
+    end
+
+    def test_style_values_over_the_limits_refuse_the_code
+        over_one = [STYLE_VALUE_MAX + 1, 0, 0, 0, 0]
+        over_total = [STYLE_VALUE_MAX, STYLE_VALUE_MAX, STYLE_VALUE_TOTAL - (2 * STYLE_VALUE_MAX) + 1, 0, 0]
+
+        [over_one, over_total].each { |styles| assert_raises(TeamCodeDataError) { decode_team(team_code(styles: styles)) } }
+    end
+
+    def test_style_values_at_the_limits_are_set
+        styles = [STYLE_VALUE_MAX, STYLE_VALUE_MAX, STYLE_VALUE_TOTAL - (2 * STYLE_VALUE_MAX), 0, 0]
+        mon = decode_team(team_code(styles: styles)).first
+
+        assert_equal styles, mon.ev.values_at(:HP, :ATTACK, :DEFENSE, :SPECIAL_DEFENSE, :SPEED)
+    end
+
+    def test_more_pokemon_than_a_party_holds_refuses_the_code
+        code = team_code(count: Settings::MAX_PARTY_SIZE + 1)
+
+        assert_raises(TeamCodeDataError) { decode_team(code) }
+    end
+
     def test_another_format_version_or_encoding_refuses_the_code
         codes = [team_code(format_version: POKE_PARTY_FORMAT_VERSION + 1), team_code(encoding: 1 << ENCODING_SHIFT)]
 
