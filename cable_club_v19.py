@@ -28,8 +28,6 @@ EV_STAT_LIMIT = 20
 # Moves that permanently copy other moves
 SKETCH_MOVE_IDS = ["SKETCH"]
 
-EBDX_INSTALLED = False
-
 # TCP keepalive to prevent NAT/firewall idle-connection drops during long turns.
 # Probes start after KEEPALIVE_IDLE seconds of silence and repeat every
 # KEEPALIVE_INTERVAL seconds for up to KEEPALIVE_COUNT probes before the OS
@@ -454,10 +452,6 @@ def make_party_validator(pbs_dir):
                             elif move not in species_.moves and not can_use_sketch:
                                 log.debug("invalid move id: %s", move)
                                 errors.append(f"{species} | Invalid move: {move}")
-                        ppup = record.int()
-                        if not (0 <= ppup <= 3):
-                            log.debug("invalid ppup for move id %s: %d", move, ppup)
-                            errors.append(f"{species} | Invalid ppup for move {move}: {ppup}")
                     for _ in range(record.int()):
                         move = record.str()
                         # Skip checking initial moves, since as long as the current moveset is legal
@@ -476,7 +470,7 @@ def make_party_validator(pbs_dir):
                     if gender not in species_.genders:
                         log.debug("invalid gender: %d", gender)
                         errors.append(f"{species} | Invalid gender: {gender}")
-                    shiny = record.bool_or_none()
+                    _shiny = record.bool_or_none()
                     ability = record.str()
                     # stricter check
                     if ability and ability not in species_.abilities:
@@ -528,49 +522,11 @@ def make_party_validator(pbs_dir):
                     _smart = record.int()
                     _tough = record.int()
                     _sheen = record.int()
-                    # ribbons
-                    for _ in range(record.int()):
-                        _ribbon = record.str()
-                        _m_item = record.str()
-                        _m_msg = record.str()
-                        _m_sender = record.str()
-                        m_species1 = record.int_or_none()
-                        if m_species1:
-                            # [species,gender,shininess,form,shadowness,is egg]
-                            _m_gender1 = record.int()
-                            _m_shiny1 = record.bool()
-                            _m_form1 = record.int()
-                            _m_shadow1 = record.bool()
-                            _m_egg1 = record.bool()
-
-                        m_species2 = record.int_or_none()
-                        if m_species2:
-                            # [species,gender,shininess,form,shadowness,is egg]
-                            _m_gender2 = record.int()
-                            _m_shiny2 = record.bool()
-                            _m_form2 = record.int()
-                            _m_shadow2 = record.bool()
-                            _m_egg2 = record.bool()
-
-                        m_species3 = record.int_or_none()
-                        if m_species3:
-                            # [species,gender,shininess,form,shadowness,is egg]
-                            _m_gender3 = record.int()
-                            _m_shiny3 = record.bool()
-                            _m_form3 = record.int()
-                            _m_shadow3 = record.bool()
-                            _m_egg3 = record.bool()
                     # fused
                     if record.bool():
                         log.debug("Fused Mon")
                         errors.append(f"{species} | Fused Mon")
                         validate_pokemon()
-                    if EBDX_INSTALLED:
-                        superhue = record.str()
-                        if shiny and (superhue == ""):
-                            log.debug("uninitialized supershiny")
-                            errors.append(f"{species} | uninitialized supershiny")
-                        _supervarient = record.bool_or_none()
                     log.debug("-------")
 
                 validate_pokemon()

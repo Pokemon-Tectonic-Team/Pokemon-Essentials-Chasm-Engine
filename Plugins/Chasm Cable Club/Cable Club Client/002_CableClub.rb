@@ -138,7 +138,6 @@ module CableClub
         writer.int(pkmn.numMoves)
         pkmn.moves.each do |move|
             writer.sym(move.id)
-            writer.int(move.ppup)
         end
         writer.int(pkmn.first_moves.length)
         pkmn.first_moves.each do |move|
@@ -168,18 +167,9 @@ module CableClub
         writer.int(pkmn.smart)
         writer.int(pkmn.tough)
         writer.int(pkmn.sheen)
-        writer.int(pkmn.numRibbons)
-        pkmn.ribbons.each do |ribbon|
-            writer.sym(ribbon)
-        end
         writer.bool(!pkmn.fused.nil?)
         if pkmn.fused
             write_pkmn(writer, pkmn.fused)
-        end
-        if defined?(EliteBattle) # EBDX compat
-            # this looks so dumb I know, but the variable can be nil, false, or an int.
-            writer.str(pkmn.superHue.to_s)
-            writer.nil_or(:bool, pkmn.superVariant)
         end
     end
 
@@ -211,7 +201,6 @@ module CableClub
         pkmn.forget_all_moves
         record.int.times do |i|
             pkmn.moves[i] = Pokemon::Move.new(record.sym)
-            pkmn.moves[i].ppup = record.int
         end
         pkmn.moves.compact!
         pkmn.clear_first_moves
@@ -242,23 +231,8 @@ module CableClub
         pkmn.smart = record.int
         pkmn.tough = record.int
         pkmn.sheen = record.int
-        record.int.times do |_i|
-            pkmn.giveRibbon(record.sym)
-        end
         if record.bool() # fused
             pkmn.fused = parse_pkmn(record)
-        end
-        if defined?(EliteBattle) # EBDX compat
-            # this looks so dumb I know, but the variable can be nil, false, or an int.
-            superhue = record.str
-            if superhue == ""
-                pkmn.superHue = nil
-            elsif superhue == "false"
-                pkmn.superHue = false
-            else
-                pkmn.superHue = superhue.to_i
-            end
-            pkmn.superVariant = record.nil_or(:bool)
         end
         pkmn.calc_stats
         return pkmn

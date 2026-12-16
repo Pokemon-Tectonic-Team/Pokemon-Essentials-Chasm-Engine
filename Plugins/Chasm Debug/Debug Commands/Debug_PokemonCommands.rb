@@ -460,11 +460,10 @@ PokemonDebugMenuCommands.register("setmovepp", {
               else
                   cmd2 = 0
                   loop do
-                      msg = _INTL("{1}: PP {2}/{3} (PP Up {4}/3)", movename, move.pp, move.total_pp, move.ppup)
+                      msg = _INTL("{1}: PP {2}/{3}", movename, move.pp, move.total_pp)
                       cmd2 = screen.pbShowCommands(msg, [
                                                        _INTL("Set PP"),
-                                                       _INTL("Full PP"),
-                                                       _INTL("Set PP Up")
+                                                       _INTL("Full PP")
                                                    ], cmd2)
                       break if cmd2 < 0
                       case cmd2
@@ -477,14 +476,6 @@ PokemonDebugMenuCommands.register("setmovepp", {
                           move.pp = h
                       when 1   # Full PP
                           move.pp = move.total_pp
-                      when 2   # Change PP Up
-                          params = ChooseNumberParams.new
-                          params.setRange(0, 3)
-                          params.setDefaultValue(move.ppup)
-                          h = pbMessageChooseNumber(
-                              _INTL("Set PP Up of {1} (max. 3).", movename), params) { screen.pbUpdate }
-                          move.ppup = h
-                          move.pp = move.total_pp if move.pp > move.total_pp
                       end
                   end
               end
