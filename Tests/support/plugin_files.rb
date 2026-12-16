@@ -148,5 +148,6 @@ module PluginFiles
         "Chasm MasterDex/Config.rb",
         "Chasm MasterDex/Other.rb",
         "Chasm Other/Utilities/Utilities.rb",
+        "Chasm Cable Club/Cable Club Client/001_Connection_Communication.rb",
     ].freeze
 end

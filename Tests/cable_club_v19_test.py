@@ -11,6 +11,16 @@ import cable_club_v19 as cc
 PRESETS_DIR = os.path.join(os.path.dirname(__file__), "..", "OnlinePresets")
 
 
+class RecordEscapingTest(unittest.TestCase):
+    def test_commas_backslashes_and_newlines_survive_a_round_trip(self):
+        fields = ["a,b", "c\\d", "plain", "", "ends\\", ",", "two\nlines", "\n", "back\\nslash", "\\\n"]
+        line = ",".join(cc.RecordWriter.escape(f) for f in fields)
+        self.assertEqual(cc.RecordParser(line).raw_all(), fields)
+
+    def test_a_line_is_escaped_as_the_client_escapes_it(self):
+        self.assertEqual(cc.RecordWriter.escape("a,b\\c\nd"), "a\\,b\\\\c\\nd")
+
+
 class RulesLoadingTest(unittest.TestCase):
     # The fields go to the client as they are, so they follow CableClub.parse_battle_rule's order.
     def test_the_presets_load_in_the_wire_order(self):

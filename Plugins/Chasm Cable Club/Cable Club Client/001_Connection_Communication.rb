@@ -104,6 +104,7 @@ class RecordParser
             elsif char == "\\" && !escape
                 escape = true
             else
+                char = "\n" if escape && char == "n"
                 field += char
                 escape = false
             end
@@ -174,17 +175,15 @@ class RecordWriter
     end
 
     def line!
-        line = @fields.map { |field| escape!(field) }.join(",")
+        line = @fields.map { |field| escape(field) }.join(",")
         line += "\n"
         @fields = []
         return line
     end
 
-    def escape!(s)
-        t = s.clone(freeze: false)
-        t.gsub!("\\", "\\\\")
-        t.gsub!(",", ",")
-        return t
+    # A line break is written as \n, since a record ends at the first one.
+    def escape(s)
+        return s.gsub(/[\\,\n]/) { |c| c == "\n" ? "\\n" : "\\#{c}" }
     end
 
     def nil_or(t, o)
