@@ -32,6 +32,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
         opponent.party = opponent_party
         super(scene, player_party, opponent_party, [player], [opponent])
         @battleAI = PokeBattle_CableClub_AI.new(self)
+        @decision_sync = BattleDecisionSync::NetworkPeerBackend.new(self)
         # The relay server generates the random values and sends both peers the same
         # ones, so neither client can dictate rolls to the other.
         @random_source = BattleRandomSource.new(mode: :network_replay, log: [])
@@ -52,55 +53,43 @@ class PokeBattle_CableClub < PokeBattle_Battle
         @desyncLogFilename = nil
     end
 
-    # Override command phase to swap AI and player order
+    # Swaps the base method's order: the player chooses first, then the opponent's choices
+    # are received.
     def pbCommandPhase
         @scene.pbBeginCommandPhase
 
-        # Reset choices if commands can be shown
-        @battlers.each_with_index do |b, i|
-            next unless b
-            pbClearChoice(i) if pbCanShowCommands?(i)
-        end
-
-        # Reset choices to perform Mega Evolution if it wasn't done somehow
-        (0...2).each do |side|
-            @megaEvolution[side].each_with_index do |megaEvo, i|
-                @megaEvolution[side][i] = -1 if megaEvo >= 0
-            end
-        end
+        resetPhaseChoices
 
         preSelectionAlerts
 
         investigatorAlerts
 
-        # Choose actions for the round (Player first, then "AI" online oponent)
-
         # Turn skipped due to ambush
         if @turnCount == 0 && @foeAmbushing
-            # The player is ambushed by the foe!
-            pbDisplayBossNarration(_INTL("You were <imp>ambushed</imp>! The foe gets a free turn!"))
-            eachSameSideBattler do |b|
-                b.extraMovesPerTurn = 0
-            end
+            announceFoeAmbush
         else
             pbCommandPhaseLoop(true) # Player chooses their actions
         end
 
         # Turn skipped due to ambush
         if @turnCount == 0 && @playerAmbushing
-            # Player ambushes successfully!
-            pbDisplayBossNarration(_INTL("Your foe was <imp>ambushed</imp>! You get a free turn!"))
-            eachOtherSideBattler do |b|
-                b.extraMovesPerTurn = 0
-            end
+            announcePlayerAmbush
         else
-            # AI chooses their actions
+            # Sends the player's choices and receives the opponent's
             pbCommandPhaseLoop(false)
         end
 
         return if @decision != 0 # Battle ended, stop choosing actions
 
         triggerAllChoicesDialogue
+    end
+
+    # The player first here too: the foes' loop sends the player's choices.
+    def pbExtraCommandPhase
+        @scene.pbBeginCommandPhase
+        resetPhaseChoices
+        pbCommandPhaseLoop(true)
+        pbCommandPhaseLoop(false)
     end
 
     # The opponent can't be predicted online, so this names no target and takes no
@@ -175,6 +164,14 @@ class PokeBattle_CableClub < PokeBattle_Battle
         return if values.empty?
         @random_source.log.concat(values)
         @random_batch_pending = false
+    end
+
+    # Sends a message that both clients reach at the same point of the battle.
+    def pbSendBattleMessage(sym)
+        @connection.send do |writer|
+            writer.sym(sym)
+            yield writer if block_given?
+        end
     end
 
     # Runs the game and the connection until `until_condition` returns true (checked
@@ -264,29 +261,6 @@ class PokeBattle_CableClub < PokeBattle_Battle
         super
     end
 
-    # Added optional args to not make v18 break.
-    def pbSwitchInBetween(index, lax = false, cancancel = false, safeSwitch = nil)
-        if pbOwnedByPlayer?(index)
-            choice = super(index, checkLaxOnly: lax, canCancel: cancancel, safeSwitch: safeSwitch)
-            # bug fix for the unknown type :switch. cause: going into the pokemon menu then backing out and attacking, which sends the switch symbol regardless.
-            if !cancancel # forced switches do not allow canceling, and both sides would expect a response.
-                @connection.send do |writer|
-                    writer.sym(:switch)
-                    writer.int(choice)
-                end
-            end
-            return choice
-        else
-            result = nil
-            pbWaitForMessage(status_text: "Waiting") do |type, record|
-                raise CableClub::DesyncError, "Unknown message: #{type}" unless type == :switch
-                result = record.int
-                true
-            end
-            return result
-        end
-    end
-
     def pbRun(idxPokemon, duringBattle = false)
         ret = super
         if ret == 1
@@ -305,9 +279,14 @@ class PokeBattle_CableClub < PokeBattle_Battle
     end
 
     def pbCanShowCommands?(idxBattler)
-        last_index = pbGetOpposingIndicesInOrder(0).reverse.last
-        return true if last_index == idxBattler
+        return true if idxBattler == sideIndices(1).last
         return super
+    end
+
+    # The battler indices of a side's slots, ascending: 0, 2, 4 for side 0. Each of
+    # a client's battlers is at the same place in this list on the peer's other side.
+    def sideIndices(side)
+        return Array.new(pbSideSize(side)) { |i| (i * 2) + side }
     end
 
     # avoid unnecessary checks and check in same order
@@ -343,74 +322,18 @@ class PokeBattle_CableClub < PokeBattle_Battle
 end
 
 class PokeBattle_CableClub_AI < PokeBattle_AI
+    # Chooses only for the player's own battlers, which reach this under AutoPilot or
+    # @controlPlayer. The opponent's choices arrive through
+    # NetworkPeerBackend#command_choice, at the last of their battlers; it has none for
+    # their others, which reach this first.
     def pbDefaultChooseEnemyCommand(index)
-        echoln("Cable Club: Start AI check")
-        # Sort ascending so both clients assign choices to matching battlers.
-        # In 2v1 (after avatar summoning), pbGetOpposingIndicesInOrder returns [0,2]
-        # and reversing it gives [2,0], but the receiver expects ascending order [0,2].
-        # Sorting is equivalent to .reverse for 2v2 ([2,0]→[0,2]) while also being
-        # correct for 2v1 ([0,2]→[0,2]).
-        our_indices = @battle.pbGetOpposingIndicesInOrder(1).sort
-        their_indices = @battle.pbGetOpposingIndicesInOrder(0).reverse
-        # Sends our choices after they have all been locked in.
-        if index == their_indices.last
-            echoln("Cable Club: Sending choices")
-            @battle.connection.send do |writer|
-                writer.sym(:battle_data)
-                # Send Extra Battle Mechanics
-                writer.sym(:mechanic)
-                # Mega Evolution
-                mega = @battle.megaEvolution[0][0]
-                mega ^= 1 if mega >= 0
-                writer.int(mega)
-                # Send Choices for Player's Mons
-                our_indices.each do |our_index|
-                    writer.sym(:choice)
-                    # choice picked was changed to be a symbol now.
-                    writer.sym(@battle.choices[our_index][0])
-                    writer.int(@battle.choices[our_index][1])
-                    move = !!@battle.choices[our_index][2]
-                    writer.nil_or(:bool, move)
-                    # -1 invokes the RNG, out of order (somehow?!) which causes desync.
-                    # But this is a single battle, so the only possible choice is the foe.
-                    if @battle.singleBattle? && @battle.choices[our_index][3] == -1
-                        @battle.choices[our_index][3] = their_indices[0]
-                    end
-                    # Target from their POV.
-                    writer.int(CableClub.peer_index(@battle.choices[our_index][3]))
-                end
-                echoln("Cable Club: Sent choices")
-            end
-            echoln("Cable Club: Waiting for opponent's choices")
-            @battle.pbWaitForMessage(status_text: "Waiting") do |type, record|
-                raise CableClub::DesyncError, "Unknown message: #{type}" unless type == :battle_data
-                loop do
-                    case (t = record.sym)
-                    when :mechanic
-                        @battle.megaEvolution[1][0] = record.int
-                    when :choice
-                        echoln("Cable Club: Receiving opponent's choice")
-                        their_index = their_indices.shift
-                        partner_pkmn = @battle.battlers[their_index]
-                        @battle.choices[their_index][0] = record.sym
-                        @battle.choices[their_index][1] = record.int
-                        move = record.nil_or(:bool)
-                        if move
-                            move = (@battle.choices[their_index][1] < 0) ? @battle.struggle : partner_pkmn.getMoves[@battle.choices[their_index][1]]
-                        end
-                        @battle.choices[their_index][2] = move
-                        @battle.choices[their_index][3] = record.int
-                        if their_indices.empty?
-                            echoln("Cable Club: Received all opponent's choices")
-                            break
-                        end
-                    else
-                        raise CableClub::DesyncError, "Unknown message: #{t}"
-                    end
-                end
-                true
-            end
-        end
+        return unless @battle.pbOwnedByPlayer?(index)
+        # Online, a battler with no move this extra phase still reaches the AI; like the
+        # player's, it keeps the choice :None.
+        return if @battle.commandPhasesThisRound > @battle.battlers[index].extraMovesPerTurn
+        # The player's battlers choose before the foes' loop, which clears these offline
+        resetPrecalculations
+        super
     end
 
     def pbDefaultChooseNewEnemy(_index, _party)

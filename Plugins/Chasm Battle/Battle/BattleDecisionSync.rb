@@ -1,6 +1,6 @@
 # Per-battler decisions that aren't random rolls: command choices, mid-move
-# option choices and mid-round switch-ins. Backends record them for the VS
-# Recorder and replay them.
+# option choices and mid-round switch-ins. Backends record them (VS Recorder),
+# replay them, or exchange them with a network peer (Cable Club).
 module BattleDecisionSync
     # Index 4 of a choice tuple holds the move's priority, which may be set
     # before the tuple is recorded, so the resolution choice uses a fixed slot
@@ -62,12 +62,12 @@ module BattleDecisionSync
             (@recorded_options[battler_index] ||= []).push(choice)
         end
 
-        # For :UseMove, index 2 holds the move object, which can't be saved;
-        # replay restores it from the move index. Move index -1 is a move the
-        # battler doesn't know (Struggle, an avatar's fallback move), so its id
-        # is kept instead. Other choices keep index 2, which for :UseItem is the
-        # item's target. A battler summoned mid-round has no array for the turn
-        # until its first choice is recorded.
+        # For :UseMove, index 2 holds the move object, and recordings are plain
+        # data; replay restores it from the move index. Move index -1 is a move
+        # the battler doesn't know (Struggle, an avatar's fallback move), so its
+        # id is kept instead. Other choices keep index 2, which for :UseItem is
+        # the item's target. A battler summoned mid-round has no array for the
+        # turn until its first choice is recorded.
         def record_command_choice(battler_index, turn, phase, choice)
             clone = choice&.clone
             clone[2] = (clone[1] == -1) ? clone[2].id : nil if clone && clone[0] == :UseMove
@@ -133,6 +133,126 @@ module BattleDecisionSync
             return @battle.battlers[battler_index].getMoves[choice[1]] unless choice[1] == -1
             return @battle.struggle if choice[2] == @battle.struggle.id
             return PokeBattle_Move.from_pokemon_move(@battle, Pokemon::Move.new(choice[2]))
+        end
+    end
+
+    # Cable Club: keeps two networked peers in lockstep. Both clients run the same
+    # battle, so both reach each decision; the battler's owner makes it and sends
+    # it, and the other client waits to receive it.
+    class NetworkPeerBackend < Backend
+        def initialize(battle)
+            super()
+            @battle = battle
+        end
+
+        # A replacement Pokémon. For our own battler, nil lets pbSwitchInBetween
+        # prompt for the choice, which record_switch_choice then sends. For the
+        # opponent's, waits for their client's choice.
+        def switch_choice(battler_index)
+            return nil if @battle.pbOwnedByPlayer?(battler_index)
+            result = nil
+            @battle.pbWaitForMessage(status_text: "Waiting") do |type, record|
+                case type
+                when :switch
+                    result = record.int
+                    true
+                else
+                    raise CableClub::DesyncError, "Unknown message: #{type}"
+                end
+            end
+            return result
+        end
+
+        def record_switch_choice(battler_index, choice)
+            return unless @battle.pbOwnedByPlayer?(battler_index)
+            @battle.pbSendBattleMessage(:switch) { |writer| writer.int(choice) }
+        end
+
+        # The default treats any battler the local player doesn't own as AI.
+        # Online, that battler is the opponent's, so wait for their client's
+        # choice instead. For our own, prompt as usual and send the choice.
+        def choose_option(user, options, _optionNames, _prompt, _replayed_choice, _ai_default_index)
+            unless user.pbOwnedByPlayer?
+                chosenIndex = nil
+                @battle.pbWaitForMessage(status_text: "Waiting") do |type, record|
+                    case type
+                    when :resolution_choice
+                        chosenIndex = record.int
+                        true
+                    else
+                        raise CableClub::DesyncError, "Unknown message: #{type}"
+                    end
+                end
+                return options[chosenIndex]
+            end
+            chosen = yield
+            @battle.pbSendBattleMessage(:resolution_choice) { |writer| writer.int(options.index(chosen)) }
+            return chosen
+        end
+
+        # Choices are exchanged in one batch per command phase. Only the call for
+        # the last of the opponent's battlers does any networking: it sends all of
+        # our battlers' choices, which the player has already picked because
+        # PokeBattle_CableClub's command phases run pbCommandPhaseLoop(true) first.
+        # It then writes the opponent's choices straight into @battle.choices,
+        # returning the one for the battler asked about. Earlier calls return nil.
+        def command_choice(battler_index, _turn, _phase)
+            their_indices = @battle.sideIndices(1)
+            return nil unless battler_index == their_indices.last
+            our_indices = @battle.sideIndices(0)
+            @battle.pbSendBattleMessage(:battle_data) do |writer|
+                writer.sym(:mechanic)
+                mega = @battle.megaEvolution[0][0]
+                mega ^= 1 if mega >= 0
+                writer.int(mega)
+                our_indices.each do |our_index|
+                    writer.sym(:choice)
+                    writer.sym(@battle.choices[our_index][0])
+                    writer.int(@battle.choices[our_index][1])
+                    move = !@battle.choices[our_index][2].nil?
+                    writer.nil_or(:bool, move)
+                    # -1 means no target was picked, for which pbFindTargets takes a
+                    # random foe. In a single battle, name the only foe instead.
+                    if @battle.singleBattle? && @battle.choices[our_index][3] == -1
+                        @battle.choices[our_index][3] = their_indices[0]
+                    end
+                    writer.int(CableClub.peer_index(@battle.choices[our_index][3]))
+                end
+            end
+            remaining = their_indices.dup
+            result = nil
+            @battle.pbWaitForMessage(status_text: "Waiting") do |type, record|
+                case type
+                when :battle_data
+                    loop do
+                        case (t = record.sym)
+                        when :mechanic
+                            @battle.megaEvolution[1][0] = record.int
+                        when :choice
+                            their_index = remaining.shift
+                            partner_pkmn = @battle.battlers[their_index]
+                            sym = record.sym
+                            idx = record.int
+                            move = record.nil_or(:bool)
+                            move = (idx < 0) ? @battle.struggle : partner_pkmn.getMoves[idx] if move
+                            target = record.int
+                            choice = [sym, idx, move, target]
+                            if their_index == battler_index
+                                result = choice
+                            else
+                                @battle.choices[their_index] = choice
+                            end
+                            break if remaining.empty?
+                        else
+                            raise CableClub::DesyncError, "Unknown message: #{t}"
+                        end
+                    end
+                    true
+                else
+                    raise CableClub::DesyncError, "Unknown message: #{type}"
+                end
+            end
+            return result
         end
     end
 end
