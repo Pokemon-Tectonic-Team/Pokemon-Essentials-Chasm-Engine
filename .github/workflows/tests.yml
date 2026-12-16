@@ -25,6 +25,9 @@ jobs:
               run:
                   git ls-files -z 'Plugins/*.rb' | xargs -0 -n1 -P4 ruby -c >
                   /dev/null
+            - name: Check stored maps
+              if: ${{ !cancelled() }}
+              run: ruby .github/scripts/check_maps.rb
             - name: Run tests
               id: tests
               if: ${{ !cancelled() }}

@@ -140,11 +140,11 @@ class PokeBattle_Move_ChangeUserMewtwoChoiceOfForm < PokeBattle_Move
 
     def pbMoveFailed?(user, _targets, show_message)
         unless user.countsAs?(:MEWTWO)
-            @battle.pbDisplay(_INTL("But {1} can't use the move!", user.pbThis)) if show_message
+            @battle.pbDisplay(_INTL("But {1} can't use the move!", user.pbThis(true))) if show_message
             return true
         end
         unless user.form == 0
-            @battle.pbDisplay(_INTL("But {1} has already transformed!", user.pbThis)) if show_message
+            @battle.pbDisplay(_INTL("But {1} has already transformed!", user.pbThis(true))) if show_message
             return true
         end
         return false
@@ -428,11 +428,11 @@ class PokeBattle_Move_ChangeUserDeoxysChoiceOfForm < PokeBattle_Move
 
     def pbMoveFailed?(user, _targets, show_message)
         unless user.countsAs?(:DEOXYS)
-            @battle.pbDisplay(_INTL("But {1} can't use the move!", user.pbThis)) if show_message
+            @battle.pbDisplay(_INTL("But {1} can't use the move!", user.pbThis(true))) if show_message
             return true
         end
         unless user.form == 0
-            @battle.pbDisplay(_INTL("But {1} has already mutated!", user.pbThis)) if show_message
+            @battle.pbDisplay(_INTL("But {1} has already mutated!", user.pbThis(true))) if show_message
             return true
         end
         return false
@@ -655,7 +655,7 @@ end
 class PokeBattle_Move_ChangeUserDeerlingSawsbuckForm < PokeBattle_Move
     def pbMoveFailed?(user, _targets, show_message)
         unless user.countsAs?(:DEERLING) || user.countsAs?(:SAWSBUCK)
-            @battle.pbDisplay(_INTL("But {1} can't use the move!", user.pbThis)) if show_message
+            @battle.pbDisplay(_INTL("But {1} can't use the move!", user.pbThis(true))) if show_message
             return true
         end
         return false

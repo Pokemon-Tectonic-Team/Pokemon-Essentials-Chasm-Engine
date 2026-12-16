@@ -8,7 +8,7 @@ class Scene_Map
     attr_reader :map_renderer
 
     def spriteset
-        for i in @spritesets.values
+        @spritesets.each_value do |i|
             return i if i.map == $game_map
         end
         return @spritesets.values[0]
@@ -18,7 +18,7 @@ class Scene_Map
         @map_renderer = TilemapRenderer.new(Spriteset_Map.viewport) if !@map_renderer || @map_renderer.disposed?
         @spritesetGlobal ||= Spriteset_Global.new
         @spritesets = {}
-        for map in $MapFactory.maps
+        $MapFactory.maps.each do |map|
             @spritesets[map.map_id] = Spriteset_Map.new(map)
         end
         $MapFactory.setSceneStarted(self)
@@ -35,25 +35,29 @@ class Scene_Map
 
     def disposeSpritesets
         return unless @spritesets
-        for i in @spritesets.keys
+        @spritesets.keys.each do |i|
             next unless @spritesets[i]
             @spritesets[i].dispose
             @spritesets[i] = nil
         end
         @spritesets.clear
         @spritesets = {}
-        @spritesetGlobal.dispose if @spritesetGlobal
+        @spritesetGlobal&.dispose
         @spritesetGlobal = nil
     end
 
+    # Images that both the old and new maps use are kept rather than loaded again
     def recreateSpritesets
-		disposeSpritesets
-		RPG::Cache.clear
-		createSpritesets
-	end
+        RPG::Cache.hold_loaded do
+            @map_renderer.hold_loaded do
+                disposeSpritesets
+                createSpritesets
+            end
+        end
+    end
 
     def force_update_characters
-        for map in $MapFactory.maps
+        $MapFactory.maps.each do |map|
             @spritesets[map.map_id].force_update_characters
         end
     end
@@ -69,7 +73,7 @@ class Scene_Map
             rescue StandardError
                 false
             end
-                pbBGMFade(0.8) if playingBGM.name != map.bgm.name && playingBGM.name != map.bgm.name + "_n"
+                pbBGMFade(0.8) if playingBGM.name != map.bgm.name && playingBGM.name != "#{map.bgm.name}_n"
             elsif playingBGM.name != map.bgm.name
                 pbBGMFade(0.8)
             end
@@ -86,10 +90,10 @@ class Scene_Map
         pbCancelVehicles($game_temp.player_new_map_id) if cancelVehicles
         autofade($game_temp.player_new_map_id)
         pbBridgeOff
-        @spritesetGlobal.playersprite.clearShadows if @spritesetGlobal
+        @spritesetGlobal&.playersprite&.clearShadows
         if $game_map.map_id != $game_temp.player_new_map_id
             $game_switches[35] = false # Enable Auto Clouds, if it was disabled
-            $MapFactory.setup($game_temp.player_new_map_id) 
+            $MapFactory.setup($game_temp.player_new_map_id)
         end
         $game_player.moveto($game_temp.player_new_x, $game_temp.player_new_y)
         case $game_temp.player_new_direction
@@ -104,7 +108,7 @@ class Scene_Map
         # The player surfs if they were transferred to a surfable tile
         terrainID = $game_map.terrain_tag($game_player.x, $game_player.y).id
         terrain = GameData::TerrainTag.try_get(terrainID)
-        if terrain && terrain.can_surf
+        if terrain&.can_surf
             $PokemonGlobal.surfing = true
             pbUpdateVehicle
         end
@@ -126,7 +130,7 @@ class Scene_Map
         events = $PokemonGlobal.dependentEvents
         $PokemonTemp.dependentEvents.updateDependentEvents
         leader = $game_player
-        for i in 0...events.length
+        (0...events.length).each do |i|
             event = $PokemonTemp.dependentEvents.realEvents[i]
             $PokemonTemp.dependentEvents.refresh_sprite(false)
             $PokemonTemp.dependentEvents.pbFollowEventAcrossMaps(leader, event, false, i == 0)
@@ -152,19 +156,19 @@ class Scene_Map
     end
 
     def call_save
-      $game_temp.save_calling = false
-      pbSEPlay("GUI save choice")
-      if properlySave()
-        pbMessage(_INTL("\\se[]{1} saved the game.\\me[GUI save game]",$Trainer.name))
-      else
-        pbMessage(_INTL("\\se[]Save failed.\\wtnp[30]"))
-      end
+        $game_temp.save_calling = false
+        pbSEPlay("GUI save choice")
+        if properlySave
+            pbMessage(_INTL("\\se[]{1} saved the game.\\me[GUI save game]", $Trainer.name))
+        else
+            pbMessage(_INTL("\\se[]Save failed.\\wtnp[30]"))
+        end
     end
 
     def call_bike
-      $PokemonTemp.bicycleCalling = false
-      return unless $PokemonBag.pbHasItem?(:BICYCLE)
-      pbUseKeyItemInField(:BICYCLE)
+        $PokemonTemp.bicycleCalling = false
+        return unless $PokemonBag.pbHasItem?(:BICYCLE)
+        pbUseKeyItemInField(:BICYCLE)
     end
 
     def miniupdate
@@ -184,34 +188,32 @@ class Scene_Map
     end
 
     def updateMaps
-        for map in $MapFactory.maps
-            map.update
-        end
+        $MapFactory.maps.each(&:update)
         $MapFactory.updateMaps(self)
     end
 
     def updateSpritesets(refresh = false)
-      @spritesets ||= {}
-      $MapFactory.maps.each do |map|
-          @spritesets[map.map_id] = Spriteset_Map.new(map) unless @spritesets[map.map_id]
-      end
-      keys = @spritesets.keys.clone
-      for i in keys
-          if !$MapFactory.hasMap?(i)
-              @spritesets[i].dispose if @spritesets[i]
-              @spritesets[i] = nil
-              @spritesets.delete(i)
-          else
-              @spritesets[i].update
-          end
-      end
-      @spritesetGlobal.update
-      for map in $MapFactory.maps
-          @spritesets[map.map_id] = Spriteset_Map.new(map) unless @spritesets[map.map_id]
-      end
-      @map_renderer.refresh if refresh
-      @map_renderer.update
-      Events.onMapUpdate.trigger(self)
+        @spritesets ||= {}
+        $MapFactory.maps.each do |map|
+            @spritesets[map.map_id] = Spriteset_Map.new(map) unless @spritesets[map.map_id]
+        end
+        keys = @spritesets.keys.clone
+        keys.each do |i|
+            if $MapFactory.hasMap?(i)
+                @spritesets[i].update
+            else
+                @spritesets[i]&.dispose
+                @spritesets[i] = nil
+                @spritesets.delete(i)
+            end
+        end
+        @spritesetGlobal.update
+        $MapFactory.maps.each do |map|
+            @spritesets[map.map_id] = Spriteset_Map.new(map) unless @spritesets[map.map_id]
+        end
+        @map_renderer.refresh if refresh
+        @map_renderer.update
+        Events.onMapUpdate.trigger(self)
     end
 
     def update
@@ -236,7 +238,7 @@ class Scene_Map
             if $game_temp.transition_name == ""
                 Graphics.transition(20)
             else
-                Graphics.transition(40, "Graphics/Transitions/" + $game_temp.transition_name)
+                Graphics.transition(40, "Graphics/Transitions/#{$game_temp.transition_name}")
             end
         end
         return if $game_temp.message_window_showing
@@ -262,7 +264,7 @@ class Scene_Map
                     $PokemonTemp.bicycleCalling = true
                 end
             elsif Input.trigger?(Input::AUX1)
-                unless $game_system.menu_disabled or $game_player.moving?
+                unless $game_system.menu_disabled || $game_player.moving?
                     if savingAllowed?
                         $game_temp.save_calling = true
                         $game_temp.menu_beep = true
@@ -293,7 +295,7 @@ class Scene_Map
         end
         call_bike if $PokemonTemp.bicycleCalling
         # Follower events
-        for i in 0...$PokemonGlobal.dependentEvents.length
+        (0...$PokemonGlobal.dependentEvents.length).each do |i|
             event = $PokemonTemp.dependentEvents.realEvents[i]
             return if event.move_route_forcing
             event.move_speed = $game_player.move_speed
@@ -325,8 +327,8 @@ class Scene_Map
             break if $game_temp.transition_processing
         end
         $game_temp.message_window_showing = oldmws
-        @spriteset.update if @spriteset
-        @message_window.update if @message_window
+        @spriteset&.update
+        @message_window&.update
     end
 
     def main

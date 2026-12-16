@@ -611,7 +611,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = Basic
 Flags = CanProtect,Sound
-Description = The user shouts with force at the target. This move always hits first.
+Description = The user shouts with force at the target. This attack strikes before most other moves.
 #-------------------------------
 [SLEEPYSERENADE]
 Name = Sleepy Serenade
@@ -1326,7 +1326,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = DoubleDamageGravity
 Flags = CanProtect
-Description = An apple falls from high up to strike the foe. Always goes first. Deals double damage in intense Gravity.
+Description = An apple falls from high up to strike the foe. This attack strikes before most other moves. Deals double damage in intense Gravity.
 Animation = GRAVAPPLE
 #-------------------------------
 [COLDFRONT]
@@ -1522,7 +1522,7 @@ Target = NearOther
 Priority = 2
 FunctionCode = Basic
 Flags = CanProtect
-Description = The user quickly increases the air pressure to damage the target. This attack always goes before any other move.
+Description = The user quickly increases the air pressure to damage the target. This attack strikes before most other moves.
 Animation = SONICBOOM
 #-------------------------------
 [SILVERGALE]
@@ -1840,7 +1840,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = Basic
 Flags = CanProtect
-Description = The user shoots the target with a dart made of toxins. This move always goes first.
+Description = The user shoots the target with a dart made of toxins. This attack strikes before most other moves.
 Animation = POISONSTING
 #-------------------------------
 [POISONSPIKES]
@@ -2527,7 +2527,7 @@ TotalPP = 15
 Target = NearOther
 FunctionCode = IncreasedPriorityInSandstorm
 Flags = CanProtect
-Description = Attacks by blasting rocks and debris at the target. This move always goes first in sandstorm.
+Description = Attacks by blasting rocks and debris at the target. In sandstorm, this attack strikes before most other moves.
 Animation = SANDATTACK
 #-------------------------------
 [GORMANDIZE]
@@ -2940,7 +2940,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = Basic
 Flags = CanProtect,Light
-Description = The user shoots out a quick flash of bioluminescence to damage the target. This move always goes first.
+Description = The user shoots out a quick flash of bioluminescence to damage the target. This attack strikes before most other moves.
 #-------------------------------
 [BURROWBLITZ]
 Name = Burrow Blitz
@@ -3914,7 +3914,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = SwitchOutUserIfMissesDamagingMove
 Flags = CanProtect
-Description = A reckless maneuver that forces the user to switch out if it misses. Always goes first.
+Description = A reckless maneuver that forces the user to switch out if it misses. This attack strikes before most other moves.
 Animation = SMARTSTRIKE
 #-------------------------------
 [EVERHONE]
@@ -4402,7 +4402,7 @@ Target = NearOther
 Priority = 2
 FunctionCode = Basic
 Flags = CanProtect
-Description = The user rushes the target at blazing-fast speed. This attack always goes before any other move.
+Description = The user rushes the target at blazing-fast speed. This attack strikes before most other moves.
 Animation = FLAMECHARGE
 #-------------------------------
 [BROIL]
@@ -4589,7 +4589,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = Basic
 Flags = CanProtect
-Description = The user shoots the target with a small bolt of fire. This move always goes first.
+Description = The user shoots the target with a small bolt of fire. This attack strikes before most other moves.
 Animation = EMBER
 #-------------------------------
 [IGNITE]
@@ -5864,7 +5864,7 @@ TotalPP = 15
 Target = NearOther
 FunctionCode = IncreasedPriorityInSunshine
 Flags = CanProtect
-Description = Attacks by gliding on the ground. This move always goes first in sunshine.
+Description = Attacks by gliding on the ground. In sunshine, this attack strikes before most other moves.
 Animation = GRASSYGLIDE
 #-------------------------------
 [SYMBIOSIS]
@@ -5981,7 +5981,7 @@ Priority = 1
 FunctionCode = ReverseTargetHealingThisTurn
 Flags = CanProtect
 EffectChance = 100
-Description = For the rest of the round, the target's healing is reversed. Always goes first.
+Description = For the rest of the round, the target's healing is reversed. This attack strikes before most other moves.
 Animation = SPARK
 #-------------------------------
 [BEAMSTRUGGLE]
@@ -6562,7 +6562,7 @@ Target = AllNearOthers
 Priority = 1
 FunctionCode = RecoilHalfOfDamageDealt
 Flags = CanProtect
-Description = Astral energy explodes around the target. This move always goes first. The user also takes 50% recoil.
+Description = Astral energy explodes around the target. This attack strikes before most other moves. The user also takes 50% recoil.
 Animation = EXPANDINGFORCE
 #-------------------------------
 [DEMONSKISS]
@@ -6686,7 +6686,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = TargetActsNextDamagingMove
 Flags = CanProtect,Kick
-Description = The user encourages the target to attack right after the user. Always goes first.
+Description = The user encourages the target to attack right after the user. This attack strikes before most other moves.
 Animation = DOUBLEKICK
 #-------------------------------
 [KINETICGRIP]
@@ -7105,7 +7105,7 @@ Priority = 1
 FunctionCode = LowerTargetAtk1
 Flags = CanProtect,Light
 EffectChance = 100
-Description = An aurora borealis flashes brightly at the target, lowering its Attack. Always goes first.
+Description = An aurora borealis flashes brightly at the target, lowering its Attack. This attack strikes before most other moves.
 #-------------------------------
 [CHILL]
 Name = Chill
@@ -7769,7 +7769,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = Basic
 Flags = CanProtect
-Description = The user inspires a sudden dread in the target, damaging it. This move always goes first.
+Description = The user inspires a sudden dread in the target, damaging it. This attack strikes before most other moves.
 #-------------------------------
 [DREEPYBARRAGE]
 Name = Dreepy Barrage
@@ -7961,7 +7961,7 @@ Target = NearOther
 Priority = 2
 FunctionCode = Basic
 Flags = CanProtect
-Description = The user shoots a ray of mythical, faster-than-light particles. This attack always goes before any other move.
+Description = The user shoots a ray of mythical, faster-than-light particles. This attack strikes before most other moves.
 Animation = ETERNABEAM
 #-------------------------------
 [TRANSCENDENTENERGY]
@@ -8879,7 +8879,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = Basic
 Flags = CanProtect,Light
-Description = The user flashes colorful light to damage the target. This move always goes first.
+Description = The user flashes colorful light to damage the target. This attack strikes before most other moves.
 Animation = DAZZLINGGLEAM
 #-------------------------------
 [GLITTERBOMB]
@@ -8968,7 +8968,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = DisableTargetStatusMoves2
 Flags = CanProtect,CanMagicCoat
-Description = The target is taunted by a deceptive look. It can't use status moves this or next turn. This move always goes first.
+Description = The target is taunted by a deceptive look. It can't use status moves this or next turn. This move goes before most other moves.
 Animation = PLAYNICE
 #-------------------------------
 [INVITEMOONGLOW]
