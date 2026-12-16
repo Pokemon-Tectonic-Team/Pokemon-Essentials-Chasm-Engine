@@ -31,9 +31,9 @@ class UtilitiesTeamCodeTest < Minitest::Test
         $game_temp = nil
     end
 
-    # decode_team reports through echoln, which resolves to this, since it runs with the test as self.
-    def echoln(message)
-        @logged << message
+    # decode_team reports through echoln, which runs with the test as self.
+    def run(...)
+        stub(:echoln, ->(message) { @logged << message }) { super }
     end
 
     def test_legal_ability_sets_its_index
