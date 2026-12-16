@@ -33,13 +33,23 @@ class Connection
             record = @recv_records.shift
             if record.disconnect?
                 reason = begin
-                    record.str()
+                    record.str
                 rescue StandardError
                     "unknown error"
                 end
                 details = []
-                details << record.str() until record.empty?
+                details << record.str until record.empty?
                 raise Disconnected, details.empty? ? reason : "#{reason}\n#{details.join("\n")}"
+            end
+            if record.desync?
+                reason = begin
+                    record.str
+                rescue StandardError
+                    "unknown reason"
+                end
+                e = CableClub::DesyncError.new("The other trainer's game desynced: #{reason}")
+                e.remote = true
+                raise e
             end
             if @discard_records == 0
                 yield record
@@ -117,6 +127,15 @@ class RecordParser
 
     def disconnect?
         if @fields.last == "disconnect"
+            @fields.pop
+            return true
+        else
+            return false
+        end
+    end
+
+    def desync?
+        if @fields.last == "desync"
             @fields.pop
             return true
         else

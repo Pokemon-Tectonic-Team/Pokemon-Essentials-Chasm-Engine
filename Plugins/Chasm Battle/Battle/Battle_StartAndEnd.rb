@@ -1,7 +1,7 @@
 class PokeBattle_Battle
     class BattleAbortedException < StandardError; end
 
-    # A disconnect. Passed up to whoever started the battle, not
+    # A disconnect or desync. Passed up to whoever started the battle, not
     # reported as a battle bug.
     class BattleInterruptedError < StandardError; end
 

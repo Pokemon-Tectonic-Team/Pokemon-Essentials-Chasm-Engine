@@ -1,7 +1,64 @@
 module CableClub
+    # The two clients disagree on what happens next. A BattleInterruptedError, so a
+    # desync mid-battle reaches do_battle's recovery.
+    class DesyncError < PokeBattle_Battle::BattleInterruptedError
+        attr_accessor :log_path
+        # True if the other client reported the desync, rather than this one.
+        attr_accessor :remote
+    end
+
     ACTIVITY_OPTIONS = { :battle => _INTL("battle"),
                         :trade => _INTL("trade"),
                         :record_mix => _INTL("mix records") }.freeze
+
+    # Tells the other client about a desync so it stops waiting. Best effort, so a failure
+    # can't hide the desync. Not sent back for one the other client reported.
+    def self.notify_desync(connection, error)
+        return if error.remote
+        connection.send do |writer|
+            writer.sym(:desync)
+            writer.str(error.message)
+        end
+    rescue StandardError => e
+        echoln("WARNING: Couldn't tell the other client about the desync (#{e.message})")
+    end
+
+    # Logs a desync outside battle, named like PokeBattle_CableClub#pbDumpDesyncLog's log
+    # but with no RNG history. Returns its path, or nil if it couldn't be written.
+    def self.write_desync_log(client_id, error)
+        makeFolder("Analysis")
+        timestamp = Time.now.strftime("%Y%m%d_%H%M%S")
+        filename = "Analysis/desync_log_client#{client_id}_#{timestamp}.txt"
+        File.open(filename, "w:UTF-8") do |f|
+            f.puts("=== Cable Club Desync Log ===")
+            f.puts("Context: Non-battle (no RNG diagnostics)")
+            f.puts("Client ID: #{client_id}")
+            f.puts("Error: #{error.message}")
+            f.puts("Logged: #{Time.now}")
+            f.puts("Backtrace:")
+            (error.backtrace || []).each { |line| f.puts("  #{line}") }
+        end
+        return filename
+    rescue StandardError
+        return nil
+    end
+
+    # The "please report this" messages every desync recovery shows after its own opening
+    # line. log_path is nil if no log was saved.
+    def self.show_desync_report(log_path)
+        pbMessage(_INTL("Please visit the Discord through the main menu and report this issue to the developers."))
+        if log_path
+            msg = _INTL("A log of the issue has been saved to:")
+            msg += "\n#{log_path}"
+            pbMessage(msg)
+            pbMessage(_INTL("Please ensure both players' logs are attached with your report."))
+        else
+            msg = _INTL("Unfortunately, a log of the error could not be saved.")
+            msg += "\n#{_INTL('This will make diagnosing the issue difficult, so we may not be able to help.')}"
+            pbMessage(msg)
+        end
+    end
+
     def self.pokemon_order(client_id)
         case client_id
         when 0 then [0, 1, 2, 3, 4, 5]
@@ -51,6 +108,14 @@ module CableClub
                 rescue Connection::Disconnected
                     scene.pbEndBattle(0)
                     exc = $!
+                rescue CableClub::DesyncError => e
+                    # Ends like an aborted battle, keeping the session open for a rematch.
+                    e.log_path = battle.pbDumpDesyncLog(e)
+                    CableClub.notify_desync(connection, e)
+                    # Explained before the battle fades out.
+                    pbMessage(_INTL("I'm sorry, the connection with the other trainer became out of sync, so the battle has been ended early."))
+                    CableClub.show_desync_report(e.log_path)
+                    scene.pbEndBattle(0)
                 ensure
                     $Trainer.party.each_with_index do |pkmn, i|
                         pkmn.heal
