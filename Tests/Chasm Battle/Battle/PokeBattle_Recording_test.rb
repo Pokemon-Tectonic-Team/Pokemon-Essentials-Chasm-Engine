@@ -20,8 +20,9 @@ class BattleRecordingFormatTest < Minitest::Test
         $PokemonTemp = nil
     end
 
+    # A recording is a Hash, so data goes in as one of its values.
     def round_trip(data)
-        PokeBattle_BattleRecorder.decode_record(PokeBattle_BattleRecorder.encode_record(data))
+        PokeBattle_BattleRecorder.decode_record(PokeBattle_BattleRecorder.encode_record({ :data => data }))[:data]
     end
 
     # A replay mutates the choice tuples in place, so nils and ragged lengths must survive.
@@ -36,11 +37,37 @@ class BattleRecordingFormatTest < Minitest::Test
         assert_equal data, round_trip(data)
     end
 
+    def test_saving_an_object_is_refused
+        data = { :player_party => [nil, { :moves => [Object.new] }] }
+
+        error = assert_raises(TypeError) { PokeBattle_BattleRecorder.encode_record(data) }
+        assert_equal "Record holds a Object.", error.message
+    end
+
+    def test_saving_an_object_as_a_key_is_refused
+        data = { :recorded_switches => { Object.new => [] } }
+
+        error = assert_raises(TypeError) { PokeBattle_BattleRecorder.encode_record(data) }
+        assert_equal "Record holds a Object.", error.message
+    end
+
+    def test_saving_anything_but_a_hash_is_refused
+        error = assert_raises(TypeError) { PokeBattle_BattleRecorder.encode_record([]) }
+        assert_equal "Record is a Array, not a Hash.", error.message
+    end
+
     def test_a_record_holding_an_object_is_refused
-        bytes = PokeBattle_BattleRecorder.encode_record({ :player_info => Object.new })
+        bytes = Zlib::Deflate.deflate(Marshal.dump({ :player_info => Object.new }))
 
         error = assert_raises(LoadError) { PokeBattle_BattleRecorder.decode_record(bytes) }
         assert_equal "Record holds a Object.", error.message
+    end
+
+    def test_a_record_holding_anything_but_a_hash_is_refused
+        bytes = Zlib::Deflate.deflate(Marshal.dump([:version]))
+
+        error = assert_raises(LoadError) { PokeBattle_BattleRecorder.decode_record(bytes) }
+        assert_equal "Record is not in this version's format.", error.message
     end
 
     def test_a_file_in_the_old_format_is_refused

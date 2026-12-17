@@ -116,11 +116,29 @@ module PokeBattle_BattleRecorder
     # class's layout.
     RECORD_DATA_CLASSES = [Hash, Array, Integer, Float, String, Symbol, TrueClass, FalseClass, NilClass].freeze
 
+    # Checked when the battle saves, so a bad to_record fails there rather than on replay.
     # @param data [Hash] plain data (see RECORD_DATA_CLASSES)
     # @return [String] the bytes of a recording file
+    # @raise [TypeError] if data isn't a Hash of plain data
     def self.encode_record(data)
+        raise TypeError, _INTL("Record is a {1}, not a Hash.", data.class) unless data.instance_of?(Hash)
+        check_plain_data(data)
         return Zlib::Deflate.deflate(Marshal.dump(data))
     end
+
+    def self.check_plain_data(data)
+        raise TypeError, _INTL("Record holds a {1}.", data.class) unless RECORD_DATA_CLASSES.include?(data.class)
+        case data
+        when Hash
+            data.each do |key, value|
+                check_plain_data(key)
+                check_plain_data(value)
+            end
+        when Array
+            data.each { |value| check_plain_data(value) }
+        end
+    end
+    private_class_method :check_plain_data
 
     # @param bytes [String] the bytes of a recording file
     # @return [Hash] the data given to encode_record
@@ -130,7 +148,9 @@ module PokeBattle_BattleRecorder
             raise LoadError, _INTL("Record holds a {1}.", object.class) unless RECORD_DATA_CLASSES.include?(object.class)
             object
         }
-        return Marshal.load(Zlib::Inflate.inflate(bytes), plain_only)
+        record = Marshal.load(Zlib::Inflate.inflate(bytes), plain_only)
+        raise LoadError, _INTL("Record is not in this version's format.") unless record.instance_of?(Hash)
+        return record
     rescue Zlib::Error, TypeError, ArgumentError
         raise LoadError, _INTL("Record is not in this version's format.")
     end
