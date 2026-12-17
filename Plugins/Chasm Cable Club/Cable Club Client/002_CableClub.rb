@@ -23,6 +23,27 @@ module CableClub
         echoln("WARNING: Couldn't tell the other client about the desync (#{e.message})")
     end
 
+    # Each client sends this once it has recovered from a desync, its own or the other's,
+    # and then drops what the other sent until the other's arrives (read_resync). What came
+    # before belongs to the exchange that desynced, such as the other's own :desync when
+    # both clients detected it, which would otherwise be recovered from a second time.
+    def self.send_resync(connection)
+        connection.send { |writer| writer.sym(:resync) }
+    end
+
+    # Reads at most one of the other client's records, dropping it. True if it was its
+    # :resync.
+    def self.read_resync(connection)
+        resynced = false
+        connection.update do |record|
+            resynced = record.sym == :resync
+            record.str until record.empty?
+        end
+        return resynced
+    rescue DesyncError
+        return false
+    end
+
     # Logs a desync outside battle, named like PokeBattle_CableClub#pbDumpDesyncLog's log
     # but with no RNG history. Returns its path, or nil if it couldn't be written.
     def self.write_desync_log(client_id, error)
@@ -74,6 +95,7 @@ module CableClub
         return index ^ 1
     end
 
+    # True if the battle ended in a desync, which leaves the caller to resync.
     def self.do_battle(connection, client_id, battle_rules, player_party, partner, partner_party)
         $Trainer.heal_party # Avoids having to transmit damaged state.
         partner_party.each(&:heal) # back to back battles desync without it.
@@ -102,6 +124,7 @@ module CableClub
         battle.registerRules
         $PokemonTemp.clearBattleRules
         exc = nil
+        desynced = false
         pbBattleAnimation(trainerbgm, battle.singleBattle? ? 1 : 3, [partner]) {
             pbSceneStandby {
                 begin
@@ -117,6 +140,7 @@ module CableClub
                     pbMessage(_INTL("I'm sorry, the connection with the other trainer became out of sync, so the battle has been ended early."))
                     CableClub.show_desync_report(e.log_path)
                     scene.pbEndBattle(0)
+                    desynced = true
                 ensure
                     $Trainer.party.each_with_index do |pkmn, i|
                         pkmn.heal
@@ -139,6 +163,7 @@ module CableClub
         # Here, not in pbEndOfBattle, which a desync or a disconnection skips.
         save_recording(battle)
         raise exc if exc
+        return desynced
     end
 
     # Saves the battle for the VS Recorder. A failure mustn't end the session, or hide

@@ -369,6 +369,19 @@ class CableClubScreen
         error.log_path ||= CableClub.write_desync_log(@client_id, error)
         pbMessage(_INTL("I'm sorry, the connection became out of sync, so that could not be completed."))
         CableClub.show_desync_report(error.log_path)
+        pbResync(connection)
+    end
+
+    # Returns to the activity hub once the other client has recovered from the desync too
+    # (CableClub.send_resync). Disconnects instead if the player cancels the wait.
+    def pbResync(connection)
+        CableClub.send_resync(connection)
+        resynced = false
+        change_state(:await_resync) {
+            pbDisplayDots(_INTL("Waiting for {1}", @partner_name))
+            break if (resynced = CableClub.read_resync(connection))
+        }
+        return if !resynced
         if @client_id == 0
             choose_activity(connection)
         else
@@ -718,8 +731,9 @@ class CableClubScreen
         battle_rules = @battle_settings[0]
         party_player = team_order ? $Trainer.party.values_at(*team_order) : $Trainer.party
         party_partner = partner_order ? @partner_party.values_at(*partner_order) : @partner_party
-        CableClub.do_battle(connection, @client_id, battle_rules[2], party_player, partner, party_partner)
+        desynced = CableClub.do_battle(connection, @client_id, battle_rules[2], party_player, partner, party_partner)
         @battle_settings = nil
+        return pbResync(connection) if desynced
         if @client_id == 0
             choose_activity(connection)
         else

@@ -161,5 +161,6 @@ module PluginFiles
         "Chasm Cable Club/Cable Club Client/001_Connection_Communication.rb",
         "Chasm Cable Club/Cable Club Client/002_CableClub.rb",
         "Chasm Cable Club/Cable Club Client/003_Battle_CableClub.rb",
+        "Chasm Cable Club/Cable Club Client/006_CableClub_UI.rb",
     ].freeze
 end
