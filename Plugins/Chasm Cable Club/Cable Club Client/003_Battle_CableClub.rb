@@ -114,7 +114,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
         # detected, or on battle end in Debug mode.
         @desyncLogLines = []
         @desyncLogLines << "=== Cable Club Desync Log ==="
-        @desyncLogLines << "Context: Battle (includes RNG diagnostics)"
+        @desyncLogLines << "Context: Battle#{' (includes RNG diagnostics)' if $DEBUG}"
         @desyncLogLines << "Client ID: #{client_id}"
         @desyncLogLines << "Player: #{$Trainer.name}"
         @desyncLogLines << "Opponent: #{opponent.name}"
@@ -184,10 +184,13 @@ class PokeBattle_CableClub < PokeBattle_Battle
         recordChoices
     end
 
-    # PokeBattle_BattleRandomSync hook: counts the roll for pbCheckRngCalls and
-    # records diagnostics about it for the desync log.
+    # PokeBattle_BattleRandomSync hook: counts the roll for pbCheckRngCalls and, in
+    # Debug mode, records diagnostics about it for the desync log. Outside Debug the
+    # stack walk and snapshot on every roll aren't worth it: a desynced battle's
+    # saved replay shows its rolls.
     def pbLogRandomRoll(result)
         @rngCalls += 1
+        return unless $DEBUG
         # Capture the stack trace, filtering to only battle-relevant frames
         trace = caller.select { |frame| frame.include?("Chasm") || frame.include?("Cable Club") }
         lines = []

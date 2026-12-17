@@ -13,7 +13,7 @@ class BattleCableClubTest < Minitest::Test
         Battler = Struct.new(:getMoves)
 
         attr_accessor :choices, :megaEvolution, :battlers, :commandPhasesThisRound
-        attr_reader :loops, :sent
+        attr_reader :loops, :sent, :desyncLogLines
         attr_writer :incoming
 
         def initialize(sideSizes) # rubocop:disable Lint/MissingSuper -- a fake: sets only its own state, skipping the real initializer by design
@@ -129,6 +129,26 @@ class BattleCableClubTest < Minitest::Test
         battle = OfflineCableClubBattle.new([1, 1])
 
         assert_raises(CableClub::DesyncError) { battle.pbCheckRngCalls(RecordParser.new("1")) }
+    end
+
+    # pbCheckRngCalls needs the count in every battle.
+    def test_a_roll_outside_debug_is_counted_but_not_logged
+        battle = OfflineCableClubBattle.new([1, 1])
+        battle.pbLogRandomRoll(7)
+
+        assert_equal [1, []], [battle.rngCalls, battle.desyncLogLines]
+    end
+
+    def test_a_roll_in_debug_is_counted_and_logged
+        battle = OfflineCableClubBattle.new([1, 1])
+        debug = $DEBUG
+        $DEBUG = true
+        battle.stub(:echoln, nil) { battle.pbLogRandomRoll(7) }
+
+        assert_equal [1, ["--- RNG Call #1 ---", "Turn: 0", "roll => 7"]],
+            [battle.rngCalls, battle.desyncLogLines.first(3)]
+    ensure
+        $DEBUG = debug
     end
 
     # As do_battle's desync rescue then tells the peer and the player.
