@@ -27,6 +27,7 @@ class BattleCableClubTest < Minitest::Test
             @turnCount = 0
             @loops = []
             @sent = []
+            @desyncLogLines = []
             startRecording
         end
 
@@ -128,6 +129,30 @@ class BattleCableClubTest < Minitest::Test
         battle = OfflineCableClubBattle.new([1, 1])
 
         assert_raises(CableClub::DesyncError) { battle.pbCheckRngCalls(RecordParser.new("1")) }
+    end
+
+    # As do_battle's desync rescue then tells the peer and the player.
+    def test_a_desync_log_that_cant_be_written_gives_no_path
+        battle = OfflineCableClubBattle.new([1, 1])
+        error = CableClub::DesyncError.new("RNG mismatch")
+        unwritable = ->(*) { raise Errno::EACCES }
+
+        Dir.mktmpdir do |dir|
+            Dir.chdir(dir) { File.stub(:open, unwritable) { assert_nil battle.pbDumpDesyncLog(error) } }
+        end
+    end
+
+    def test_a_desync_log_that_failed_is_written_on_the_next_try
+        battle = OfflineCableClubBattle.new([1, 1])
+        unwritable = ->(*) { raise Errno::EACCES }
+
+        Dir.mktmpdir do |dir|
+            Dir.chdir(dir) do
+                File.stub(:open, unwritable) { battle.pbWriteDesyncLog([]) }
+
+                assert_path_exists battle.pbWriteDesyncLog([])
+            end
+        end
     end
 
     def test_the_peers_index_flips_the_side_but_keeps_no_battler

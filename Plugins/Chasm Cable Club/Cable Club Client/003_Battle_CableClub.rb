@@ -310,17 +310,21 @@ class PokeBattle_CableClub < PokeBattle_Battle
         end
     end
 
-    # Writes the buffered desync log to disk, unless it was already written.
+    # Writes the buffered desync log to disk, unless it was already written. Returns its
+    # path, or nil if it couldn't be written, as CableClub.write_desync_log does: a desync
+    # is handled after this, so it mustn't raise.
     def pbWriteDesyncLog(footer)
         return @desyncLogFilename if @desyncLogFilename
         makeFolder("Analysis")
         timestamp = Time.now.strftime("%Y%m%d_%H%M%S")
-        @desyncLogFilename = "Analysis/desync_log_client#{@client_id}_#{timestamp}.txt"
-        File.open(@desyncLogFilename, "w:UTF-8") do |f|
+        filename = "Analysis/desync_log_client#{@client_id}_#{timestamp}.txt"
+        File.open(filename, "w:UTF-8") do |f|
             @desyncLogLines.each { |line| f.puts(line) }
             footer.each { |line| f.puts(line) }
         end
-        return @desyncLogFilename
+        return @desyncLogFilename = filename
+    rescue StandardError
+        return nil
     end
 
     # Writes the desync log to disk after a desync, so it can be attached to a bug
