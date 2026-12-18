@@ -470,12 +470,10 @@ module CableClub
             File.foreach("serverinfo.ini") do |line|
                 case line
                 when /^\s*[Hh][Oo][Ss][Tt]\s*=\s*(.+)$/
-                    ret[0] = ::Regexp.last_match(1) if !nil_or_empty?(::Regexp.last_match(1))
+                    ret[0] = ::Regexp.last_match(1)
                 when /^\s*[Pp][Oo][Rr][Tt]\s*=\s*(\d{1,5})$/
-                    if !nil_or_empty?(::Regexp.last_match(1))
-                        port = ::Regexp.last_match(1).to_i
-                        ret[1] = port if port > 0 && port <= 65_535
-                    end
+                    port = ::Regexp.last_match(1).to_i
+                    ret[1] = port if port > 0 && port <= 65_535
                 end
             end
         end
