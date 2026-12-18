@@ -355,7 +355,7 @@ end
 
 # RGSS's load_data: the Marshalled object in the file
 def load_data(filename)
-    return Marshal.load(File.binread(filename)) # rubocop:disable Security/MarshalLoad -- only the game's own data files
+    return Marshal.load(File.binread(filename))
 end
 
 # mkxp-z's own RPG::Cache starts the cache the game's RPG_Cache.rb fills.

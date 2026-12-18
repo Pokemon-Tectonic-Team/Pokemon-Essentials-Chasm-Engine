@@ -43,14 +43,16 @@ end
 def repositionY(x1, y1, x2, y2, tx, ty)
     dx = x2 - x1
     dy = y2 - y1
-    x = x1 + tx * dx.to_f
-    y = y1 + ty * dy.to_f
+    x = x1 + (tx * dx.to_f)
+    y = y1 + (ty * dy.to_f)
     return [x, y]
 end
 
-def transformPoint(x1, y1, x2, y2,  # Source line
-                   x3, y3, x4, y4,  # Destination line
-                   px, py) # Source point
+def transformPoint(
+    x1, y1, x2, y2, # Source line
+    x3, y3, x4, y4, # Destination line
+    px, py # Source point
+)
     ret = yaxisIntersect(x1, y1, x2, y2, px, py)
     ret2 = repositionY(x3, y3, x4, y4, ret[0], ret[1])
     return ret2
@@ -68,8 +70,8 @@ end
 
 def isReversed(src0, src1, dst0, dst1)
     return false if src0 == src1
-    return (dst0 > dst1) if src0 < src1
-    return (dst0 < dst1)
+    return dst0 > dst1 if src0 < src1
+    return dst0 < dst1
 end
 
 def pbCreateCel(x, y, pattern, focus = 4)
@@ -121,10 +123,10 @@ def pbConvertRPGAnimation(animation)
     pbAnim.position = animation.position
     yOffset = -64 if animation.position == 0
     yOffset = 64 if animation.position == 2
-    for i in 0...animation.frames.length
+    (0...animation.frames.length).each do |i|
         frame = pbAnim.addFrame
         animFrame = animation.frames[i]
-        for j in 0...animFrame.cell_max
+        (0...animFrame.cell_max).each do |j|
             data = animFrame.cell_data
             if data[j, 0] == -1
                 frame.push(nil)
@@ -150,7 +152,7 @@ def pbConvertRPGAnimation(animation)
             frame.push(cel)
         end
     end
-    for i in 0...animation.timings.length
+    (0...animation.timings.length).each do |i|
         timing = animation.timings[i]
         newTiming = PBAnimTiming.new
         newTiming.frame         = timing.frame
@@ -168,64 +170,67 @@ end
 #===============================================================================
 #
 #===============================================================================
-class RPG::Animation
-    def self.fromOther(otherAnim, id)
-        ret = RPG::Animation.new
-        ret.id             = id
-        ret.name           = otherAnim.name.clone
-        ret.animation_name = otherAnim.animation_name.clone
-        ret.animation_hue  = otherAnim.animation_hue
-        ret.position       = otherAnim.position
-        return ret
-    end
-
-    def addSound(frame, se)
-        timing = RPG::Animation::Timing.new
-        timing.frame = frame
-        timing.se    = RPG::AudioFile.new(se, 100)
-        timings.push(timing)
-    end
-
-    def addAnimation(otherAnim, frame, x, y) # frame is zero-based
-        if frame + otherAnim.frames.length >= frames.length
-            totalframes = frame + otherAnim.frames.length + 1
-            for i in frames.length...totalframes
-                frames.push(RPG::Animation::Frame.new)
-            end
+module RPG
+    class Animation
+        def self.fromOther(otherAnim, id)
+            ret = RPG::Animation.new
+            ret.id             = id
+            ret.name           = otherAnim.name.clone
+            ret.animation_name = otherAnim.animation_name.clone
+            ret.animation_hue  = otherAnim.animation_hue
+            ret.position       = otherAnim.position
+            return ret
         end
-        self.frame_max = frames.length
-        for i in 0...otherAnim.frame_max
-            thisframe = frames[frame + i]
-            otherframe = otherAnim.frames[i]
-            cellStart = thisframe.cell_max
-            thisframe.cell_max += otherframe.cell_max
-            thisframe.cell_data.resize(thisframe.cell_max, 8)
-            for j in 0...otherframe.cell_max
-                thisframe.cell_data[cellStart + j, 0] = otherframe.cell_data[j, 0]
-                thisframe.cell_data[cellStart + j, 1] = otherframe.cell_data[j, 1] + x
-                thisframe.cell_data[cellStart + j, 2] = otherframe.cell_data[j, 2] + y
-                thisframe.cell_data[cellStart + j, 3] = otherframe.cell_data[j, 3]
-                thisframe.cell_data[cellStart + j, 4] = otherframe.cell_data[j, 4]
-                thisframe.cell_data[cellStart + j, 5] = otherframe.cell_data[j, 5]
-                thisframe.cell_data[cellStart + j, 6] = otherframe.cell_data[j, 6]
-                thisframe.cell_data[cellStart + j, 7] = otherframe.cell_data[j, 7]
-            end
-        end
-        for i in 0...otherAnim.timings.length
+
+        def addSound(frame, se)
             timing = RPG::Animation::Timing.new
-            othertiming = otherAnim.timings[i]
-            timing.frame          = frame + othertiming.frame
-            timing.se             = RPG::AudioFile.new(
-                othertiming.se.name.clone,
-               othertiming.se.volume,
-               othertiming.se.pitch)
-            timing.flash_scope    = othertiming.flash_scope
-            timing.flash_color    = othertiming.flash_color.clone
-            timing.flash_duration = othertiming.flash_duration
-            timing.condition      = othertiming.condition
+            timing.frame = frame
+            timing.se    = RPG::AudioFile.new(se, 100)
             timings.push(timing)
         end
-        timings.sort! { |a, b| a.frame <=> b.frame }
+
+        # frame is zero-based
+        def addAnimation(otherAnim, frame, x, y)
+            if frame + otherAnim.frames.length >= frames.length
+                totalframes = frame + otherAnim.frames.length + 1
+                (frames.length...totalframes).each do
+                    frames.push(RPG::Animation::Frame.new)
+                end
+            end
+            self.frame_max = frames.length
+            (0...otherAnim.frame_max).each do |i|
+                thisframe = frames[frame + i]
+                otherframe = otherAnim.frames[i]
+                cellStart = thisframe.cell_max
+                thisframe.cell_max += otherframe.cell_max
+                thisframe.cell_data.resize(thisframe.cell_max, 8)
+                (0...otherframe.cell_max).each do |j|
+                    thisframe.cell_data[cellStart + j, 0] = otherframe.cell_data[j, 0]
+                    thisframe.cell_data[cellStart + j, 1] = otherframe.cell_data[j, 1] + x
+                    thisframe.cell_data[cellStart + j, 2] = otherframe.cell_data[j, 2] + y
+                    thisframe.cell_data[cellStart + j, 3] = otherframe.cell_data[j, 3]
+                    thisframe.cell_data[cellStart + j, 4] = otherframe.cell_data[j, 4]
+                    thisframe.cell_data[cellStart + j, 5] = otherframe.cell_data[j, 5]
+                    thisframe.cell_data[cellStart + j, 6] = otherframe.cell_data[j, 6]
+                    thisframe.cell_data[cellStart + j, 7] = otherframe.cell_data[j, 7]
+                end
+            end
+            (0...otherAnim.timings.length).each do |i|
+                timing = RPG::Animation::Timing.new
+                othertiming = otherAnim.timings[i]
+                timing.frame          = frame + othertiming.frame
+                timing.se             = RPG::AudioFile.new(
+                    othertiming.se.name.clone,
+                   othertiming.se.volume,
+                   othertiming.se.pitch)
+                timing.flash_scope    = othertiming.flash_scope
+                timing.flash_color    = othertiming.flash_color.clone
+                timing.flash_duration = othertiming.flash_duration
+                timing.condition      = othertiming.condition
+                timings.push(timing)
+            end
+            timings.sort! { |a, b| a.frame <=> b.frame }
+        end
     end
 end
 
@@ -282,59 +287,59 @@ class PBAnimTiming
         when 0
             return "[#{@frame + 1}] Play SE: #{name} (volume #{@volume}, pitch #{@pitch})"
         when 1
-            text = format("[%d] Set BG: \"%s\"", @frame + 1, name)
-            text += format(" (color=%s,%s,%s,%s)",
-               !@colorRed.nil?   ? @colorRed.to_i   : "-",
-               !@colorGreen.nil? ? @colorGreen.to_i : "-",
-               !@colorBlue.nil?  ? @colorBlue.to_i  : "-",
-               !@colorAlpha.nil? ? @colorAlpha.to_i : "-")
+            text = format("[%<frame>d] Set BG: \"%<name>s\"", frame: @frame + 1, name: name)
+            text += format(" (color=%<red>s,%<green>s,%<blue>s,%<alpha>s)",
+               red:   @colorRed.nil?   ? "-" : @colorRed.to_i,
+               green: @colorGreen.nil? ? "-" : @colorGreen.to_i,
+               blue:  @colorBlue.nil?  ? "-" : @colorBlue.to_i,
+               alpha: @colorAlpha.nil? ? "-" : @colorAlpha.to_i)
             text += format(" (opacity=%s)", @opacity.to_i)
-            text += format(" (coords=%s,%s)",
-               !@bgX.nil? ? @bgX : "-",
-               !@bgY.nil? ? @bgY : "-")
+            text += format(" (coords=%<x>s,%<y>s)",
+               x: @bgX.nil? ? "-" : @bgX,
+               y: @bgY.nil? ? "-" : @bgY)
             return text
         when 2
-            text = format("[%d] Change BG: @%d", @frame + 1, duration)
+            text = format("[%<frame>d] Change BG: @%<duration>d", frame: @frame + 1, duration: duration)
             if !@colorRed.nil? || !@colorGreen.nil? || !@colorBlue.nil? || !@colorAlpha.nil?
-                text += format(" (color=%s,%s,%s,%s)",
-                   !@colorRed.nil?   ? @colorRed.to_i   : "-",
-                   !@colorGreen.nil? ? @colorGreen.to_i : "-",
-                   !@colorBlue.nil?  ? @colorBlue.to_i  : "-",
-                   !@colorAlpha.nil? ? @colorAlpha.to_i : "-")
+                text += format(" (color=%<red>s,%<green>s,%<blue>s,%<alpha>s)",
+                   red:   @colorRed.nil?   ? "-" : @colorRed.to_i,
+                   green: @colorGreen.nil? ? "-" : @colorGreen.to_i,
+                   blue:  @colorBlue.nil?  ? "-" : @colorBlue.to_i,
+                   alpha: @colorAlpha.nil? ? "-" : @colorAlpha.to_i)
             end
             text += format(" (opacity=%s)", @opacity.to_i) unless @opacity.nil?
             if !@bgX.nil? || !@bgY.nil?
-                text += format(" (coords=%s,%s)",
-                   !@bgX.nil? ? @bgX : "-",
-                   !@bgY.nil? ? @bgY : "-")
+                text += format(" (coords=%<x>s,%<y>s)",
+                   x: @bgX.nil? ? "-" : @bgX,
+                   y: @bgY.nil? ? "-" : @bgY)
             end
             return text
         when 3
-            text = format("[%d] Set FG: \"%s\"", @frame + 1, name)
-            text += format(" (color=%s,%s,%s,%s)",
-               !@colorRed.nil?   ? @colorRed.to_i   : "-",
-               !@colorGreen.nil? ? @colorGreen.to_i : "-",
-               !@colorBlue.nil?  ? @colorBlue.to_i  : "-",
-               !@colorAlpha.nil? ? @colorAlpha.to_i : "-")
+            text = format("[%<frame>d] Set FG: \"%<name>s\"", frame: @frame + 1, name: name)
+            text += format(" (color=%<red>s,%<green>s,%<blue>s,%<alpha>s)",
+               red:   @colorRed.nil?   ? "-" : @colorRed.to_i,
+               green: @colorGreen.nil? ? "-" : @colorGreen.to_i,
+               blue:  @colorBlue.nil?  ? "-" : @colorBlue.to_i,
+               alpha: @colorAlpha.nil? ? "-" : @colorAlpha.to_i)
             text += format(" (opacity=%s)", @opacity.to_i)
-            text += format(" (coords=%s,%s)",
-               !@bgX.nil? ? @bgX : "-",
-               !@bgY.nil? ? @bgY : "-")
+            text += format(" (coords=%<x>s,%<y>s)",
+               x: @bgX.nil? ? "-" : @bgX,
+               y: @bgY.nil? ? "-" : @bgY)
             return text
         when 4
-            text = format("[%d] Change FG: @%d", @frame + 1, duration)
+            text = format("[%<frame>d] Change FG: @%<duration>d", frame: @frame + 1, duration: duration)
             if !@colorRed.nil? || !@colorGreen.nil? || !@colorBlue.nil? || !@colorAlpha.nil?
-                text += format(" (color=%s,%s,%s,%s)",
-                   !@colorRed.nil?   ? @colorRed.to_i   : "-",
-                   !@colorGreen.nil? ? @colorGreen.to_i : "-",
-                   !@colorBlue.nil?  ? @colorBlue.to_i  : "-",
-                   !@colorAlpha.nil? ? @colorAlpha.to_i : "-")
+                text += format(" (color=%<red>s,%<green>s,%<blue>s,%<alpha>s)",
+                   red:   @colorRed.nil?   ? "-" : @colorRed.to_i,
+                   green: @colorGreen.nil? ? "-" : @colorGreen.to_i,
+                   blue:  @colorBlue.nil?  ? "-" : @colorBlue.to_i,
+                   alpha: @colorAlpha.nil? ? "-" : @colorAlpha.to_i)
             end
             text += format(" (opacity=%s)", @opacity.to_i) unless @opacity.nil?
             if !@bgX.nil? || !@bgY.nil?
-                text += format(" (coords=%s,%s)",
-                   !@bgX.nil? ? @bgX : "-",
-                   !@bgY.nil? ? @bgY : "-")
+                text += format(" (coords=%<x>s,%<y>s)",
+                   x: @bgX.nil? ? "-" : @bgX,
+                   y: @bgY.nil? ? "-" : @bgY)
             end
             return text
         end
@@ -347,10 +352,12 @@ end
 #===============================================================================
 class PBAnimations < Array
     include Enumerable
+
     attr_reader   :array
     attr_accessor :selected
 
     def initialize(size = 1)
+        super() # Not super: Array.new(size) would fill the unused parent array with nils
         @array = []
         @selected = 0
         size = 1 if size < 1 # Always create at least one animation
@@ -363,8 +370,8 @@ class PBAnimations < Array
         return @array.length
     end
 
-    def each(&block)
-        @array.each(&block)
+    def each(&)
+        @array.each(&)
     end
 
     def [](i)
@@ -391,11 +398,11 @@ class PBAnimations < Array
         idxStart = @array.length
         idxEnd = len
         if idxStart > idxEnd
-            for i in idxEnd...idxStart
+            (idxEnd...idxStart).each do
                 @array.pop
             end
         else
-            for i in idxStart...idxEnd
+            (idxStart...idxEnd).each do
                 @array.push(PBAnimation.new)
             end
         end
@@ -408,6 +415,7 @@ end
 #===============================================================================
 class PBAnimation < Array
     include Enumerable
+
     attr_accessor :id
     attr_accessor :name
     attr_accessor :graphic
@@ -424,6 +432,7 @@ class PBAnimation < Array
     end
 
     def initialize(size = 1)
+        super() # Not super: Array.new(size) would fill the unused parent array with nils
         @id       = -1
         @name     = ""
         @graphic  = ""
@@ -489,13 +498,13 @@ class PBAnimation < Array
     end
 
     def playTiming(frame, bgGraphic, bgColor, foGraphic, foColor, oldbg = [], oldfo = [], user = nil)
-        for i in @timing
+        @timing.each do |i|
             next if i.frame != frame
             case i.timingType
             when 0 # Play SE
                 if i.name && i.name != ""
-                    pbSEPlay("Anim/" + i.name, i.volume, i.pitch)
-                elsif user && user.pokemon
+                    pbSEPlay("Anim/#{i.name}", i.volume, i.pitch)
+                elsif user&.pokemon
                     name = GameData::Species.cry_filename_from_pokemon(user.pokemon)
                     pbSEPlay(name, i.volume, i.pitch) if name
                 end
@@ -505,7 +514,7 @@ class PBAnimation < Array
             #        end
             when 1   # Set background graphic (immediate)
                 if i.name && i.name != ""
-                    bgGraphic.setBitmap("Graphics/Animations/" + i.name)
+                    bgGraphic.setBitmap("Graphics/Animations/#{i.name}")
                     bgGraphic.ox      = -i.bgX || 0
                     bgGraphic.oy      = -i.bgY || 0
                     bgGraphic.color   = Color.new(i.colorRed || 0, i.colorGreen || 0, i.colorBlue || 0,
@@ -517,23 +526,23 @@ i.colorAlpha || 0)
                     bgGraphic.opacity = 0
                     bgColor.color     = Color.new(i.colorRed || 0, i.colorGreen || 0, i.colorBlue || 0,
 i.colorAlpha || 0)
-                    bgColor.opacity   = i.opacity || 0
+                    bgColor.opacity = i.opacity || 0
                 end
             when 2   # Move/recolour background graphic
-                if !bgGraphic.bitmap.nil?
-                    oldbg[0] = bgGraphic.ox || 0
-                    oldbg[1] = bgGraphic.oy || 0
-                    oldbg[2] = bgGraphic.opacity || 0
-                    oldbg[3] = bgGraphic.color.clone || Color.new(0, 0, 0, 0)
-                else
+                if bgGraphic.bitmap.nil?
                     oldbg[0] = 0
                     oldbg[1] = 0
                     oldbg[2] = bgColor.opacity || 0
                     oldbg[3] = bgColor.color.clone || Color.new(0, 0, 0, 0)
+                else
+                    oldbg[0] = bgGraphic.ox || 0
+                    oldbg[1] = bgGraphic.oy || 0
+                    oldbg[2] = bgGraphic.opacity || 0
+                    oldbg[3] = bgGraphic.color.clone || Color.new(0, 0, 0, 0)
                 end
             when 3   # Set foreground graphic (immediate)
                 if i.name && i.name != ""
-                    foGraphic.setBitmap("Graphics/Animations/" + i.name)
+                    foGraphic.setBitmap("Graphics/Animations/#{i.name}")
                     foGraphic.ox      = -i.bgX || 0
                     foGraphic.oy      = -i.bgY || 0
                     foGraphic.color   = Color.new(i.colorRed || 0, i.colorGreen || 0, i.colorBlue || 0,
@@ -545,65 +554,65 @@ i.colorAlpha || 0)
                     foGraphic.opacity = 0
                     foColor.color     = Color.new(i.colorRed || 0, i.colorGreen || 0, i.colorBlue || 0,
 i.colorAlpha || 0)
-                    foColor.opacity   = i.opacity || 0
+                    foColor.opacity = i.opacity || 0
                 end
             when 4   # Move/recolour foreground graphic
-                if !foGraphic.bitmap.nil?
-                    oldfo[0] = foGraphic.ox || 0
-                    oldfo[1] = foGraphic.oy || 0
-                    oldfo[2] = foGraphic.opacity || 0
-                    oldfo[3] = foGraphic.color.clone || Color.new(0, 0, 0, 0)
-                else
+                if foGraphic.bitmap.nil?
                     oldfo[0] = 0
                     oldfo[1] = 0
                     oldfo[2] = foColor.opacity || 0
                     oldfo[3] = foColor.color.clone || Color.new(0, 0, 0, 0)
+                else
+                    oldfo[0] = foGraphic.ox || 0
+                    oldfo[1] = foGraphic.oy || 0
+                    oldfo[2] = foGraphic.opacity || 0
+                    oldfo[3] = foGraphic.color.clone || Color.new(0, 0, 0, 0)
                 end
             end
         end
-        for i in @timing
+        @timing.each do |i|
             case i.timingType
             when 2
                 next if !i.duration || i.duration <= 0
                 next if frame < i.frame || frame > i.frame + i.duration
                 fraction = (frame - i.frame).to_f / i.duration
-                if !bgGraphic.bitmap.nil?
-                    bgGraphic.ox      = oldbg[0] - (i.bgX - oldbg[0]) * fraction unless i.bgX.nil?
-                    bgGraphic.oy      = oldbg[1] - (i.bgY - oldbg[1]) * fraction unless i.bgY.nil?
-                    bgGraphic.opacity = oldbg[2] + (i.opacity - oldbg[2]) * fraction unless i.opacity.nil?
-                    cr = !i.colorRed.nil? ? oldbg[3].red + (i.colorRed - oldbg[3].red) * fraction : oldbg[3].red
-                    cg = !i.colorGreen.nil? ? oldbg[3].green + (i.colorGreen - oldbg[3].green) * fraction : oldbg[3].green
-                    cb = !i.colorBlue.nil? ? oldbg[3].blue + (i.colorBlue - oldbg[3].blue) * fraction : oldbg[3].blue
-                    ca = !i.colorAlpha.nil? ? oldbg[3].alpha + (i.colorAlpha - oldbg[3].alpha) * fraction : oldbg[3].alpha
-                    bgGraphic.color = Color.new(cr, cg, cb, ca)
-                else
-                    bgColor.opacity = oldbg[2] + (i.opacity - oldbg[2]) * fraction unless i.opacity.nil?
-                    cr = !i.colorRed.nil? ? oldbg[3].red + (i.colorRed - oldbg[3].red) * fraction : oldbg[3].red
-                    cg = !i.colorGreen.nil? ? oldbg[3].green + (i.colorGreen - oldbg[3].green) * fraction : oldbg[3].green
-                    cb = !i.colorBlue.nil? ? oldbg[3].blue + (i.colorBlue - oldbg[3].blue) * fraction : oldbg[3].blue
-                    ca = !i.colorAlpha.nil? ? oldbg[3].alpha + (i.colorAlpha - oldbg[3].alpha) * fraction : oldbg[3].alpha
+                if bgGraphic.bitmap.nil?
+                    bgColor.opacity = oldbg[2] + ((i.opacity - oldbg[2]) * fraction) unless i.opacity.nil?
+                    cr = i.colorRed.nil? ? oldbg[3].red : oldbg[3].red + ((i.colorRed - oldbg[3].red) * fraction)
+                    cg = i.colorGreen.nil? ? oldbg[3].green : oldbg[3].green + ((i.colorGreen - oldbg[3].green) * fraction)
+                    cb = i.colorBlue.nil? ? oldbg[3].blue : oldbg[3].blue + ((i.colorBlue - oldbg[3].blue) * fraction)
+                    ca = i.colorAlpha.nil? ? oldbg[3].alpha : oldbg[3].alpha + ((i.colorAlpha - oldbg[3].alpha) * fraction)
                     bgColor.color = Color.new(cr, cg, cb, ca)
+                else
+                    bgGraphic.ox      = oldbg[0] - ((i.bgX - oldbg[0]) * fraction) unless i.bgX.nil?
+                    bgGraphic.oy      = oldbg[1] - ((i.bgY - oldbg[1]) * fraction) unless i.bgY.nil?
+                    bgGraphic.opacity = oldbg[2] + ((i.opacity - oldbg[2]) * fraction) unless i.opacity.nil?
+                    cr = i.colorRed.nil? ? oldbg[3].red : oldbg[3].red + ((i.colorRed - oldbg[3].red) * fraction)
+                    cg = i.colorGreen.nil? ? oldbg[3].green : oldbg[3].green + ((i.colorGreen - oldbg[3].green) * fraction)
+                    cb = i.colorBlue.nil? ? oldbg[3].blue : oldbg[3].blue + ((i.colorBlue - oldbg[3].blue) * fraction)
+                    ca = i.colorAlpha.nil? ? oldbg[3].alpha : oldbg[3].alpha + ((i.colorAlpha - oldbg[3].alpha) * fraction)
+                    bgGraphic.color = Color.new(cr, cg, cb, ca)
                 end
             when 4
                 next if !i.duration || i.duration <= 0
                 next if frame < i.frame || frame > i.frame + i.duration
                 fraction = (frame - i.frame).to_f / i.duration
-                if !foGraphic.bitmap.nil?
-                    foGraphic.ox      = oldfo[0] - (i.bgX - oldfo[0]) * fraction unless i.bgX.nil?
-                    foGraphic.oy      = oldfo[1] - (i.bgY - oldfo[1]) * fraction unless i.bgY.nil?
-                    foGraphic.opacity = oldfo[2] + (i.opacity - oldfo[2]) * fraction unless i.opacity.nil?
-                    cr = !i.colorRed.nil? ? oldfo[3].red + (i.colorRed - oldfo[3].red) * fraction : oldfo[3].red
-                    cg = !i.colorGreen.nil? ? oldfo[3].green + (i.colorGreen - oldfo[3].green) * fraction : oldfo[3].green
-                    cb = !i.colorBlue.nil? ? oldfo[3].blue + (i.colorBlue - oldfo[3].blue) * fraction : oldfo[3].blue
-                    ca = !i.colorAlpha.nil? ? oldfo[3].alpha + (i.colorAlpha - oldfo[3].alpha) * fraction : oldfo[3].alpha
-                    foGraphic.color = Color.new(cr, cg, cb, ca)
-                else
-                    foColor.opacity = oldfo[2] + (i.opacity - oldfo[2]) * fraction unless i.opacity.nil?
-                    cr = !i.colorRed.nil? ? oldfo[3].red + (i.colorRed - oldfo[3].red) * fraction : oldfo[3].red
-                    cg = !i.colorGreen.nil? ? oldfo[3].green + (i.colorGreen - oldfo[3].green) * fraction : oldfo[3].green
-                    cb = !i.colorBlue.nil? ? oldfo[3].blue + (i.colorBlue - oldfo[3].blue) * fraction : oldfo[3].blue
-                    ca = !i.colorAlpha.nil? ? oldfo[3].alpha + (i.colorAlpha - oldfo[3].alpha) * fraction : oldfo[3].alpha
+                if foGraphic.bitmap.nil?
+                    foColor.opacity = oldfo[2] + ((i.opacity - oldfo[2]) * fraction) unless i.opacity.nil?
+                    cr = i.colorRed.nil? ? oldfo[3].red : oldfo[3].red + ((i.colorRed - oldfo[3].red) * fraction)
+                    cg = i.colorGreen.nil? ? oldfo[3].green : oldfo[3].green + ((i.colorGreen - oldfo[3].green) * fraction)
+                    cb = i.colorBlue.nil? ? oldfo[3].blue : oldfo[3].blue + ((i.colorBlue - oldfo[3].blue) * fraction)
+                    ca = i.colorAlpha.nil? ? oldfo[3].alpha : oldfo[3].alpha + ((i.colorAlpha - oldfo[3].alpha) * fraction)
                     foColor.color = Color.new(cr, cg, cb, ca)
+                else
+                    foGraphic.ox      = oldfo[0] - ((i.bgX - oldfo[0]) * fraction) unless i.bgX.nil?
+                    foGraphic.oy      = oldfo[1] - ((i.bgY - oldfo[1]) * fraction) unless i.bgY.nil?
+                    foGraphic.opacity = oldfo[2] + ((i.opacity - oldfo[2]) * fraction) unless i.opacity.nil?
+                    cr = i.colorRed.nil? ? oldfo[3].red : oldfo[3].red + ((i.colorRed - oldfo[3].red) * fraction)
+                    cg = i.colorGreen.nil? ? oldfo[3].green : oldfo[3].green + ((i.colorGreen - oldfo[3].green) * fraction)
+                    cb = i.colorBlue.nil? ? oldfo[3].blue : oldfo[3].blue + ((i.colorBlue - oldfo[3].blue) * fraction)
+                    ca = i.colorAlpha.nil? ? oldfo[3].alpha : oldfo[3].alpha + ((i.colorAlpha - oldfo[3].alpha) * fraction)
+                    foGraphic.color = Color.new(cr, cg, cb, ca)
                 end
             end
         end
@@ -662,8 +671,6 @@ def pbSpriteSetAnimFrame(sprite, frame, user = nil, target = nil, inEditor = fal
         case frame[AnimFrame::PRIORITY]
         when 0   # Behind everything
             sprite.z = 10
-        when 1   # In front of everything
-            sprite.z = 80
         when 2   # Just behind focus
             case frame[AnimFrame::FOCUS]
             when 1   # Focused on target
@@ -682,7 +689,7 @@ def pbSpriteSetAnimFrame(sprite, frame, user = nil, target = nil, inEditor = fal
             else     # Focused on user and target, or screen
                 sprite.z = 80
             end
-        else
+        else # 1 (the default): In front of everything
             sprite.z = 80
         end
     end
@@ -701,10 +708,10 @@ class PBAnimationPlayerX
         @user          = oppMove ? target : user # Just used for playing user's cry
         @usersprite    = user ? scene.sprites["pokemon_#{user.index}"] : nil
         @targetsprite  = target ? scene.sprites["pokemon_#{target.index}"] : nil
-        @userbitmap    = (@usersprite && @usersprite.bitmap) ? @usersprite.bitmap : nil # not to be disposed
-        @targetbitmap  = (@targetsprite && @targetsprite.bitmap) ? @targetsprite.bitmap : nil # not to be disposed
+        @userbitmap    = (@usersprite&.bitmap) ? @usersprite.bitmap : nil # not to be disposed
+        @targetbitmap  = (@targetsprite&.bitmap) ? @targetsprite.bitmap : nil # not to be disposed
         @scene         = scene
-        @viewport      = scene ? scene.viewport : nil
+        @viewport      = scene&.viewport
         @inEditor      = inEditor
         @looping       = false
         @animbitmap    = nil # Animation sheet graphic
@@ -731,7 +738,7 @@ class PBAnimationPlayerX
         @animsprites = []
         @animsprites[0] = @usersprite
         @animsprites[1] = @targetsprite
-        for i in 2...MAX_SPRITES
+        (2...MAX_SPRITES).each do |i|
             @animsprites[i] = Sprite.new(@viewport)
             @animsprites[i].bitmap  = nil
             @animsprites[i].visible = false
@@ -769,9 +776,9 @@ class PBAnimationPlayerX
     end
 
     def dispose
-        @animbitmap.dispose if @animbitmap
-        for i in 2...MAX_SPRITES
-            @animsprites[i].dispose if @animsprites[i]
+        @animbitmap&.dispose
+        (2...MAX_SPRITES).each do |i|
+            @animsprites[i]&.dispose
         end
         @bgGraphic.dispose
         @bgColor.dispose
@@ -800,16 +807,16 @@ class PBAnimationPlayerX
         if animFrame >= @animation.length
             @frame = @looping ? 0 : -1
             if @frame < 0
-                @animbitmap.dispose if @animbitmap
+                @animbitmap&.dispose
                 @animbitmap = nil
                 return
             end
         end
         # Load the animation's spritesheet and assign it to all the sprites.
         if !@animbitmap || @animbitmap.disposed?
-            @animbitmap = AnimatedBitmap.new("Graphics/Animations/" + @animation.graphic,
+            @animbitmap = AnimatedBitmap.new("Graphics/Animations/#{@animation.graphic}",
                @animation.hue).deanimate
-            for i in 0...MAX_SPRITES
+            (0...MAX_SPRITES).each do |i|
                 @animsprites[i].bitmap = @animbitmap if @animsprites[i]
             end
         end
@@ -823,11 +830,11 @@ class PBAnimationPlayerX
         if @framesPerTick == 1 || (@frame % @framesPerTick) == 0
             thisframe = @animation[animFrame]
             # Make all cel sprites invisible
-            for i in 0...MAX_SPRITES
+            (0...MAX_SPRITES).each do |i|
                 @animsprites[i].visible = false if @animsprites[i]
             end
             # Set each cel sprite acoordingly
-            for i in 0...thisframe.length
+            (0...thisframe.length).each do |i|
                 cel = thisframe[i]
                 next unless cel
                 sprite = @animsprites[i]
