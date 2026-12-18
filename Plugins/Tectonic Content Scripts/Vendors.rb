@@ -374,7 +374,7 @@ def createHisuian
 		else
 			chosenSpecies = actualSpecies[result]
 
-			choicesArray = [_INTL("View MasterDex"), _INTL("Buy Pokemon"), _INTL("Cancel")]
+			choicesArray = [_INTL("View MasterDex"), _INTL("Trade for Origin Ore"), _INTL("Cancel")]
 			secondResult = pbShowCommands(nil,choicesArray,3)
 			case secondResult
 			when 1
