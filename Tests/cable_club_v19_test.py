@@ -2,7 +2,9 @@
 # Run with: python Tests/cable_club_v19_test.py
 
 import os
+import socket
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -81,6 +83,77 @@ class RulesLoadingTest(unittest.TestCase):
             ],
         }
         self.assertEqual(rules, expected)
+
+
+class PartyValidationTest(unittest.TestCase):
+    PBS_FILES = ("abilities", "abilities_new", "moves", "moves_new", "moves_primeval", "items")
+
+    def setUp(self):
+        with tempfile.TemporaryDirectory() as pbs_dir:
+            for name in self.PBS_FILES:
+                with open(os.path.join(pbs_dir, f"{name}.txt"), "w", encoding="utf-8") as f:
+                    f.write("")
+            with open(os.path.join(pbs_dir, "pokemon_server.txt"), "w", encoding="utf-8") as f:
+                f.write("[PIKACHU]\ngender_ratio = Female50Percent\nabilities = STATIC\nmoves = THUNDERBOLT\n")
+                f.write("[RAICHU]\ngender_ratio = Female50Percent\nabilities = STATIC\nmoves = THUNDERBOLT\n")
+                f.write("forms = 0,1\n")
+            self.validate = cc.make_party_validator(pbs_dir)
+
+    @staticmethod
+    def party(species, form):
+        """A one-Pokémon party record, valid but for what the arguments make it."""
+        owner = ("A", "0", "0")  # name, gender, exp
+        items_and_moves = ("", "", "", "0", "0")  # two items, item type, move counts
+        identity = ("0", "", "", "", "", "")  # gender, shiny, ability, its index, nature, nature stats
+        stats = ("0",) * 6 + ("0", "", "")  # SP, happiness, name, ball
+        obtain = ("0", "0", "0", "", "0", "0")  # steps to hatch, mode, map, text, level, hatched map
+        contest = ("0",) * 6
+        fields = ("1", species, "50", "0", "0", *owner, str(form), *items_and_moves, *identity, *stats)
+        return cc.RecordParser(",".join((*fields, *obtain, *contest, "false")))
+
+    def test_an_unknown_species_is_the_only_error_reported(self):
+        self.assertEqual(self.validate(cc.RecordParser("1,MISSINGNO,50,0")), ["Invalid species: MISSINGNO"])
+
+    def test_a_species_without_a_forms_line_takes_any_form(self):
+        self.assertEqual(self.validate(self.party("PIKACHU", 5)), [])
+
+    def test_a_species_with_a_forms_line_takes_a_listed_form(self):
+        self.assertEqual(self.validate(self.party("RAICHU", 1)), [])
+
+    def test_a_species_with_a_forms_line_refuses_an_unlisted_form(self):
+        self.assertEqual(self.validate(self.party("RAICHU", 2)), ["RAICHU | Invalid form: 2"])
+
+
+class ServerReceiveTest(unittest.TestCase):
+    def setUp(self):
+        with tempfile.TemporaryDirectory() as pbs_dir:
+            for name in (*PartyValidationTest.PBS_FILES, "pokemon_server"):
+                with open(os.path.join(pbs_dir, f"{name}.txt"), "w", encoding="utf-8") as f:
+                    f.write("")
+            self.server = cc.Server("127.0.0.1", 0, pbs_dir, os.path.join(pbs_dir, "no_rules"))
+        self.messages = []
+        self.server.handlers[cc.Connecting] = lambda _s, _st, message: self.messages.append(message)
+        self.listener = socket.create_server(("127.0.0.1", 0))
+        self.client, self.server_end = socket.socketpair()
+        self.server.clients[self.server_end] = cc.State(("127.0.0.1", 0))
+
+    def tearDown(self):
+        for s in (self.listener, self.client, self.server_end):
+            s.close()
+
+    def receive(self, data):
+        self.client.sendall(data)
+        self.server.loop(self.listener)
+
+    def test_each_complete_line_is_handled_as_one_message(self):
+        self.receive(b"one\ntwo\n")
+        self.assertEqual(self.messages, [b"one", b"two"])
+
+    def test_a_line_split_across_reads_is_handled_once_it_ends(self):
+        self.receive(b"one\ntw")
+        self.assertEqual(self.messages, [b"one"])
+        self.receive(b"o\n")
+        self.assertEqual(self.messages, [b"one", b"two"])
 
 
 if __name__ == "__main__":

@@ -1,13 +1,22 @@
 import argparse
-import collections
 import configparser
 import logging
 import os.path
 import random
 import select
 import socket
+from collections.abc import Callable
+from typing import TYPE_CHECKING, NamedTuple, Protocol, TypeAlias, cast, final
 
 from packaging.version import Version
+
+if TYPE_CHECKING:
+    from typing_extensions import override
+else:
+    # The live server's typing_extensions predates override, and the decorator
+    # only matters to the type checker, which reads its bundled stubs.
+    def override(f):
+        return f
 
 # This is the v19 version of the server. It is not compatible with earlier versions of the script
 
@@ -49,6 +58,11 @@ MAX_RANDOM_BATCH = 1024
 log = logging.getLogger(__name__)
 
 
+class RandomSource(Protocol):
+    def getrandbits(self, k: int, /) -> int: ...
+
+
+@final
 class RandomStream:
     """One pairing's server-authoritative random values, shared by both peers.
 
@@ -58,12 +72,12 @@ class RandomStream:
     so each value goes out once, to both peers.
     """
 
-    def __init__(self, rng):
+    def __init__(self, rng: RandomSource):
         self.rng = rng
         self.battle = 0
         self.issued = 0
 
-    def values_for(self, battle, wanted):
+    def values_for(self, battle: int, wanted: int) -> list[int]:
         """The new values a request needs, or none if they were already issued.
 
         Peers begin a battle only once both have finished the last, so a request
@@ -81,7 +95,7 @@ class RandomStream:
         return [self.rng.getrandbits(RANDOM_VALUE_BITS) for _ in range(count)]
 
 
-def enable_keepalive(s):
+def enable_keepalive(s: socket.socket):
     s.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
     if hasattr(socket, "TCP_KEEPIDLE"):
         s.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE, TCP_KEEPALIVE_IDLE)
@@ -91,8 +105,116 @@ def enable_keepalive(s):
         s.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPCNT, TCP_KEEPALIVE_COUNT)
 
 
+class Connecting(NamedTuple):
+    pass
+
+
+class Finding(NamedTuple):
+    peer_id: int
+    name: str
+    id: int
+    trainertype: str
+    party: list[str]
+    win_text: int
+    lose_text: int
+
+
+class Connected(NamedTuple):
+    peer: socket.socket
+    random: RandomStream
+
+
+class State:
+    def __init__(self, address: tuple[str, int]):
+        self.address: tuple[str, int] = address
+        self.state: Connecting | Finding | Connected = Connecting()
+        self.send_buffer: bytes = b""
+        self.recv_buffer: bytes = b""
+
+    @override
+    def __str__(self):
+        return f"{self.address[0]}:{self.address[1]}/{type(self.state).__name__.lower()}"
+
+
+# What Server.handlers calls with each message from a client in a given state.
+Handler: TypeAlias = Callable[[socket.socket, State, bytes], None]
+
+
+class RecordParser:
+    def __init__(self, line: str):
+        self.fields: list[str] = []
+        field = ""
+        escape = False
+        for c in line:
+            if c == "," and not escape:
+                self.fields.append(field)
+                field = ""
+            elif c == "\\" and not escape:
+                escape = True
+            else:
+                field += "\n" if escape and c == "n" else c
+                escape = False
+        self.fields.append(field)
+        self.fields.reverse()
+
+    def bool(self):
+        return {"true": True, "false": False}[self.fields.pop()]
+
+    def bool_or_none(self):
+        return {"true": True, "false": False, "": None}[self.fields.pop()]
+
+    def int(self):
+        return int(self.fields.pop())
+
+    def int_or_none(self):
+        field = self.fields.pop()
+        if not field:
+            return None
+        else:
+            return int(field)
+
+    def str(self):
+        return self.fields.pop()
+
+    def raw_all(self):
+        return list(reversed(self.fields))
+
+
+@final
+class RecordWriter:
+    def __init__(self):
+        self.fields: list[str] = []
+
+    def send_now(self, s: socket.socket):
+        line = ",".join(RecordWriter.escape(f) for f in self.fields)
+        line += "\n"
+        _ = s.send(line.encode("utf8"))
+
+    def send(self, st: State):
+        line = ",".join(RecordWriter.escape(f) for f in self.fields)
+        line += "\n"
+        st.send_buffer += line.encode("utf8")
+
+    # A line break is written as \n, since a record ends at the first one.
+    @staticmethod
+    def escape(f: str):
+        return f.replace("\\", "\\\\").replace(",", "\\,").replace("\n", "\\n")
+
+    # Before int and str: below them, those names in this class body mean the
+    # methods, not the builtin types.
+    def raw(self, fs: list[str]):
+        self.fields.extend(fs)
+
+    def int(self, i: int):
+        self.fields.append(str(i))
+
+    def str(self, s: str):
+        self.fields.append(s)
+
+
+@final
 class Server:
-    def __init__(self, host, port, pbs_dir, rules_dir):
+    def __init__(self, host: str, port: int, pbs_dir: str, rules_dir: str):
         self.valid_party = make_party_validator(pbs_dir)
         self.loop_count = 1
         _, self.rules_files = find_changed_files(rules_dir, {})
@@ -100,28 +222,27 @@ class Server:
         self.host = host
         self.port = port
         self.rules_dir = rules_dir
-        self.socket = None
-        self.clients = {}
-        self.handlers = {
+        self.clients: dict[socket.socket, State] = {}
+        self.handlers: dict[type[Connecting | Finding | Connected], Handler] = {
             Connecting: self.handle_connecting,
             Finding: self.handle_finding,
             Connected: self.handle_connected,
         }
 
     def run(self):
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as self.socket:
-            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            self.socket.bind((self.host, self.port))
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            listener.bind((self.host, self.port))
             log.info("Started Server on %s:%d", self.host, self.port)
-            self.socket.listen()
+            listener.listen()
             while True:
                 try:
-                    self.loop()
+                    self.loop(listener)
                 except KeyboardInterrupt:
                     log.info("Stopping Server")
                     break
 
-    def loop(self):
+    def loop(self, listener: socket.socket):
         if (self.loop_count % RULES_REFRESH_RATE) == 0:
             reload_rules, rule_files = find_changed_files(self.rules_dir, self.rules_files)
             if reload_rules:
@@ -130,11 +251,11 @@ class Server:
             self.loop_count = 0
         self.loop_count += 1
         reads = list(self.clients)
-        reads.append(self.socket)
+        reads.append(listener)
         writes = [s for s, st in self.clients.items() if st.send_buffer]
         readable, writeable, errors = select.select(reads, writes, reads, 1.0)
         for s in errors:
-            if s is self.socket:
+            if s is listener:
                 raise OSError("error on listening socket")
             else:
                 self.disconnect(s)
@@ -144,13 +265,14 @@ class Server:
             try:
                 n = s.send(st.send_buffer)
             except Exception as e:  # noqa: BLE001 - any failed send drops that client, not the server
-                self.disconnect(s, e)
+                self.disconnect(s, str(e))
             else:
                 st.send_buffer = st.send_buffer[n:]
 
         for s in readable:
-            if s is self.socket:
-                s, address = self.socket.accept()
+            if s is listener:
+                # typeshed types this as Any; an AF_INET listener gives (host, port).
+                s, address = cast(tuple[socket.socket, tuple[str, int]], listener.accept())
                 s.setblocking(False)
                 enable_keepalive(s)
                 st = self.clients[s] = State(address)
@@ -163,30 +285,25 @@ class Server:
                     self.disconnect(s)
                 else:
                     if recvd:
-                        recv_buffer = st.recv_buffer + recvd
-                        while True:
-                            message, _, recv_buffer = recv_buffer.partition(b"\n")
-                            if not _:
-                                # No newline, buffer the partial message.
-                                st.recv_buffer = message
-                                break
-                            else:
-                                try:
-                                    # Handle the message.
-                                    self.handlers[type(st.state)](s, st, message)
-                                except Exception as e:
-                                    log.exception("Server Error", exc_info=e)
-                                    self.disconnect(s, "server error")
+                        # The last piece has no newline yet; buffer it.
+                        *messages, st.recv_buffer = (st.recv_buffer + recvd).split(b"\n")
+                        for message in messages:
+                            try:
+                                self.handlers[type(st.state)](s, st, message)
+                            except Exception as e:
+                                log.exception("Server Error", exc_info=e)
+                                self.disconnect(s, "server error")
                     else:
                         # Zero-length read from a non-blocking socket is
                         # a disconnect.
                         self.disconnect(s, "client disconnected")
 
-    def connect(self, s, s_):
+    def connect(self, s: socket.socket, s_: socket.socket):
         connections = [(0, s_, s), (1, s, s_)]
         for number, own, peer in connections:
             st = self.clients[own]
             st_ = self.clients[peer]
+            assert isinstance(st_.state, Finding)  # only Finding clients are paired
             writer = RecordWriter()
             writer.str("found")
             writer.int(number)
@@ -210,7 +327,7 @@ class Server:
             st_ = self.clients[peer]
             log.info("%s: connected to %s", st, st_)
 
-    def disconnect(self, s, reason="unknown error", details=None):
+    def disconnect(self, s: socket.socket, reason: str = "unknown error", details: list[str] | None = None):
         st = self.clients.pop(s, None)
         if st is None:
             return
@@ -230,7 +347,7 @@ class Server:
             self.disconnect(st.state.peer, "peer disconnected")
 
     # Connecting, validate the party, and connect to peer if possible.
-    def handle_connecting(self, s, st, message):
+    def handle_connecting(self, s: socket.socket, st: State, message: bytes):
         record = RecordParser(message.decode("utf8"))
         if record.str() != "find":
             self.disconnect(s, "bad assert")
@@ -274,14 +391,15 @@ class Server:
                             self.disconnect(s_, "peer already connected")
 
     # Finding, simply ignore messages until the peer connects.
-    def handle_finding(self, s, st, message):
+    def handle_finding(self, _s: socket.socket, st: State, _message: bytes):
         log.info("%s: message dropped (no peer)", st)
 
     # Connected, simply forward messages to the peer - except :request_random,
     # which the server answers itself (see handle_request_random).
-    def handle_connected(self, s, st, message):
+    def handle_connected(self, _s: socket.socket, st: State, message: bytes):
+        assert isinstance(st.state, Connected)  # self.handlers dispatches on the state's type
         if message.split(b",", 1)[0] == b"request_random":
-            self.handle_request_random(s, st, message)
+            self.handle_request_random(st, message)
             return
         st_ = self.clients.get(st.state.peer)
         if st_:
@@ -293,9 +411,10 @@ class Server:
     # so neither client is the source of truth for a roll and both read the same
     # values in the same order. A request the peer's has already covered sends
     # nothing: its values are on their way.
-    def handle_request_random(self, s, st, message):
+    def handle_request_random(self, st: State, message: bytes):
         record = RecordParser(message.decode("utf8"))
         assert record.str() == "request_random"
+        assert isinstance(st.state, Connected)  # only handle_connected calls this
         battle = record.int()
         wanted = record.int()
         values = st.state.random.values_for(battle, wanted)
@@ -313,114 +432,28 @@ class Server:
         else:
             log.info("%s: message dropped (no peer)", st)
 
-    def write_server_rules(self, writer):
+    def write_server_rules(self, writer: RecordWriter):
         writer.int(len(self.rules))
         for r in self.rules:
             writer.raw(r)
 
 
-class State:
-    def __init__(self, address):
-        self.address = address
-        self.state = Connecting()
-        self.send_buffer = b""
-        self.recv_buffer = b""
-
-    def __str__(self):
-        return f"{self.address[0]}:{self.address[1]}/{type(self.state).__name__.lower()}"
-
-
-Connecting = collections.namedtuple("Connecting", "")
-Finding = collections.namedtuple("Finding", "peer_id name id trainertype party win_text lose_text")
-Connected = collections.namedtuple("Connected", "peer random")
-
-
-class RecordParser:
-    def __init__(self, line):
-        self.fields = []
-        field = ""
-        escape = False
-        for c in line:
-            if c == "," and not escape:
-                self.fields.append(field)
-                field = ""
-            elif c == "\\" and not escape:
-                escape = True
-            else:
-                field += "\n" if escape and c == "n" else c
-                escape = False
-        self.fields.append(field)
-        self.fields.reverse()
-
-    def bool(self):
-        return {"true": True, "false": False}[self.fields.pop()]
-
-    def bool_or_none(self):
-        return {"true": True, "false": False, "": None}[self.fields.pop()]
-
-    def int(self):
-        return int(self.fields.pop())
-
-    def int_or_none(self):
-        field = self.fields.pop()
-        if not field:
-            return None
-        else:
-            return int(field)
-
-    def str(self):
-        return self.fields.pop()
-
-    def raw_all(self):
-        return list(reversed(self.fields))
-
-
-def public_id(id_):
+def public_id(id_: int) -> int:
     return id_ & 0xFFFF
 
 
-class RecordWriter:
-    def __init__(self):
-        self.fields = []
-
-    def send_now(self, s):
-        line = ",".join(RecordWriter.escape(f) for f in self.fields)
-        line += "\n"
-        s.send(line.encode("utf8"))
-
-    def send(self, st):
-        line = ",".join(RecordWriter.escape(f) for f in self.fields)
-        line += "\n"
-        st.send_buffer += line.encode("utf8")
-
-    # A line break is written as \n, since a record ends at the first one.
-    @staticmethod
-    def escape(f):
-        return f.replace("\\", "\\\\").replace(",", "\\,").replace("\n", "\\n")
-
-    def int(self, i):
-        self.fields.append(str(i))
-
-    def str(self, s):
-        self.fields.append(s)
-
-    def raw(self, fs):
-        self.fields.extend(fs)
+class Pokemon(NamedTuple):
+    genders: set[int]
+    abilities: set[str]
+    moves: set[str]
+    forms: set[int] | None  # None: any form is allowed
 
 
-Pokemon = collections.namedtuple("Pokemon", "genders abilities moves forms")
-
-
-class Universe:
-    def __contains__(self, item):
-        return True
-
-
-def make_party_validator(pbs_dir):
-    ability_syms = set()
-    move_syms = set()
-    item_syms = set()
-    pokemon_by_name = {}
+def make_party_validator(pbs_dir: str):
+    ability_syms: set[str] = set()
+    move_syms: set[str] = set()
+    item_syms: set[str] = set()
+    pokemon_by_name: dict[str, Pokemon] = {}
 
     with open(os.path.join(pbs_dir, r"abilities.txt"), "r", encoding="utf-8-sig") as abilities_pbs:
         abilities_pbs_ = configparser.ConfigParser()
@@ -457,10 +490,7 @@ def make_party_validator(pbs_dir):
         pokemon_pbs_.read_file(pokemon_pbs)
         for section in pokemon_pbs_.sections():
             species = pokemon_pbs_[section]
-            if "forms" in species:
-                forms = {int(f) for f in species["forms"].split(",") if f}
-            else:
-                forms = Universe()
+            forms = {int(f) for f in species["forms"].split(",") if f} if "forms" in species else None
             genders = {
                 "AlwaysMale": {0},
                 "AlwaysFemale": {1},
@@ -471,9 +501,9 @@ def make_party_validator(pbs_dir):
             moves = {m for m in species["moves"].split(",") if m}
             pokemon_by_name[section] = Pokemon(genders, abilities, moves, forms)
 
-    def validate_party(record):
+    def validate_party(record: RecordParser):
         log.debug("--BEGIN PARTY VALIDATION--")
-        errors = []
+        errors: list[str] = []
         try:
             for _ in range(record.int()):
 
@@ -481,8 +511,9 @@ def make_party_validator(pbs_dir):
                     species = record.str()
                     species_ = pokemon_by_name.get(species)
                     if species_ is None:
+                        # The rest of an unknown species' record can't be checked.
                         log.debug("invalid species: %s", species)
-                        errors.append(f"Invalid species: {species}")
+                        raise ValueError(f"Invalid species: {species}")
                     log.debug("Species: %s", species)
                     level = record.int()
                     if not (1 <= level <= MAXIMUM_LEVEL):
@@ -504,7 +535,7 @@ def make_party_validator(pbs_dir):
                     _exp = record.int()
                     # TODO: validate exp.
                     form = record.int()
-                    if form not in species_.forms:
+                    if species_.forms is not None and form not in species_.forms:
                         log.debug("invalid form: %d", form)
                         errors.append(f"{species} | Invalid form: {form}")
                     item1 = record.str()
@@ -617,7 +648,7 @@ def make_party_validator(pbs_dir):
     return validate_party
 
 
-def find_changed_files(directory, old_files_hash):
+def find_changed_files(directory: str, old_files_hash: dict[str, float]):
     if os.path.isdir(directory):
         new_files_hash = {f: os.stat(os.path.join(directory, f)).st_mtime for f in os.listdir(directory)}
         changed = old_files_hash.keys() != new_files_hash.keys()
@@ -632,10 +663,10 @@ def find_changed_files(directory, old_files_hash):
     return False, old_files_hash
 
 
-def load_rules_files(directory, files_hash):
-    rules = []
+def load_rules_files(directory: str, files_hash: dict[str, float]):
+    rules: list[list[str]] = []
     for f in files_hash:
-        rule = []
+        rule: list[str] = []
         with open(os.path.join(directory, f)) as rule_file:
             for num, line in enumerate(rule_file):
                 line = line.strip()
@@ -647,38 +678,42 @@ def load_rules_files(directory, files_hash):
     return rules
 
 
+class Args(argparse.Namespace):
+    """Parsed command-line arguments. Argparse only sets a default for an
+    attribute the namespace lacks, so these class values are the defaults."""
+
+    host: str = HOST
+    port: int = PORT
+    pbs_dir: str = PBS_DIR
+    rules_dir: str = RULES_DIR
+    log: str = "INFO"
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument(
+    _ = parser.add_argument(
         "--host",
-        default=HOST,
         help="The host IP Address to run this server on. Should be 0.0.0.0 for Google Cloud.",
     )
-    parser.add_argument("--port", default=PORT, help="The port the server is listening on.")
-    parser.add_argument(
+    _ = parser.add_argument("--port", type=int, help="The port the server is listening on.")
+    _ = parser.add_argument(
         "--pbs_dir",
-        default=PBS_DIR,
         help="The path, relative to the working directory, where the PBS files are located.",
     )
-    parser.add_argument(
+    _ = parser.add_argument(
         "--rules_dir",
-        default=RULES_DIR,
         help="The path, relative to the working directory, where the rules files are located.",
     )
-    parser.add_argument(
+    _ = parser.add_argument(
         "--log",
-        default="INFO",
         help="The log level of the server. Logging messages lower than the level are not written.",
     )
-    args = parser.parse_args()
-    loglevel = getattr(logging, args.log.upper())
-    if not isinstance(loglevel, int):
-        raise ValueError(f"Invalid log level: {loglevel}")
+    args = parser.parse_args(namespace=Args())
     logging.basicConfig(
         format="%(asctime)s: %(levelname)s: %(message)s",
         filename=os.path.join(LOG_DIR, "server.log"),
-        level=loglevel,
+        level=args.log.upper(),
     )
     log.info("---------------")
-    Server(args.host, int(args.port), args.pbs_dir, args.rules_dir).run()
+    Server(args.host, args.port, args.pbs_dir, args.rules_dir).run()
     logging.shutdown()
