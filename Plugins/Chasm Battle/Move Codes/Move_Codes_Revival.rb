@@ -79,7 +79,7 @@ class PokeBattle_Move_RevivePartyMemberTo50HPThenSwitch < PokeBattle_Move
         @battle.pbParty(user.index).each do |pkmn|
             return false if legalChoice(pkmn)
         end
-        @battle.pbDisplay(_INTL("But it failed, since there are no valid choices in your party!")) if show_message
+        @battle.pbDisplay(_INTL("But it failed, since there are no valid choices in {1}!", user.pbTeam(true))) if show_message
         return true
     end
 

@@ -503,7 +503,7 @@ Target = NearOther
 Priority = 1
 FunctionCode = EmpoweredBulletPunch
 Flags = CanProtect,Punch,Empowered
-Description = The user strikes the target with three punches like bullets. This move always goes first.
+Description = The user strikes the target with three punches like bullets. This attack strikes before most other moves.
 Animation = BULLETPUNCH
 #-------------------------------
 [EMPOWEREDMETALCLAW]

@@ -120,8 +120,10 @@ class Bitmap
         @disposed = false
     end
 
-    # A PNG's width and height. Raises as mkxp-z does for a file it can't open.
+    # A PNG's width and height. As mkxp-z does, a path with no extension finds the PNG, and a file it
+    # can't open raises.
     def self.png_size(path)
+        path += ".png" if File.extname(path).empty? && !File.file?(path)
         header = File.binread(path, 24)
         raise Errno::ENOENT, path unless header&.start_with?(PNG_SIGNATURE)
 
@@ -188,6 +190,11 @@ class Bitmap
     def stop; end
     def goto_and_stop(_frame); end
 
+    # Whether it is too large for one texture. No test's image is.
+    def mega?
+        return false
+    end
+
     def dispose
         @disposed = true
     end
@@ -229,7 +236,8 @@ class Sprite
     attr_accessor :src_rect, :viewport, :x, :y, :z, :ox, :oy, :zoom_x, :zoom_y, :angle, :mirror,
         :visible, :opacity, :blend_type, :color, :tone, :bush_depth
 
-    def initialize(viewport = nil)
+    # mkxp-z ignores further arguments, such as the index WeatherParticle passes on through super
+    def initialize(viewport = nil, *)
         @viewport = viewport
         @src_rect = Rect.new
         @x = 0
@@ -306,10 +314,48 @@ module Graphics
 
         @frame_count += 1
     end
+
+    # Core MKXP_Compatibility's, from mkxp-z's delta: the seconds since the last frame, here always one frame's
+    def self.delta_s
+        return 1.0 / frame_rate
+    end
+
+    def self.transition(_duration = 8, _filename = "", _vague = 40); end
+    def self.frame_reset; end
+    def self.freeze; end
 end
 
+# mkxp-z's buttons, which core Input names (USE is C, AUX1 is L). No button is ever pressed.
 module Input
+    DOWN = 2
+    LEFT = 4
+    RIGHT = 6
+    UP = 8
+    A = 11
+    B = 12
+    C = 13
+    X = 14
+    Y = 15
+    Z = 16
+    L = 17
+    R = 18
+    F8 = 28
+    F9 = 29
+
     def self.update; end
+
+    def self.trigger?(_button)
+        return false
+    end
+
+    def self.press?(_button)
+        return false
+    end
+end
+
+# RGSS's load_data: the Marshalled object in the file
+def load_data(filename)
+    return Marshal.load(File.binread(filename)) # rubocop:disable Security/MarshalLoad -- only the game's own data files
 end
 
 # mkxp-z's own RPG::Cache starts the cache the game's RPG_Cache.rb fills.
