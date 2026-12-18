@@ -19,6 +19,13 @@ class SettingsOverrideTest < Minitest::Test
         assert_equal original, Settings::GAME_VERSION
     end
 
+    def test_another_module_s_setting_can_be_swapped
+        original = CableClub::ENABLE_RECORD_MIXER
+        seen = with_setting(:ENABLE_RECORD_MIXER, !original, owner: CableClub) { CableClub::ENABLE_RECORD_MIXER }
+
+        assert_equal [!original, original], [seen, CableClub::ENABLE_RECORD_MIXER]
+    end
+
     def test_a_setting_that_does_not_exist_is_refused
         assert_raises(HarnessError) { with_setting(:NOT_A_SETTING, true) { nil } }
         refute Settings.const_defined?(:NOT_A_SETTING, false)

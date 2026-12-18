@@ -1,5 +1,6 @@
 require "tmpdir"
 require_relative "../../support/test_helper"
+require_relative "../../support/graphics_folder"
 
 # Recovering from a desync: each client goes back to the activity menu once, after the
 # other client has recovered too.
@@ -634,5 +635,206 @@ class CableClubRecordMixTest < Minitest::Test
         end
 
         assert_equal ["Unknown message: ok"], @recovered
+    end
+
+    def test_mixing_records_is_offered_when_enabled_and_starts_once_accepted
+        screen = HubScreen.new(ScriptedScene.new(1))
+        mixed = []
+        with_setting(:ENABLE_RECORD_MIXER, true, owner: CableClub) do
+            screen.stub(:do_mix_records, ->(_connection) { mixed.push(:mixed) }) do
+                real(screen, :choose_activity, connection("ok"))
+            end
+        end
+
+        assert_equal [["record_mix"], [:mixed]], [@socket.written, mixed]
+    end
+end
+
+# The Cable Club's message box and menus.
+class CableClubSceneTest < Minitest::Test
+    def run(...) = GraphicsFolder.with { super }
+
+    def setup
+        @scene = CableClub_Scene.new
+        @scene.pbStartScene
+    end
+
+    def teardown = @scene.pbEndScene
+
+    def messagebox = @scene.instance_variable_get(:@sprites)["messagebox"]
+
+    # Runs the block with Input.trigger? answering each button from the given lambda.
+    def pressing(answer, &) = Input.stub(:trigger?, answer, &)
+
+    # The player waits once the message is written out, then presses B.
+    def test_a_message_stays_until_dismissed_once_written_out
+        waited = false
+        dismiss = lambda { |button|
+            next false if messagebox.busy?
+            next button == Input::B if waited
+
+            waited = true if button == Input::C
+            false
+        }
+        pressing(dismiss) { @scene.pbDisplay("Welcome to the Cable Club!") }
+
+        assert_equal ["Welcome to the Cable Club!", true, true], [messagebox.text, messagebox.visible, waited]
+    end
+
+    def test_waiting_dots_cycle_every_eight_frames_until_hidden
+        @scene.change_state
+        @scene.pbDisplayDots("Connecting")
+        texts = 24.times.map do
+            @scene.pbUpdate
+            messagebox.text
+        end
+        @scene.pbHideMessageBox
+        @scene.pbUpdate
+
+        assert_equal [["Connecting.", "Connecting..", "Connecting..."], "Connecting.", false],
+            [texts.uniq, messagebox.text, messagebox.visible]
+    end
+
+    def test_a_menu_answers_the_highlighted_command_or_its_cancel_value
+        choose = pressing(->(button) { button == Input::C }) { @scene.pbShowCommands("Choose.", %w[Battle Trade]) }
+        cancelled = pressing(->(button) { button == Input::B }) do
+            [@scene.pbShowCommands("Choose.", %w[Battle Trade], -1), @scene.pbShowCommands("Choose.", %w[Battle Trade], 2)]
+        end
+
+        assert_equal [0, [-1, 1]], [choose, cancelled]
+    end
+end
+
+# Choosing a battle's rules from the standard ones and the presets.
+class CableClubBattleSettingsTest < Minitest::Test
+    include RulesHelpers
+    include CableClubSessionFakes
+
+    def setup
+        setup_party
+        @scene = CableClub_Scene.new
+        @shown = []
+    end
+
+    def teardown
+        $Trainer = $PokemonTemp = nil
+    end
+
+    # Picks the given answers in turn, and returns what pbSelectBattleSettings chose.
+    def select(answers, partner_party, local_rules = nil, server_rules = nil)
+        @scene.stub(:pbShowCommands, ->(*) { answers.shift }) do
+            @scene.stub(:pbDisplay, ->(text) { @shown.push(text) }) do
+                @scene.pbSelectBattleSettings(partner_party, local_rules, server_rules)
+            end
+        end
+    end
+
+    def test_a_standard_battle_is_named_for_its_bracket
+        (desc, _, rules), type = select([0, 1], [@pidgey])
+
+        assert_equal ["Single Battle (Lv. 70)", FixedLevelAdjustment, 0], [desc, rules.rules_hash[:level_adjust][0], type]
+    end
+
+    def test_a_ruleset_either_side_cannot_meet_is_refused
+        $Trainer.party.push(make_pokemon(:EEVEE))
+        chosen = select([1, 2, -1], [@pidgey])
+
+        assert_equal [[nil, 0], ["I'm sorry, your partner does not have a valid Pokémon team with these rules.",
+                                 "I'm sorry, you do not have a valid Pokémon team with these rules."]],
+            [chosen, @shown]
+    end
+
+    def test_a_preset_s_details_can_be_read_before_choosing_it
+        preset = ["Singles", "One at a time", PokemonOnlineRules.new.setNumberRange(1, 6)]
+        chosen = select([3, 0, 0, 1], [@pidgey], [preset])
+
+        assert_equal [[preset, 1], ["One at a time"]], [chosen, @shown]
+    end
+end
+
+# Each side's team, shown before a battle.
+class TeamPreviewTest < Minitest::Test
+    include RulesHelpers
+
+    IMAGES = {
+        "Graphics/Pictures/CableClub/bg_team_preview" => [512, 384],
+        "Graphics/Pictures/CableClub/overlay_team_preview" => [512, 352],
+        "Graphics/Pokemon/Icons/EEVEE" => [128, 64],
+        "Graphics/Pokemon/Icons/PIDGEY" => [128, 64],
+    }.freeze
+
+    def run(...) = GraphicsFolder.with(IMAGES) { super }
+
+    def setup
+        create_type(id: :NORMAL)
+        create_ability(id: :RUNAWAY)
+        create_species(id: :EEVEE, abilities: [:RUNAWAY], happiness: 0, gender_ratio: :AlwaysFemale)
+        create_species(id: :PIDGEY, abilities: [:RUNAWAY], happiness: 0, gender_ratio: :AlwaysMale)
+        @mine = [make_pokemon(:EEVEE)]
+        @theirs = [make_pokemon(:PIDGEY), make_pokemon(:PIDGEY)]
+        @scene = TeamPreview_Scene.new
+    end
+
+    def teardown
+        $Trainer = $PokemonTemp = nil
+    end
+
+    # The scene's sprites as the preview showed them; ending the scene empties the hash.
+    def sprite(name) = (@sprites || @scene.instance_variable_get(:@sprites))[name]
+
+    # Shows the preview with the given timer, the player pressing B once it has run a frame.
+    def preview(timer)
+        checks = 0
+        previewTeam = @scene.method(:pbPreviewTeam)
+        keepSprites = lambda {
+            @sprites = @scene.instance_variable_get(:@sprites).dup
+            previewTeam.call
+        }
+        Input.stub(:trigger?, ->(button) { button == Input::B && (checks += 1) > 1 }) do
+            @scene.stub(:pbPreviewTeam, keepSprites) do
+                TeamPreviewScreen.new(@scene).pbStartScreen(NPCTrainer.new("Luna", :PLAYER), @mine,
+                    NPCTrainer.new("Val", :PLAYER), @theirs, timer)
+            end
+        end
+    end
+
+    def test_each_side_s_pokemon_are_laid_out_in_two_columns
+        preview(30)
+        icons = %w[party_l0 party_r0 party_r1].map { |name| [sprite(name).x, sprite(name).y] }
+
+        assert_equal [[32, 52], [288, 52], [416, 52]], icons
+    end
+
+    def test_names_and_genders_are_written_under_each_side
+        preview(30)
+        texts = sprite("overlay").bitmap.texts.chunk_while { |a, b| a == b }.map(&:first) # Each text is drawn again for its shadow
+
+        assert_equal %w[Luna Val Eevee ♀ Pidgey ♂ Pidgey ♂], texts
+    end
+
+    def test_the_preview_ends_when_its_timer_runs_out
+        Input.stub(:trigger?, false) do
+            @scene.pbStartScene(NPCTrainer.new("Luna", :PLAYER), @mine, NPCTrainer.new("Val", :PLAYER), @theirs, 0)
+            @scene.pbPreviewTeam
+        end
+
+        assert_equal "<ac>00:00", sprite("timer").text
+    end
+
+    def test_the_battle_screen_shows_the_player_s_party_against_the_partner_s
+        $PokemonTemp = CableClubSessionFakes::PokemonTemp.new([])
+        $Trainer = Player.new("Luna", :PLAYER)
+        $Trainer.party = @mine
+        shown = []
+        screen = Struct.new(:shown) { def pbStartScreen(*args) = shown.push(args) }.new(shown)
+        cableClub = CableClub_Scene.new
+        TeamPreviewScreen.stub(:new, screen) do
+            cableClub.stub(:pbFadeOutIn, ->(_z, &block) { block.call }) do
+                cableClub.pbTeamPreview(NPCTrainer.new("Val", :PLAYER), @theirs, 30)
+            end
+        end
+        left, mine, right, theirs, timer = shown.first
+
+        assert_equal [["Luna", @mine], ["Val", @theirs], 30], [[left.name, mine], [right.name, theirs], timer]
     end
 end

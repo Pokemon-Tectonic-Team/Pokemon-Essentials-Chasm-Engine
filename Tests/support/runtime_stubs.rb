@@ -351,6 +351,10 @@ module Input
     def self.press?(_button)
         return false
     end
+
+    def self.repeat?(_button)
+        return false
+    end
 end
 
 # RGSS's load_data: the Marshalled object in the file
