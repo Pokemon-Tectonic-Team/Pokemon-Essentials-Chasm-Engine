@@ -243,6 +243,24 @@ class PokemonTest < Minitest::Test
         assert_equal (GameData::Status::DATA.keys.length / 2) + 1, pokemon.getStatusImageIndex
     end
 
+    # The mini icons have no blank first entry, so each is one lower.
+    def test_a_fainted_pokemon_shows_the_fainted_icon_one_lower_when_mini
+        pokemon = charmander
+        pokemon.hp = 0
+        fainted = GameData::Status::DATA.keys.length / 2
+
+        assert_equal [fainted, fainted - 1], [pokemon.getStatusImageIndex, pokemon.getStatusImageIndex(true)]
+    end
+
+    def test_extra_moves_and_abilities_are_reported_once_added
+        pokemon = charmander
+        before = [pokemon.hasExtraMoves?, pokemon.hasExtraAbilities?]
+        pokemon.addExtraMove(:EMBER)
+        pokemon.addExtraAbility(:BLAZE)
+
+        assert_equal [[false, false], [true, true]], [before, [pokemon.hasExtraMoves?, pokemon.hasExtraAbilities?]]
+    end
+
     def test_taking_a_ribbon_removes_only_that_one
         %i[CHAMPION EFFORT].each_with_index { |id, number| GameData::Ribbon.register({ id: id, id_number: number }) }
         pokemon = charmander
@@ -261,5 +279,22 @@ class PokemonTest < Minitest::Test
         end
 
         assert_equal ["Choose the Poké Ball to put Char into.", "You decide to keep Char in its Poké Ball."], messages
+    end
+
+    def test_choosing_another_ball_uses_it_up_and_moves_the_pokemon_into_it
+        create_item(id: :POKEBALL, name: "Poké Ball")
+        create_item(id: :GREATBALL, name: "Great Ball")
+        pokemon = charmander
+        pokemon.poke_ball = :POKEBALL
+        deleted = []
+        pokemon.stub(:pbMessage, nil) do
+            pokemon.stub(:pbChoosePokeball, nil) do
+                pokemon.stub(:pbGet, :GREATBALL) do
+                    pokemon.stub(:pbDeleteItem, ->(item) { deleted.push(item) }) { pokemon.stub(:pbSEPlay, nil) { pokemon.switchBall } }
+                end
+            end
+        end
+
+        assert_equal [:GREATBALL, [:GREATBALL]], [pokemon.poke_ball, deleted]
     end
 end

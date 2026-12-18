@@ -14,7 +14,7 @@ class BattleCableClubTest < Minitest::Test
 
         attr_accessor :choices, :megaEvolution, :battlers, :commandPhasesThisRound, :struggle
         attr_reader :loops, :sent, :desyncLogLines
-        attr_writer :incoming
+        attr_writer :incoming, :foeAmbushing, :playerAmbushing
 
         def initialize(sideSizes) # rubocop:disable Lint/MissingSuper -- a fake: sets only its own state, skipping the real initializer by design
             @sideSizes = sideSizes
@@ -32,6 +32,7 @@ class BattleCableClubTest < Minitest::Test
         end
 
         def pbCommandPhaseLoop(isPlayer) = @loops.push(isPlayer)
+        def pbDisplayBossNarration(_message); end
 
         def pbSendBattleMessage(sym)
             writer = RecordWriter.new
@@ -57,6 +58,25 @@ class BattleCableClubTest < Minitest::Test
         battle.pbExtraCommandPhase
 
         assert_equal [true, false], battle.loops
+    end
+
+    # The foes' loop is where the choices are exchanged, so it comes second.
+    def test_a_command_phase_has_the_player_choose_before_the_choices_are_sent
+        battle = OfflineCableClubBattle.new([1, 1])
+        battle.pbCommandPhase
+
+        assert_equal [[true, false], 1], [battle.loops, battle.recorded_choices.length]
+    end
+
+    def test_an_ambushed_side_skips_its_turn_to_choose
+        loops = %i[foe player].map do |ambusher|
+            battle = OfflineCableClubBattle.new([1, 1])
+            ambusher == :foe ? battle.foeAmbushing = true : battle.playerAmbushing = true
+            battle.pbCommandPhaseChoices
+            battle.loops
+        end
+
+        assert_equal [[false], [true]], loops
     end
 
     # Recorded as the VS Recorder records them, the peer's choices included.
@@ -339,6 +359,7 @@ class CableClubRecordingTest < Minitest::Test
         end
 
         attr_reader :battlers, :replaced, :messages, :samples
+        attr_writer :decision
 
         def initialize(*)
             super
@@ -467,6 +488,18 @@ class CableClubRecordingTest < Minitest::Test
         end
 
         assert_equal [[0, 1], [0, 1], [1, 0]], replaced
+    end
+
+    # Decision 1 is a win; 5 is a draw, which favorDraws still ends on.
+    def test_no_fainted_battler_is_replaced_once_the_battle_is_decided
+        replaced = [[1, false], [5, true]].map do |decision, favorDraws|
+            replay = replay_of(1)
+            replay.decision = decision
+            replay.pbEORSwitch(favorDraws)
+            replay.replaced
+        end
+
+        assert_equal [[], []], replaced
     end
 
     def test_a_replay_goes_through_battlers_in_the_battles_order
@@ -640,5 +673,101 @@ class CableClubPriorityTest < Minitest::Test
         battle.stub(:getMovePriority, ->(*) { seen = battle.battlers.map(&:index) and 0 }) { battle.pbCalculatePriority(true) }
 
         assert_equal [0, 1, 2, 3], seen
+    end
+end
+
+# An online battle's waits on the connection: the peer's messages, the server's random values,
+# and the player's way out.
+class CableClubNetworkWaitTest < Minitest::Test
+    # The relay server's side of the connection: what arrives, in one recv, and each line this
+    # client writes. A reply arrives once this client has written something.
+    class PeerSocket
+        attr_reader :written
+
+        def initialize(*lines, reply: nil)
+            @data = lines.map { |line| "#{line}\n" }.join
+            @reply = reply
+            @written = []
+        end
+
+        def nread = @data.bytesize
+        def recv(_max) = @data.slice!(0..)
+
+        def write_nonblock(line)
+            @written.push(line.chomp)
+            @data += "#{@reply}\n" if @reply
+        end
+    end
+
+    Opponent = Struct.new(:full_name)
+
+    # The first battle over socket, two rolls in, with none of the server's values yet.
+    class NetworkBattle < PokeBattle_CableClub
+        attr_reader :random_source, :decision, :messages
+
+        def initialize(socket) # rubocop:disable Lint/MissingSuper -- a fake: sets only its own state, skipping the real initializer by design
+            @connection = Connection.new(socket)
+            @connection.begin_battle
+            @client_id = 0
+            @rngCalls = 2
+            @random_batch_pending = false
+            @random_source = BattleRandomSource.new(mode: :network_replay, log: [], rolls: [])
+            @opponent = [Opponent.new("Rival Blue")]
+            @decision = 0
+            @messages = []
+        end
+
+        def pbDisplay(message) = @messages.push(message)
+    end
+
+    def test_a_battle_message_carries_the_roll_count_before_its_fields
+        socket = PeerSocket.new
+        NetworkBattle.new(socket).pbSendBattleMessage(:choices) { |writer| writer.int(3) }
+
+        assert_equal ["choices,2,3"], socket.written
+    end
+
+    def test_the_wait_ends_on_the_message_the_block_takes
+        seen = []
+        NetworkBattle.new(PeerSocket.new("ok", "choices")).pbWaitForMessage do |type, _record|
+            seen.push(type)
+            type == :choices
+        end
+
+        assert_equal %i[ok choices], seen
+    end
+
+    def test_a_message_with_no_block_to_take_it_is_a_desync
+        error = assert_raises(CableClub::DesyncError) { NetworkBattle.new(PeerSocket.new("ok")).pbWaitForMessage }
+
+        assert_equal "Unknown message: ok", error.message
+    end
+
+    def test_a_forfeit_ends_the_battle_as_a_win
+        battle = NetworkBattle.new(PeerSocket.new("forfeit"))
+        aborted = false
+        battle.stub(:pbSEPlay, nil) do
+            battle.stub(:pbAbort, -> { aborted = true }) { battle.pbWaitForMessage(until_condition: -> { aborted }) }
+        end
+
+        assert_equal [["Rival Blue forfeited the match!"], 1], [battle.messages, battle.decision]
+    end
+
+    def test_the_player_can_disconnect_from_a_wait
+        battle = NetworkBattle.new(PeerSocket.new)
+        Input.stub(:trigger?, ->(button) { button == Input::BACK }) do
+            battle.stub(:pbConfirmMessageSerious, true) { assert_raises(Connection::Disconnected) { battle.pbWaitForMessage } }
+        end
+    end
+
+    # The request asks for a batch in all, so the server can tell the peer's already covered it.
+    # With the values buffered, a roll asks for none.
+    def test_a_roll_with_none_buffered_waits_for_a_batch_from_the_server
+        socket = PeerSocket.new(reply: "random_batch,1,3,5,6,7")
+        battle = NetworkBattle.new(socket)
+        battle.pbEnsureRandomAvailable(2)
+        battle.pbEnsureRandomAvailable(3)
+
+        assert_equal [["request_random,1,64"], [5, 6, 7]], [socket.written, battle.random_source.log]
     end
 end

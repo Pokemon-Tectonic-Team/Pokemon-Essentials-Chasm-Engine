@@ -51,4 +51,22 @@ class VariableTypeMoveCodesTest < Minitest::Test
     def test_techno_blast_loads_a_replayed_drive
         assert_equal [:BURNDRIVE, [2]], techno_blast_choice(:BURNDRIVE)
     end
+
+    def test_techno_blast_reveals_every_drive_to_the_ai
+        user = TestBattler.new
+        make_move(PokeBattle_Move_TechnoBlast, id: :TECHNOBLAST).pbEffectAfterAllHits(user, nil)
+
+        assert_equal %i[SHOCKDRIVE BURNDRIVE CHILLDRIVE DOUSEDRIVE], user.learned_items
+    end
+
+    # Each move takes its chosen type only while holding its own item.
+    def test_multi_attack_and_judgment_need_their_own_item_for_the_chosen_type
+        chosen = Struct.new(:itemTypeChosen).new(:FIRE)
+        multiAttack, judgment = %i[MULTIATTACK JUDGMENT].map { |id| make_move(PokeBattle_Move_TypeDependsOnUserSpecialItem, id: id) }
+        types = [[multiAttack, :MEMORYSET], [judgment, :PRISMATICPLATE], [judgment, :MEMORYSET]].map do |move, item|
+            move.pbBaseType(TestBattler.new(items: [item], pokemon: chosen))
+        end
+
+        assert_equal %i[FIRE FIRE NORMAL], types
+    end
 end

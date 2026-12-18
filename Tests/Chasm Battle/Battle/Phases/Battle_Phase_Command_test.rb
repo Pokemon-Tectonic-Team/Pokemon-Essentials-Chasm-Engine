@@ -171,4 +171,127 @@ class BattlePhaseCommandTest < Minitest::Test
         assert_equal [[:narration, "You were <imp>ambushed</imp>! The foe gets a free turn!"]], battle.events
         assert_equal [0, 1, 1], extra_moves(battle)
     end
+
+    # A live battle's command phase, recording each side's turn to choose and the choice dialogue.
+    class LiveBattle < AlertBattle
+        def initialize(battlers, choices, ambush: nil, turn: 0, foe_choice: nil)
+            super(battlers, choices)
+            @playerAmbushing = ambush == :player
+            @foeAmbushing = ambush == :foe
+            @turnCount = turn
+            @foe_choice = foe_choice
+            @scene = Scene.new
+            @megaEvolution = [[-1, -1], [-1, -1]]
+        end
+
+        # The foes' turn gives the last foe foe_choice.
+        def pbCommandPhaseLoop(isPlayer)
+            @events.push([:choose, isPlayer ? :player : :foes])
+            @choices[3] = @foe_choice if !isPlayer && @foe_choice
+        end
+
+        def triggerBattlerChoiceDialogue(battler, _choice) = @events.push([:dialogue, battler.index])
+    end
+
+    def live_battle(**keywords) = LiveBattle.new(battlers, Array.new(4) { [:None, 0, nil, -1] }, **keywords)
+
+    def test_a_live_phase_reads_the_foes_choice_before_the_player_chooses
+        battle = live_battle(foe_choice: [:SwitchOut, 1, nil])
+        battle.pbCommandPhase
+        expected = [[:choose, :foes], ROLL, [:display, "Sleuth predicts that Right will switch out!"], [:choose, :player],
+                    [:dialogue, 0], [:dialogue, 1], [:dialogue, 2], [:dialogue, 3]]
+
+        assert_equal expected, battle.events
+    end
+
+    def test_a_live_ambush_skips_the_ambushed_sides_turn_to_choose
+        turns = %i[player foe].map do |ambush|
+            battle = live_battle(ambush: ambush)
+            battle.pbCommandPhase
+            battle.events.select { |event| event[0] == :choose }
+        end
+
+        assert_equal [[[:choose, :player]], [[:choose, :foes]]], turns
+    end
+
+    # Each side is ambushed only on turn 0, and only by the other.
+    def test_only_the_ambushed_side_loses_its_choice_and_only_on_turn_0
+        ambushed = [0, 1].map do |turn|
+            battle = live_battle(ambush: :foe, turn: turn)
+            [0, 1].map { |index| battle.ambushedThisTurn?(index) }
+        end
+
+        assert_equal [[true, false], [false, false]], ambushed
+    end
+
+    def test_a_live_extra_phase_lets_the_foes_choose_then_the_player
+        battle = live_battle
+        battle.pbExtraCommandPhase
+
+        assert_equal [[:choose, :foes], [:choose, :player]], battle.events
+    end
+
+    # A fainted foe can't be read; with none left, nothing is rolled.
+    def test_an_investigator_reads_only_living_foes
+        events = [false, true].map do |rightFainted|
+            sleuth = AlertBattler.new(index: 0, name: "Sleuth", abilities: [:INVESTIGATOR])
+            left = AlertBattler.new(index: 1, fainted: true)
+            ally = AlertBattler.new(index: 2)
+            right = AlertBattler.new(index: 3, fainted: rightFainted)
+            sleuth.foes = [left, right]
+            battle = AlertBattle.new([sleuth, left, ally, right], [[], [:None], [], [:None]])
+            battle.investigatorAlerts
+            battle.events
+        end
+
+        assert_equal [[[:sample, [3]]], []], events
+    end
+
+    # The AI's calls, in order.
+    class LoopAI
+        attr_reader :log
+
+        def initialize = @log = []
+        def resetPrecalculations = @log.push(:reset)
+        def pbEnemyCommandChosen(index) = @log.push([:chosen, index])
+        def pbDefaultChooseEnemyCommand(index) = @log.push([:default, index])
+        def pbChooseMovesBoss(index) = @log.push([:boss, index])
+    end
+
+    # The real command loop over the given battlers, with each foe's choice read from recorded.
+    class LoopBattle < PokeBattle_Battle
+        attr_reader :battlers, :choices, :battleAI
+
+        def initialize(battlers, recorded) # rubocop:disable Lint/MissingSuper -- a fake: sets only its own state, skipping the real initializer by design
+            @battlers = battlers
+            @choices = battlers.map { [:None, 0, nil, -1] }
+            @decision = 0
+            @turnCount = 0
+            @commandPhasesThisRound = 0
+            @battleAI = LoopAI.new
+            @decision_sync = BattleDecisionSync::LogSourceBackend.new(
+                battle: self, recorded_choices: [recorded.map { |choice| [choice] }], recorded_switches: {}, recorded_options: {}
+            )
+        end
+
+        def pbOwnedByPlayer?(idxBattler) = !opposes?(idxBattler)
+    end
+
+    def loop_battlers(boss: false) = (0..3).map { |i| AlertBattler.new(index: i, boss: boss, pokemon: FakePokemon.new(0), effects: { ExtraTurns: 0 }) }
+
+    # A Cable Club peer's choice arrives through the same source as a replayed one.
+    def test_a_foes_recorded_choice_replaces_the_ais
+        battle = LoopBattle.new(loop_battlers, [nil, [:SwitchOut, 1, nil], nil, nil])
+        battle.pbCommandPhaseLoop(false)
+
+        assert_equal [[:SwitchOut, 1, nil], [:None, 0, nil, -1]], battle.choices.values_at(1, 3)
+        assert_equal [:reset, [:chosen, 1], [:default, 3]], battle.battleAI.log
+    end
+
+    def test_an_auto_tested_boss_chooses_as_a_boss_then_has_its_choices_side_effects
+        battle = LoopBattle.new(loop_battlers(boss: true), [])
+        battle.chooseAutoTesting(1)
+
+        assert_equal [[:boss, 1], [:chosen, 1]], battle.battleAI.log
+    end
 end

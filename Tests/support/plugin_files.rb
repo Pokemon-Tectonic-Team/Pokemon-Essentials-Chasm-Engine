@@ -53,6 +53,7 @@ module PluginFiles
         "Chasm Battle/LevelingAndStats/LevelCaps.rb",
         "Chasm Battle/LevelingAndStats/StyleValues.rb",
         "Chasm Battle/Pokemon/Pokemon.rb",
+        "Chasm Battle/Pokemon/Pokemon_MegaEvolution.rb",
         "Chasm Battle/Pokemon/Pokemon_Owner.rb",
         "Chasm Other/Items/ItemBag.rb",
         "Chasm Other/Items/ItemFunctions.rb",
@@ -64,6 +65,7 @@ module PluginFiles
         "Chasm Battle/AI/AI_Boss.rb",
         "Chasm Battle/AI/AI_Boss_Behaviours.rb",
         "Chasm Battle/AI/AI_Boss_Classes.rb",
+        "Chasm Battle/AI/AI_Global_Utilities.rb",
         "Chasm Battle/AI/AI_Move_Boss.rb",
         "Chasm Battle/AI/AI_Switch.rb",
         "Chasm Battle/AI/PokeBattle_AI.rb",
@@ -198,6 +200,7 @@ module PluginFiles
         "Chasm Cable Club/Cable Club Client/001_Connection_Communication.rb",
         "Chasm Cable Club/Cable Club Client/002_CableClub.rb",
         "Chasm Cable Club/Cable Club Client/003_Battle_CableClub.rb",
+        "Chasm Cable Club/Cable Club Client/004_OnlineTrainerType.rb",
         "Chasm Cable Club/Cable Club Client/006_CableClub_UI.rb",
     ].freeze
 end
