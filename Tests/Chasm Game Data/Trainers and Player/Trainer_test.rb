@@ -118,6 +118,13 @@ class TrainerPartyTest < Minitest::Test
         assert_equal [false, true], [before, blue.has_fateful_species?(:EEVEE)]
     end
 
+    # :DARK isn't a registered type.
+    def test_a_type_counts_if_any_party_member_has_it
+        blue = trainer
+
+        assert_equal [true, true, false], [blue.has_pokemon_of_type?(:NORMAL), blue.has_pokemon_of_type?(:FLYING), blue.has_pokemon_of_type?(:DARK)]
+    end
+
     def test_healing_the_party_revives_the_fainted
         blue = trainer
         blue.party.compact!
