@@ -479,10 +479,10 @@ class CableClubScreensTest < Minitest::Test
     def test_a_pokemon_is_checked_alone_in_its_summary
         pkmn = make_pokemon(:PIDGEY)
         PokemonSummary_Scene.stub(:new, :summary_scene) do
-            new_screen = ->(scene, _battle) { @log.push([:screen, scene]) && Screen.new(@log) }
+            new_screen = ->(scene, **opts) { @log.push([:screen, scene, opts]) && Screen.new(@log) }
             PokemonSummaryScreen.stub(:new, new_screen) { CableClub.check_pokemon(pkmn) }
         end
 
-        assert_equal [[:screen, :summary_scene], [:pbStartScreen, [pkmn], 0]], @log
+        assert_equal [[:screen, :summary_scene, { markings: false }], [:pbStartScreen, [pkmn], 0]], @log
     end
 end
