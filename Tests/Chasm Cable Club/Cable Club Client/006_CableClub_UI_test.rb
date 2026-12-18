@@ -82,3 +82,34 @@ class CableClubScreenResyncTest < Minitest::Test
         assert_empty screen.menus
     end
 end
+
+# The activity menu client 0 chooses from.
+class CableClubActivityMenuTest < Minitest::Test
+    # A screen with only a scene, which draws nothing.
+    class MenuScreen < CableClubScreen
+        def initialize # rubocop:disable Lint/MissingSuper -- a fake: sets only its own state, skipping the real initializer by design
+            @scene = CableClubScreenResyncTest::QuietScene.new
+        end
+    end
+
+    # The player cancels the menu, declines "Disconnect?" with B and, still holding it,
+    # picks Battle. update asks whenever B is held, as it does after declining.
+    def test_declining_to_disconnect_asks_once
+        screen = MenuScreen.new
+        answers = [-1, 0]
+        prompts = []
+        decline = lambda { |text|
+            prompts.push(text)
+            false
+        }
+        screen.stub(:pbShowCommands, ->(*) { answers.shift }) do
+            screen.stub(:pbConfirmSerious, decline) do
+                screen.stub(:update, -> { screen.pbConfirmSerious("Disconnect?") }) do
+                    screen.stub(:choose_battle_settings, nil) { screen.choose_activity(nil) }
+                end
+            end
+        end
+
+        assert_equal ["Disconnect?"], prompts
+    end
+end

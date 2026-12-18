@@ -537,11 +537,14 @@ class CableClubScreen
         activities = [[_INTL("Battle"), :battle]] # , [_INTL("Trade"), :trade]]
         activities.push([_INTL("Mix Records"), :record_mix]) if CableClub::ENABLE_RECORD_MIXER
         cmd = -1
-        # Cancelling disconnects, so it asks first, and shows the menu again if not.
-        change_state(:choose_activity) {
+        # Cancelling disconnects, so it asks first, and shows the menu again if not. Not
+        # change_state's loop: its update would ask again while B is still held from
+        # declining.
+        change_state(:choose_activity)
+        loop do
             cmd = pbShowCommands(_INTL("Choose an activity."), activities.map(&:first), -1)
             break if cmd >= 0 || pbConfirmSerious(_INTL("Disconnect?"))
-        }
+        end
         case cmd >= 0 && activities[cmd][1]
         when :battle
             @battle_settings = nil
