@@ -33,7 +33,17 @@ class PokeBattle_Move_653 < PokeBattle_Move_HitsDivers
 end
 
 #===============================================================================
-# Deals double damage on the first turn out. (Play Bite)
+# Deals 50% more damage on the first turn out. (Battle Bellow)
+#===============================================================================
+class PokeBattle_Move_50PercentBonusDamageFirstTurn < PokeBattle_Move
+    def pbBaseDamage(baseDmg, user, _target)
+        baseDmg *= 1.5 if user.firstTurn?
+        return baseDmg
+    end
+end
+
+#===============================================================================
+# Deals double damage on the first turn out. (Play Bite, Berserker Scream)
 #===============================================================================
 class PokeBattle_Move_DoubleDamageFirstTurn < PokeBattle_Move
     def pbBaseDamage(baseDmg, user, _target)
@@ -694,5 +704,15 @@ class PokeBattle_Move_CritsAgainstUnmodifiedStatsRaiseTargetMainStatsOne < PokeB
 
     def shouldHighlight?(_user, target)
         return !target.hasAlteredStatSteps?
+    end
+end
+
+#===============================================================================
+# Deals 50% more damage against Dark-types. (Smiting Light)
+#===============================================================================
+class PokeBattle_Move_50PercentBonusDamageAgainstDarkType < PokeBattle_50PercentBonusDamageAgainstTypeMove
+    def initialize(battle, move)
+        super
+        @typeHated = :DARK
     end
 end

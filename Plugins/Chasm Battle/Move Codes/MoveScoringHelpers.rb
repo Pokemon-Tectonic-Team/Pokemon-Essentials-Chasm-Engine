@@ -1184,6 +1184,51 @@ def getDisableEffectScore(target, duration)
     return score
 end
 
+def getTauntEffectScore(user, target, duration = DEFAULT_TAUNT_DURATION)
+    return 0 if target.mentalBlockActiveAI?
+    unkownHate = target.unknownMovesCountAI
+    return 0 unless target.hasStatusMove? || unkownHate == 4
+    firstTurnScore = 0
+    lastingScore = 0
+
+    # AI taunts if it has no idea what target is doing
+    if unkownHate == 4
+        firstTurnScore = 50
+        lastingScore += 30
+    end
+
+    # Setup
+    if target.hasSetupStatusMove? && [-1, 2].include?(target.lastRoundMoveCategory) # No point stopping setup that already happened
+        firstTurnScore = 50
+        lastingScore += 30
+    end
+
+    # Hazard
+    if target.hasUseableStatusHazardMove?
+        firstTurnScore = 50
+        lastingScore += 30
+    end
+
+    # Recovery
+    if target.hasRecoveryMove?
+        if target.hp <= target.totalhp * 0.7
+            firstTurnScore = 50
+            lastingScore += 30
+        else
+            lastingScore += 25
+        end
+    end
+
+    if @battle.battleAI.userMovesFirst?(self, user, target)
+        firstTurnScore *= 2
+        firstTurnScore *= 1.3 if user.firstTurn? # Prevent hazards over setting them on lead
+    end
+
+    lastingScore *= (applyEffectDurationModifiers(getTauntTurns(target, duration), user) - 1)
+    score = firstTurnScore + lastingScore
+    score = 220 if score >= 220 # AI shouldnt taunt over kills
+end
+
 def randomMovesEffectScore(user, move)
     if user.ownersPolicies.include?(:ALLOW_RANDOM_MOVES)
         return 100
