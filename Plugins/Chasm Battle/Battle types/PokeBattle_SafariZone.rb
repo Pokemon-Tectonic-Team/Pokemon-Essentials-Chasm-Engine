@@ -45,7 +45,7 @@ class PokeBattle_FakeBattler
     end
 
     def pbThis(lowerCase = false)
-        return (lowerCase) ? _INTL("the wild {1}", name) : _INTL("The wild {1}", name)
+        return lowerCase ? _INTL("the wild {1}", name) : _INTL("The wild {1}", name)
     end
 
     def opposes?(i)
@@ -172,7 +172,7 @@ class PokeBattle_SafariZone < PokeBattle_Battle
     #=============================================================================
     def initialize(scene, player, party2) # rubocop:disable Lint/MissingSuper -- has no player party, which the parent requires
         @scene         = scene
-        @peer          = PokeBattle_BattlePeer.create()
+        @peer          = PokeBattle_BattlePeer.create
         @backdrop      = ""
         @backdropBase  = nil
         @time          = 0
@@ -217,7 +217,7 @@ class PokeBattle_SafariZone < PokeBattle_Battle
     # Get party info (counts all teams on the same side)
     #=============================================================================
     def pbParty(idxBattler)
-        return (opposes?(idxBattler)) ? @party2 : nil
+        return opposes?(idxBattler) ? @party2 : nil
     end
 
     def pbAllFainted?(_idxBattler = 0); return false; end

@@ -5,6 +5,7 @@ require:
     - ./.rubocop/cops/inline_tab.rb
     - ./.rubocop/cops/mutable_constant.rb
     - ./.rubocop/cops/raw_random.rb
+    - ./.rubocop/patches/reparsed_equivalence_crlf.rb
 
 AllCops:
     TargetRubyVersion: 3.1

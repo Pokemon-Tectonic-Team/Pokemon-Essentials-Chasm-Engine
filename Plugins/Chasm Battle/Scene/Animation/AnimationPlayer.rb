@@ -708,8 +708,8 @@ class PBAnimationPlayerX
         @user          = oppMove ? target : user # Just used for playing user's cry
         @usersprite    = user ? scene.sprites["pokemon_#{user.index}"] : nil
         @targetsprite  = target ? scene.sprites["pokemon_#{target.index}"] : nil
-        @userbitmap    = (@usersprite&.bitmap) ? @usersprite.bitmap : nil # not to be disposed
-        @targetbitmap  = (@targetsprite&.bitmap) ? @targetsprite.bitmap : nil # not to be disposed
+        @userbitmap    = @usersprite&.bitmap ? @usersprite.bitmap : nil # not to be disposed
+        @targetbitmap  = @targetsprite&.bitmap ? @targetsprite.bitmap : nil # not to be disposed
         @scene         = scene
         @viewport      = scene&.viewport
         @inEditor      = inEditor
