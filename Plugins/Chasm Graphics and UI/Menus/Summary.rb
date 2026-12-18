@@ -128,7 +128,7 @@ class PokemonSummary_Scene
         @hide_markings = !markings
         @page = 1
         @forget = false
-        @typebitmap    = AnimatedBitmap.new(addLanguageSuffix(("Graphics/Pictures/types")))
+        @typebitmap    = AnimatedBitmap.new(addLanguageSuffix("Graphics/Pictures/types"))
         @markingbitmap = AnimatedBitmap.new("Graphics/Pictures/Summary/markings")
         @sprites = {}
         @sprites["background"] = IconSprite.new(0, 0, @viewport)
@@ -220,7 +220,7 @@ class PokemonSummary_Scene
         @pokemon    = @party[@partyindex]
         @page = 4
         @forget = true
-        @typebitmap = AnimatedBitmap.new(addLanguageSuffix(("Graphics/Pictures/types")))
+        @typebitmap = AnimatedBitmap.new(addLanguageSuffix("Graphics/Pictures/types"))
         @sprites = {}
         @sprites["background"] = IconSprite.new(0, 0, @viewport)
         @sprites["overlay"] = BitmapSprite.new(Graphics.width, Graphics.height, @viewport)
@@ -317,7 +317,7 @@ class PokemonSummary_Scene
         @battle     = nil
         @page = 4
         @forget = true
-        @typebitmap = AnimatedBitmap.new(addLanguageSuffix(("Graphics/Pictures/types")))
+        @typebitmap = AnimatedBitmap.new(addLanguageSuffix("Graphics/Pictures/types"))
         @sprites = {}
         @sprites["background"] = IconSprite.new(0, 0, @viewport)
         @sprites["overlay"] = BitmapSprite.new(Graphics.width, Graphics.height, @viewport)
@@ -448,7 +448,7 @@ class PokemonSummary_Scene
         markrect = Rect.new(0, 0, 16, 16)
         (0...6).each do |i|
             markrect.x = i * 16
-            markrect.y = (markings.nobits?((1 << i))) ? 0 : 16
+            markrect.y = markings.nobits?(1 << i) ? 0 : 16
             bitmap.blt(x + (i * 16), y, @markingbitmap.bitmap, markrect)
         end
     end
@@ -1204,7 +1204,7 @@ class PokemonSummary_Scene
                 @sprites["markingoverlay"].bitmap.clear
                 (0...6).each do |i|
                     markrect.x = i * 16
-                    markrect.y = (markings.nobits?((1 << i))) ? 0 : 16
+                    markrect.y = markings.nobits?(1 << i) ? 0 : 16
                     @sprites["markingoverlay"].bitmap.blt(300 + (58 * (i % 3)), 154 + (50 * (i / 3)), @markingbitmap.bitmap,
     markrect)
                 end
