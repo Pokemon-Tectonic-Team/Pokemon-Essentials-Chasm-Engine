@@ -616,9 +616,7 @@ target.pbThis(true)))
         end
     end
 
-    def onMoveFailed(_move, affectsTrackers = true)
-        @lastMoveFailed = true if affectsTrackers
-        # Slap stick
+    def pbSlapstickEffect
         eachOpposing do |b|
             next unless b.hasActiveAbility?(:SLAPSTICK)
             @battle.pbShowAbilitySplash(b, :SLAPSTICK)
@@ -626,5 +624,11 @@ target.pbThis(true)))
             applyFractionalDamage(1.0 / 8.0) if takesIndirectDamage?(true)
             @battle.pbHideAbilitySplash(b)
         end
+    end
+
+    def onMoveFailed(_move, affectsTrackers = true)
+        @lastMoveFailed = true if affectsTrackers
+        # Slapstick
+        pbSlapstickEffect
     end
 end
