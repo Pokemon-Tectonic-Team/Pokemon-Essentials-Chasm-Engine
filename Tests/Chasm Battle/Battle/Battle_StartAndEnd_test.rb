@@ -17,6 +17,13 @@ class LogOnErrTest < Minitest::Test
         assert_same error, raised
     end
 
+    def test_an_abort_is_raised_past_it
+        error = PokeBattle_Battle::BattleAbortedException.new("Battle aborted")
+
+        raised = assert_raises(PokeBattle_Battle::BattleAbortedException) { PBDebug.logonerr { raise error } }
+        assert_same error, raised
+    end
+
     # Core logonerr reports any other error and returns false. Its reporting needs core Audio,
     # which the harness doesn't load, so this stands in for it.
     def test_any_other_error_goes_to_core_logonerr

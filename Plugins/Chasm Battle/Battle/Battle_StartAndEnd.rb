@@ -312,7 +312,7 @@ class PokeBattle_Battle
         begin
             pbStartBattleCore
         rescue BattleAbortedException
-            @decision = 0
+            # Keeps a decision set before the abort, such as a Cable Club forfeit's win.
             @scene.pbEndBattle(@decision)
         rescue BattleInterruptedError
             raise
@@ -931,7 +931,8 @@ class PokeBattle_Battle
     end
 end
 
-# Core logonerr swallows every StandardError; let BattleInterruptedError through.
+# Core logonerr swallows every StandardError; let BattleInterruptedError and
+# BattleAbortedException through, which are battle control flow, not bugs.
 module PBDebug
     class << self
         alias_method :logonerr_swallowing_interruptions, :logonerr
@@ -940,7 +941,7 @@ module PBDebug
             interruption = nil
             result = logonerr_swallowing_interruptions do
                 yield
-            rescue PokeBattle_Battle::BattleInterruptedError => e
+            rescue PokeBattle_Battle::BattleInterruptedError, PokeBattle_Battle::BattleAbortedException => e
                 interruption = e
             end
             raise interruption if interruption
