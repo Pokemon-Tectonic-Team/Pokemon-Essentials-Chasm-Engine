@@ -111,7 +111,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
         connection.begin_battle
         request_random_batch(RANDOM_BATCH_SIZE)
         # Diagnostics for desyncs. Buffered in memory, and only written to disk if a desync is
-        # detected, or on battle end in Debug mode.
+        # detected.
         @desyncLogLines = []
         @desyncLogLines << "=== Cable Club Desync Log ==="
         @desyncLogLines << "Context: Battle#{' (includes RNG diagnostics)' if $DEBUG}"
@@ -120,7 +120,6 @@ class PokeBattle_CableClub < PokeBattle_Battle
         @desyncLogLines << "Opponent: #{opponent.name}"
         @desyncLogLines << "Started: #{Time.now}"
         @desyncLogLines << ("=" * 40)
-        @desyncLogFilename = nil
     end
 
     # The relay server generates the random values and sends both peers the same
@@ -313,11 +312,10 @@ class PokeBattle_CableClub < PokeBattle_Battle
         end
     end
 
-    # Writes the buffered desync log to disk, unless it was already written. Returns its
-    # path, or nil if it couldn't be written, as CableClub.write_desync_log does: a desync
-    # is handled after this, so it mustn't raise.
+    # Writes the buffered desync log to disk. Returns its path, or nil if it couldn't be
+    # written, as CableClub.write_desync_log does: a desync is handled after this, so it
+    # mustn't raise.
     def pbWriteDesyncLog(footer)
-        return @desyncLogFilename if @desyncLogFilename
         makeFolder("Analysis")
         timestamp = Time.now.strftime("%Y%m%d_%H%M%S")
         filename = "Analysis/desync_log_client#{@client_id}_#{timestamp}.txt"
@@ -325,7 +323,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
             @desyncLogLines.each { |line| f.puts(line) }
             footer.each { |line| f.puts(line) }
         end
-        return @desyncLogFilename = filename
+        return filename
     rescue StandardError
         return nil
     end
@@ -342,18 +340,6 @@ class PokeBattle_CableClub < PokeBattle_Battle
         ]
         footer.concat((error.backtrace || []).map { |line| "  #{line}" })
         pbWriteDesyncLog(footer)
-    end
-
-    def dispose
-        if $DEBUG
-            pbWriteDesyncLog([
-                                 "=== Battle Ended ===",
-                                 "Total RNG calls: #{@rngCalls}",
-                                 "Decision: #{@decision}",
-                                 "Ended: #{Time.now}"
-                             ])
-        end
-        super
     end
 
     def pbRun(idxPokemon, duringBattle = false)

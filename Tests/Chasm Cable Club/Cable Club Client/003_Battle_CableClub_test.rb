@@ -298,32 +298,6 @@ class BattleCableClubTest < Minitest::Test
         end
     end
 
-    def test_a_desync_log_that_failed_is_written_on_the_next_try
-        battle = OfflineCableClubBattle.new([1, 1])
-        unwritable = ->(*) { raise Errno::EACCES }
-
-        Dir.mktmpdir do |dir|
-            Dir.chdir(dir) do
-                File.stub(:open, unwritable) { battle.pbWriteDesyncLog([]) }
-
-                assert_path_exists battle.pbWriteDesyncLog([])
-            end
-        end
-    end
-
-    def test_a_written_desync_log_is_not_written_again
-        battle = OfflineCableClubBattle.new([1, 1])
-
-        Dir.mktmpdir do |dir|
-            Dir.chdir(dir) do
-                path = battle.pbWriteDesyncLog(["first"])
-                again = battle.pbWriteDesyncLog(["second"])
-
-                assert_equal [path, ["first"]], [again, File.readlines(path, chomp: true)]
-            end
-        end
-    end
-
     def test_the_peers_index_flips_the_side_but_keeps_no_battler
         assert_equal([-1, 1, 0, 3, 2, 5, 4], (-1..5).map { |index| CableClub.peer_index(index) })
     end
@@ -765,6 +739,9 @@ class CableClubNetworkWaitTest < Minitest::Test
     end
 
     Opponent = Struct.new(:full_name)
+    Battler = Struct.new(:foe) do
+        def opposes? = foe
+    end
     MessageWindow = Struct.new(:letterbyletter, :text)
 
     # Shows a wait's status in its message window, noting each window shown and each frame's text.
@@ -793,6 +770,7 @@ class CableClubNetworkWaitTest < Minitest::Test
             @random_batch_pending = false
             @random_source = BattleRandomSource.new(mode: :network_replay, log: [], rolls: [])
             @opponent = [Opponent.new("Rival Blue")]
+            @battlers = [Battler.new(false)]
             @decision = 0
             @messages = []
         end
@@ -874,5 +852,74 @@ class CableClubNetworkWaitTest < Minitest::Test
         battle.pbEnsureRandomAvailable(3)
 
         assert_equal [["request_random,1,64"], [5, 6, 7]], [socket.written, battle.random_source.log]
+    end
+
+    def forfeit(battle, confirmed)
+        battle.stub(:pbSEPlay, nil) { battle.stub(:pbDisplayConfirmSerious, confirmed) { battle.pbRun(0) } }
+    end
+
+    # The peer's message already on its way is dropped, so the next wait sees only what follows.
+    def test_forfeiting_tells_the_server_and_drops_the_peers_next_message
+        socket = PeerSocket.new("choices", "ok")
+        battle = NetworkBattle.new(socket)
+        result = forfeit(battle, true)
+        seen = []
+        battle.pbWaitForMessage { |type, _record| seen.push(type) }
+
+        assert_equal [1, 3, ["forfeit"], [:ok]], [result, battle.decision, socket.written, seen]
+    end
+
+    def test_declining_to_forfeit_tells_the_server_nothing
+        socket = PeerSocket.new
+        result = forfeit(NetworkBattle.new(socket), false)
+
+        assert_equal [0, []], [result, socket.written]
+    end
+end
+
+# A battle built as do_battle builds it, through the real battle's initializer.
+class CableClubStartTest < Minitest::Test
+    include RulesHelpers
+
+    def setup
+        create_type(id: :NORMAL)
+        create_ability(id: :RUNAWAY)
+        create_species(id: :EEVEE, abilities: [:RUNAWAY], happiness: 0)
+        $PokemonTemp = CableClubRecordingTest::PokemonTemp.new([])
+        $Trainer = Player.new("Luna", :PLAYER)
+        $Trainer.party = [make_pokemon(:EEVEE, level: 20)]
+        @partner = NPCTrainer.new("Blue", :RIVAL)
+        @partner_party = [make_pokemon(:EEVEE, level: 20)]
+        @socket = CableClubNetworkWaitTest::PeerSocket.new
+    end
+
+    def teardown
+        $Trainer = $PokemonTemp = nil
+    end
+
+    def start_battle = PokeBattle_CableClub.new(Connection.new(@socket), 1, nil, $Trainer.party, @partner_party, @partner)
+
+    # The server keeps a random stream per battle, numbered as each peer begins it.
+    def test_a_battle_asks_the_server_for_its_first_values_as_it_begins
+        start_battle
+
+        assert_equal ["request_random,1,#{PokeBattle_CableClub::RANDOM_BATCH_SIZE}"], @socket.written
+    end
+
+    # Tribes count the opponent's party through their trainer.
+    def test_the_opponent_is_given_their_party_and_its_own_ai
+        battle = start_battle
+
+        assert_same @partner_party, @partner.party
+        assert_instance_of PokeBattle_CableClub_AI, battle.battleAI
+    end
+
+    def test_a_desync_log_names_the_client_and_both_players
+        battle = start_battle
+        lines = Dir.mktmpdir do |dir|
+            Dir.chdir(dir) { File.readlines(battle.pbWriteDesyncLog([]), chomp: true) }
+        end
+
+        assert_equal ["Client ID: 1", "Player: Luna", "Opponent: Blue"], lines[2..4]
     end
 end

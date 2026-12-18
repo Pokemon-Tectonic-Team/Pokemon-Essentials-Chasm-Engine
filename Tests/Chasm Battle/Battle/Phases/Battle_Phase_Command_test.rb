@@ -318,3 +318,60 @@ class BattlePhaseCommandTest < Minitest::Test
         assert_equal :LEFTOVERS, LoopBattle.new(loop_battlers, []).getRandomHeldItem
     end
 end
+
+# Auto-testing's changes to the parties of a battle built for real, before any battler is out.
+class AutoTestingChangesTest < Minitest::Test
+    include RulesHelpers
+
+    PokemonTemp = Struct.new(:regionalDexes)
+
+    def setup
+        create_type(id: :NORMAL)
+        create_ability(id: :RUNAWAY)
+        create_species(id: :EEVEE, abilities: [:RUNAWAY], happiness: 0, gender_ratio: :Genderless)
+        create_item(id: :LEFTOVERS, pocket: 5)
+        $PokemonTemp = PokemonTemp.new([])
+        $Trainer = Player.new("Luna", :PLAYER)
+        $Trainer.party = [make_pokemon(:EEVEE, level: 20)]
+        @opponent = NPCTrainer.new("Blue", :RIVAL)
+        @opponent.party = [make_pokemon(:EEVEE, level: 20)]
+    end
+
+    def teardown
+        $Trainer = $PokemonTemp = nil
+    end
+
+    # Notes each Pokémon it's told a battler changed to.
+    class Scene
+        attr_reader :changed
+
+        def initialize = @changed = []
+        def pbChangePokemon(index, pokemon) = @changed.push([index, pokemon])
+    end
+
+    def battle(boss:)
+        battle = PokeBattle_Battle.new(Scene.new, $Trainer.party, @opponent.party, $Trainer, @opponent)
+        battle.bossBattle = boss
+        battle
+    end
+
+    def held_items = [$Trainer.party, @opponent.party].map { |party| party[0].items }
+
+    # The player's Pokémon is out, so it changes as a battler instead, keeping its items.
+    def test_a_party_member_out_of_battle_gets_a_random_held_item
+        battle = battle(boss: false)
+        battler = PokeBattle_Battler.new(battle, 0)
+        battler.pbInitialize($Trainer.party[0], 0)
+        battle.battlers[0] = battler
+        battle.changesForAutoTesting
+
+        assert_equal [[], [:LEFTOVERS]], held_items
+        assert_equal [[0, $Trainer.party[0]]], battle.scene.changed
+    end
+
+    def test_a_boss_battle_keeps_its_parties
+        battle(boss: true).changesForAutoTesting
+
+        assert_equal [[], []], held_items
+    end
+end

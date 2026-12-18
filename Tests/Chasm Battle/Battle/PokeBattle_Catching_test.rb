@@ -97,3 +97,41 @@ class PokeBattleCatchingTest < Minitest::Test
         assert_operator threshold(:POISON, 4), :>, threshold(:SLEEP)
     end
 end
+
+# The debug capture test, which throws at a battler in a battle built for real.
+class CaptureTestTest < Minitest::Test
+    include RulesHelpers
+
+    PokemonTemp = Struct.new(:regionalDexes)
+
+    def setup
+        create_type(id: :PSYCHIC)
+        create_ability(id: :PRESSURE)
+        create_species(id: :MEWTWO, types: [:PSYCHIC], abilities: [:PRESSURE], happiness: 0, gender_ratio: :Genderless)
+        GameData::TrainerType.register({ id: :PLAYER })
+        %i[CATCHINGCHARM MAGNETICGAUNTLET].each { |id| create_item(id: id) }
+        $PokemonTemp = PokemonTemp.new([])
+        $Trainer = Player.new("Luna", :PLAYER)
+        $Trainer.party = [make_pokemon(:MEWTWO)]
+        @tester = NPCTrainer.new("Tester", :BATTLEGIRL)
+        @tester.party = [make_pokemon(:MEWTWO)]
+    end
+
+    def teardown
+        $Trainer = $PokemonTemp = nil
+    end
+
+    # Every shake passes at the base chance, so every throw catches.
+    def test_the_capture_rate_is_reported_over_the_trials
+        lines = []
+        stub(:pbNewBattleScene, nil) do
+            stub(:pbLoadTrainer, @tester) do
+                PokeBattle_Battle.stub(:captureThresholdCalcInternals, PokeBattle_Battle::CATCH_BASE_CHANCE) do
+                    stub(:echoln, ->(line) { lines.push(line) }) { runCaptureTest(:MEWTWO, 50, 0.2, :SLEEP, :ULTRABALL, 3) }
+                end
+            end
+        end
+
+        assert_equal "The pokemon was captured 100.0 percent of the time in 3 trials.", lines[-2]
+    end
+end
