@@ -231,7 +231,7 @@ class PokeBattle_Battler
         return unless move # if move was not chosen somehow
 
         # Make extra move choices
-        @recorded_choice = move.resolutionChoice(self, @replayed_choice)
+        @battle.recordResolutionChoice(move.resolutionChoice(self, @battle.nextReplayedChoice))
 
         # Subtract PP
         if !specialUsage && !pbReducePP(move)

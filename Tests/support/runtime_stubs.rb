@@ -351,11 +351,15 @@ module Input
     def self.press?(_button)
         return false
     end
+
+    def self.repeat?(_button)
+        return false
+    end
 end
 
 # RGSS's load_data: the Marshalled object in the file
 def load_data(filename)
-    return Marshal.load(File.binread(filename)) # rubocop:disable Security/MarshalLoad -- only the game's own data files
+    return Marshal.load(File.binread(filename))
 end
 
 # mkxp-z's own RPG::Cache starts the cache the game's RPG_Cache.rb fills.
@@ -380,7 +384,8 @@ module System
         return "Linux"
     end
 
-    # A non-US locale, so the MoveDex shows metric units.
+    # A non-US locale, so the MoveDex shows metric units. The game's pbGetLanguage reads only the
+    # language part, so every new trainer's language is still English.
     def self.user_language
         return "en_GB"
     end

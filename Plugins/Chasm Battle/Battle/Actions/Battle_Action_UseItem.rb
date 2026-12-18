@@ -2,13 +2,13 @@ class PokeBattle_Battle
     #=============================================================================
     # Choosing to use an item
     #=============================================================================
-    def pbCanUseItemOnPokemon?(item, pkmn, battler, scene, showMessages = true)
+    def pbCanUseItemOnPokemon?(_item, pkmn, battler, scene, showMessages = true)
         if !pkmn || pkmn.egg?
             scene.pbDisplay(_INTL("It won't have any effect.")) if showMessages
             return false
         end
         # Embargo
-        if battler && battler.effectActive?(:Embargo)
+        if battler&.effectActive?(:Embargo)
             if showMessages
                 scene.pbDisplay(_INTL("Embargo's effect prevents the item's use on {1}!",
                    battler.pbThis(true)))
@@ -60,17 +60,18 @@ class PokeBattle_Battle
 
     def pbReturnUnusedItemToBag(item, idxBattler)
         return if item.nil?
+        return if @is_replayed # A replay takes no items out to use them
         itemData = GameData::Item.get(item)
         return if itemData.battle_use == 0 || !itemData.consumed_after_use?
         if pbOwnedByPlayer?(idxBattler)
-            if $PokemonBag && $PokemonBag.pbCanStore?(item)
+            if $PokemonBag&.pbCanStore?(item)
                 $PokemonBag.pbStoreItem(item)
             else
                 raise _INTL("Couldn't return unused item to Bag somehow.")
             end
         else
             items = pbGetOwnerItems(idxBattler)
-            items.push(item) if items
+            items&.push(item)
         end
     end
 
@@ -127,6 +128,8 @@ class PokeBattle_Battle
         battler = @battlers[idxBattler]
         if ItemHandlers.triggerUseInBattle(item, battler, self)
             @choices[userBattler.index][1] = nil # Delete item from choice
+        elsif @is_replayed
+            return # The ball never left the Bag
         elsif $PokemonBag&.pbCanStore?(item)
             $PokemonBag.pbStoreItem(item)
         else

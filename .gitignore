@@ -33,3 +33,6 @@ Build files/Releases/
 .env
 .rubocop-https*
 /coverage/
+LocalPresets/
+__pycache__/
+/.venv/

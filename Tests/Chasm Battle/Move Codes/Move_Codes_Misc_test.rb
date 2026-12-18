@@ -74,4 +74,48 @@ class MiscMoveCodesTest < Minitest::Test
         assert lunatic_pulse(:Moonglow).first.shouldHighlight?(nil, nil)
         refute lunatic_pulse(:None).first.shouldHighlight?(nil, nil)
     end
+
+    # resolutionChoice of the moves that let the user pick
+
+    # What move_class's resolutionChoice asks pbChooseOption, after the last option is picked.
+    def asked_choice(move_class)
+        move = make_move(move_class, id: :"#{move_class.name.upcase}")
+        asked = nil
+        chooser = lambda { |_user, options, names, prompt, replayed, ai_default_index: 0|
+            (asked = [options, names, prompt, replayed, ai_default_index]) && options.last
+        }
+        move.stub(:pbChooseOption, chooser) { move.resolutionChoice(TestBattler.new, :replayed) }
+        [asked, move.instance_variable_get(:@chosenForm) || move.instance_variable_get(:@chosenMove)]
+    end
+
+    def create_forms(species, names)
+        create_species(id: species, species: species)
+        names.each.with_index(1) { |name, form| create_species(id: :"#{species}_#{form}", species: species, form: form, form_name: name) }
+    end
+
+    def test_genotheosis_offers_both_mega_forms_and_the_ai_takes_the_second
+        create_forms(:MEWTWO, ["Mega X", "Mega Y"])
+        expected = [[[1, 2], ["Mega X", "Mega Y"], "Which form should Test take?", :replayed, 1], 2]
+
+        assert_equal expected, asked_choice(PokeBattle_Move_ChangeUserMewtwoChoiceOfForm)
+    end
+
+    def test_mutate_offers_three_forms_and_the_ai_takes_the_second
+        create_forms(:DEOXYS, %w[Attack Defense Speed])
+        expected = [[[1, 2, 3], %w[Attack Defense Speed], "Which form should Test take?", :replayed, 1], 3]
+
+        assert_equal expected, asked_choice(PokeBattle_Move_ChangeUserDeoxysChoiceOfForm)
+    end
+
+    def test_the_elemental_moves_offer_their_four_moves_by_name
+        {
+            PokeBattle_Move_UseChoiceOfElementalFangs => %i[FIREFANG ICEFANG HYDROFANG THUNDERFANG],
+            PokeBattle_Move_UseChoiceOfElementalCrunches => %i[SEARINGCRUNCH GLACIALCRUNCH AQUATICCRUNCH VOLTCRUNCH],
+        }.each do |move_class, moves|
+            moves.each { |id| create_move(id: id, name: id.to_s.capitalize) }
+            expected = [[moves, moves.map { |id| id.to_s.capitalize }, "Which move should Test use?", :replayed, 0], moves.last]
+
+            assert_equal expected, asked_choice(move_class), move_class.name
+        end
+    end
 end

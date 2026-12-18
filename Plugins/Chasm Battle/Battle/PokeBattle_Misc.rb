@@ -1,5 +1,46 @@
 class PokeBattle_Battle
-    def pbRandom(x); return rand(x); end
+    def pbRandom(x); return rand(x); end # rubocop:disable Chasm/RawRandom -- the unsynced default, which synced battles override
+
+    # Picks one element of array the same way pbRandom rolls dice - live/plain battles just
+    # sample normally, but recorded/replayed battles route this through their random source
+    # so the pick can be replayed exactly instead of drifting from Array#sample's own RNG.
+    def pbRandomSample(array); return array.sample; end # rubocop:disable Chasm/RawRandom -- the unsynced default, which synced battles override
+
+    # Runs the block with pbRandom and pbRandomSample off the battle's random source, for work
+    # that runs only while recording, or on only one Cable Club client. An ordinary battle has
+    # no source.
+    def pbWithoutSyncedRandom
+        return yield
+    end
+
+    # Has the battler's owner pick one of the options outside a move's use, as an ability may:
+    # the player through a prompt, the AI by ai_default_index, or at random if that is nil.
+    def pbChooseTriggeredOption(battler, options, optionNames, prompt, ai_default_index: nil)
+        return options[0] if options.length <= 1
+        return @decision_sync.choose_option(battler, options, optionNames, prompt, nil, ai_default_index) do
+            next pbRandomSample(options) if @autoTesting
+            unless battler.pbOwnedByPlayer? # Trainer AI
+                next ai_default_index.nil? ? pbRandomSample(options) : options[ai_default_index]
+            end
+            chosenIndex = @decision_sync.option_choice(battler.index)
+            if chosenIndex.nil?
+                chosenIndex = @scene.pbChooseWithThinkingLoop(prompt, optionNames)
+                @decision_sync.record_option_choice(battler.index, chosenIndex)
+            end
+            next options[chosenIndex]
+        end
+    end
+
+    # Asks the player a yes/no question whose answer a replay needs, outside the command phase.
+    # Answers share one queue, apart from the battlers' options: the question may be about an
+    # NPC partner's battler, and a replay takes an option queued for one as a Cable Club peer's.
+    def pbRecordedConfirm(msg)
+        replayed = @decision_sync.option_choice(:confirm)
+        return replayed unless replayed.nil?
+        answer = pbDisplayConfirm(msg) ? true : false
+        @decision_sync.record_option_choice(:confirm, answer)
+        return answer
+    end
 
     #=============================================================================
     # Information about the type and size of the battle
@@ -36,7 +77,7 @@ class PokeBattle_Battle
     def maxBattlerIndex
         player = 0
         opp = 1
-        # cable club messes with the order of battlers to ensure consistency
+        # cable club goes through the battlers in a synced order (pbSyncedBattlerIndices)
         # so we have to do the same here to get the sides right
         # doesn't matter in balanced matches but comes up with avatar summons
         if @client_id == 1
