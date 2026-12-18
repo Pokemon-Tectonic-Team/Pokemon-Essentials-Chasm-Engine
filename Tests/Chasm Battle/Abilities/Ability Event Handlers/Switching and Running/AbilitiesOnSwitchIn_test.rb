@@ -79,4 +79,19 @@ class AbilitiesOnSwitchInTest < Minitest::Test
 
         assert_equal [[first, last], [0, 1], first], [battle.party, battle.party_order, battler.became]
     end
+
+    # A side's active effects, by turns left; only the screens count.
+    ScreenSide = Struct.new(:index, :effects) do
+        def eachEffect(_onlyActive)
+            effects.each { |effect, turns| yield effect, turns, Struct.new(:is_screen?).new(effect != :Spikes) }
+        end
+    end
+    ScreenBattle = Struct.new(:sides)
+
+    # Each screen scores 20, plus 10 a turn left: gained when the foe's, lost when ours.
+    def test_screen_cleaners_ai_score_weighs_the_screens_on_each_side
+        battle = ScreenBattle.new([ScreenSide.new(0, { Reflect: 1, Spikes: 3 }), ScreenSide.new(1, { LightScreen: 4 })])
+
+        assert_equal 30, BattleHandlers.triggerAbilityOnSwitchIn(:SCREENCLEANER, TestBattler.new(index: 0), battle, true)
+    end
 end

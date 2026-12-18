@@ -204,4 +204,62 @@ class PokemonTest < Minitest::Test
     def test_with_no_type_setting_item_there_is_no_type_setter_item
         assert_nil charmander.typeSetterItem
     end
+
+    # What form= reads from the player: the Pokédex, which notes what it registers.
+    Pokedex = Struct.new(:registered) do
+        def register(pokemon) = registered.push(pokemon)
+    end
+    PlayerWithDex = Struct.new(:pokedex)
+
+    def test_a_new_form_is_registered_in_the_players_pokedex
+        pokemon = charmander
+        $Trainer = PlayerWithDex.new(Pokedex.new([]))
+        pokemon.form = 1
+
+        assert_equal [pokemon], $Trainer.pokedex.registered
+    ensure
+        $Trainer = nil
+    end
+
+    # Such as a Pokémon built before the player exists, or for a Cable Club peer.
+    def test_a_form_is_set_without_a_player_or_pokedex
+        pokemon = charmander
+        forms = [nil, PlayerWithDex.new(nil)].map do |player|
+            $Trainer = player
+            pokemon.form = 1
+            pokemon.form
+        end
+
+        assert_equal [1, 1], forms
+    ensure
+        $Trainer = nil
+    end
+
+    # The fear icon comes after the fainted one, which follows the statuses' own.
+    def test_an_afraid_pokemon_shows_the_fear_icon
+        pokemon = charmander
+        pokemon.becomeAfraid
+
+        assert_equal (GameData::Status::DATA.keys.length / 2) + 1, pokemon.getStatusImageIndex
+    end
+
+    def test_taking_a_ribbon_removes_only_that_one
+        %i[CHAMPION EFFORT].each_with_index { |id, number| GameData::Ribbon.register({ id: id, id_number: number }) }
+        pokemon = charmander
+        %i[CHAMPION EFFORT].each { |id| pokemon.giveRibbon(id) }
+        pokemon.takeRibbon(:CHAMPION)
+
+        assert_equal [:EFFORT], pokemon.ribbons
+    end
+
+    def test_choosing_no_ball_keeps_the_pokemon_in_its_own
+        create_item(id: :POKEBALL, name: "Poké Ball")
+        pokemon = charmander
+        messages = []
+        pokemon.stub(:pbMessage, ->(message) { messages.push(message) }) do
+            pokemon.stub(:pbChoosePokeball, nil) { pokemon.stub(:pbGet, :NONE) { pokemon.switchBall } }
+        end
+
+        assert_equal ["Choose the Poké Ball to put Char into.", "You decide to keep Char in its Poké Ball."], messages
+    end
 end

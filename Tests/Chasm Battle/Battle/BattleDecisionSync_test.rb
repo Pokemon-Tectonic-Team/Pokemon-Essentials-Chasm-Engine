@@ -115,6 +115,10 @@ class BattleDecisionSyncTest < Minitest::Test
         assert_nil source.resolution_choice(0, 0, 1)
     end
 
+    def test_a_resolution_choice_for_a_battler_with_no_record_this_turn_replays_nil
+        assert_nil source.resolution_choice(2, 0, 1)
+    end
+
     def test_switch_choices_replay_per_battler_in_order
         @sink.record_switch_choice(0, 3)
         @sink.record_switch_choice(1, 4)
@@ -209,5 +213,11 @@ class BattleDecisionSyncTest < Minitest::Test
         @sink.record_command_choice(0, 0, 1, [:UseItem, :POTION, 1, nil])
 
         assert_equal [:UseItem, :POTION, 1, nil], source.command_choice(0, 0, 1)
+    end
+
+    def test_no_choice_is_recorded_as_nil
+        @sink.record_command_choice(0, 0, 1, nil)
+
+        assert_equal [nil], @choices[0][0]
     end
 end

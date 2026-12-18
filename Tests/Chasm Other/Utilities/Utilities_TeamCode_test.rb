@@ -1,3 +1,4 @@
+require "tmpdir"
 require_relative "../../support/test_helper"
 
 class UtilitiesTeamCodeTest < Minitest::Test
@@ -186,6 +187,61 @@ class UtilitiesTeamCodeTest < Minitest::Test
         read_team_code("Tests/no_such_teamcode.txt")
 
         assert_equal [["Could not read team code from Tests/no_such_teamcode.txt."], 1], [@shown, @logged.length]
+    end
+
+    # The messages read_team_code shows for a file holding the code given.
+    def shown_reading(code)
+        @shown = []
+        Dir.mktmpdir do |dir|
+            path = File.join(dir, "teamcode.txt")
+            File.write(path, code)
+            read_team_code(path)
+        end
+        @shown
+    end
+
+    def test_a_code_in_another_layout_points_to_the_tectonic_export
+        expected = ["Error reading team code. Make sure you're using the right format by clicking Advanced > Export for Tectonic on the website."]
+
+        assert_equal expected, shown_reading(team_code(encoding: 1 << ENCODING_SHIFT))
+    end
+
+    def test_a_code_this_game_cant_load_says_why
+        expected = ["Couldn't load the team code. Charmander is level 0, but levels go from 1 to #{GameData::GrowthRate.max_level}. " \
+                    "The code may come from a different version of the game."]
+
+        assert_equal expected, shown_reading(team_code(level: 0))
+    end
+
+    def test_a_pokemon_with_no_species_refuses_the_code
+        assert_raises(TeamCodeFormatError) { decode_team(team_code(species: "")) }
+    end
+
+    # Cut after the form byte, so the next read finds nothing at all.
+    def test_a_code_cut_off_between_fields_refuses_the_code
+        bytes = team_code.tr("-_", "+/").unpack1("m")
+        cut = [bytes[0...-4]].pack("m0").tr("+/", "-_").delete("=")
+
+        assert_raises(TeamCodeFormatError) { decode_team(cut) }
+    end
+
+    def test_a_release_version_has_no_dev_label
+        version = (3 << VERSION_MAJOR_SHIFT) | (1 << VERSION_MINOR_SHIFT) | (2 << VERSION_PATCH_SHIFT)
+
+        assert_equal "3.1.2", format_team_code_game_version(version)
+    end
+
+    # Empty party slots are skipped.
+    def test_an_encoded_team_decodes_to_the_same_pokemon
+        mon = Pokemon.new(:CHARMANDER, 12)
+        mon.ability_index = 1
+        mon.setItems(%i[PRISM LEFTOVERS])
+        mon.itemTypeChosen = :FIRE
+        mon.ev[:SPEED] = 4
+        decoded = decode_team(encode_team([mon, nil])).first
+
+        assert_equal [12, :SOLARPOWER, %i[PRISM LEFTOVERS], :FIRE, 4, %i[SCRATCH]],
+            [decoded.level, decoded.ability_id, decoded.items, decoded.itemTypeChosen, decoded.ev[:SPEED], decoded.moves.map(&:id)]
     end
 
     # read_team_code shows the player messages through pbMessage, which resolves to this.

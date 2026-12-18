@@ -8,14 +8,18 @@ class BattleDecisionSyncTeeTest < Minitest::Test
     class PeerFake < BattleDecisionSync::Backend
         attr_reader :sent
 
-        def initialize(switch: nil, option: nil)
+        def initialize(switch: nil, option: nil, command: nil)
             super()
             @switch = switch
             @option = option
+            @command = command
             @sent = []
         end
 
         def switch_choice(_battler_index) = @switch
+        def option_choice(_battler_index) = @option
+        def resolution_choice(*) = @option
+        def command_choice(*) = @command
         def record_switch_choice(battler_index, choice) = @sent.push([battler_index, choice])
         def choose_option(_user, _options, *) = @option.nil? ? yield : @option
     end
@@ -74,5 +78,13 @@ class BattleDecisionSyncTeeTest < Minitest::Test
         backend.record_option_choice(0, 1)
 
         assert_equal [[:UseMove, 0, nil, 0, nil, :FIRE], { 0 => [1] }], [@choices[0][1][0], @options]
+    end
+
+    # The battle records these itself, through the record_ calls.
+    def test_the_peers_command_resolution_and_option_choices_pass_through_unrecorded
+        backend = tee(PeerFake.new(option: :WATER, command: [:SwitchOut, 2, nil]))
+        answers = [backend.command_choice(1, 0, 1), backend.resolution_choice(1, 0, 1), backend.option_choice(1)]
+
+        assert_equal [[[:SwitchOut, 2, nil], :WATER, :WATER], [[[], []]], {}], [answers, @choices, @options]
     end
 end

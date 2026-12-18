@@ -12,7 +12,7 @@ class BattleCableClubTest < Minitest::Test
         end
         Battler = Struct.new(:getMoves)
 
-        attr_accessor :choices, :megaEvolution, :battlers, :commandPhasesThisRound
+        attr_accessor :choices, :megaEvolution, :battlers, :commandPhasesThisRound, :struggle
         attr_reader :loops, :sent, :desyncLogLines
         attr_writer :incoming
 
@@ -117,6 +117,105 @@ class BattleCableClubTest < Minitest::Test
         battle = OfflineCableClubBattle.new([1, 3])
 
         assert_equal([nil, nil, []], [1, 3].map { |index| backend(battle).command_choice(index, 0, 1) } + [battle.sent])
+    end
+
+    # The choices sent by the player's single battler, after the peer's battle_data arrives.
+    def sent_single_choice(choice, mega: -1)
+        battle = OfflineCableClubBattle.new([1, 1])
+        battle.megaEvolution[0][0] = mega
+        choose(battle, 0 => choice)
+        battle.incoming = "battle_data,0,mechanic,-1,choice,None,0,,-1"
+        backend(battle).command_choice(1, 0, 1)
+        battle.sent.first[1]
+    end
+
+    # Each client sees itself as trainer 0.
+    def test_a_mega_evolution_is_sent_as_the_peers_trainer_index
+        assert_equal "mechanic,1,choice,UseMove,0,true,0", sent_single_choice([:UseMove, 0, :move, 1], mega: 0)
+    end
+
+    def test_an_unpicked_target_in_a_single_battle_is_sent_as_the_only_foe
+        assert_equal "mechanic,-1,choice,UseMove,0,true,0", sent_single_choice([:UseMove, 0, :move, -1])
+    end
+
+    def test_a_received_struggle_is_the_battles_struggle
+        battle = OfflineCableClubBattle.new([1, 1])
+        battle.battlers[1] = OfflineCableClubBattle::Battler.new(%i[tackle])
+        choose(battle, 0 => [:UseMove, 0, :move, 1])
+        battle.incoming = "battle_data,0,mechanic,-1,choice,UseMove,-1,true,0"
+        battle.struggle = :struggle
+
+        assert_equal [:UseMove, -1, :struggle, 0], backend(battle).command_choice(1, 0, 1)
+    end
+
+    def received_by_command_choice(incoming)
+        battle = OfflineCableClubBattle.new([1, 1])
+        choose(battle, 0 => [:None, 0, nil, -1])
+        battle.incoming = incoming
+        backend(battle).command_choice(1, 0, 1)
+    end
+
+    def test_an_unknown_field_in_battle_data_raises_a_desync
+        assert_raises(CableClub::DesyncError) { received_by_command_choice("battle_data,0,shrug") }
+    end
+
+    def test_an_unknown_message_instead_of_battle_data_raises_a_desync
+        assert_raises(CableClub::DesyncError) { received_by_command_choice("switch,0,3") }
+    end
+
+    def test_the_players_own_replacement_is_left_to_the_prompt
+        battle = OfflineCableClubBattle.new([1, 1])
+
+        assert_nil(battle.stub(:pbOwnedByPlayer?, true) { backend(battle).switch_choice(0) })
+    end
+
+    def received_switch(incoming)
+        battle = OfflineCableClubBattle.new([1, 1])
+        battle.incoming = incoming
+        battle.stub(:pbOwnedByPlayer?, false) { backend(battle).switch_choice(1) }
+    end
+
+    def test_the_opponents_replacement_is_received
+        assert_equal 3, received_switch("switch,0,3")
+    end
+
+    def test_an_unknown_message_instead_of_a_switch_raises_a_desync
+        assert_raises(CableClub::DesyncError) { received_switch("resolution_choice,0,3") }
+    end
+
+    def sent_switch(owned)
+        battle = OfflineCableClubBattle.new([1, 1])
+        battle.stub(:pbOwnedByPlayer?, owned) { backend(battle).record_switch_choice(0, 2) }
+        battle.sent
+    end
+
+    def test_only_the_players_own_replacement_is_sent
+        assert_equal [[[:switch, "2"]], []], [sent_switch(true), sent_switch(false)]
+    end
+
+    OptionUser = Struct.new(:owned) do
+        def pbOwnedByPlayer? = owned
+    end
+
+    def test_the_players_option_is_prompted_for_and_sent
+        battle = OfflineCableClubBattle.new([1, 1])
+        chosen = backend(battle).choose_option(OptionUser.new(true), %i[FIRE WATER], [], "", nil, 0) { :WATER }
+
+        assert_equal [:WATER, [[:resolution_choice, "1"]]], [chosen, battle.sent]
+    end
+
+    def received_option(incoming)
+        battle = OfflineCableClubBattle.new([1, 1])
+        battle.incoming = incoming
+        backend(battle).choose_option(OptionUser.new(false), %i[FIRE WATER], [], "", nil, 0) { :FIRE }
+    end
+
+    def test_the_opponents_option_is_received
+        assert_equal :WATER, received_option("resolution_choice,0,1")
+    end
+
+    def test_an_unknown_message_instead_of_an_option_raises_a_desync
+        assert_raises(CableClub::DesyncError) { received_option("switch,0,1") }
     end
 
     def test_a_message_with_the_same_roll_count_passes_the_check

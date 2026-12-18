@@ -37,6 +37,7 @@ module PluginFiles
         "Chasm Game Data/Compiled Data/Trait.rb",
         "Chasm Game Data/Compiled Data/Like.rb",
         "Chasm Game Data/Compiled Data/Dislike.rb",
+        "Chasm Game Data/Compiled Data/Ribbons.rb",
         "Chasm Game Data/Compiled Data/RegionalDexes.rb",
         "Chasm Game Data/Static Data/Evolution.rb",
         "Chasm Game Data/Static Data/Stat.rb",

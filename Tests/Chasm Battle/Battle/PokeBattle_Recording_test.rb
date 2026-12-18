@@ -342,6 +342,94 @@ class BattleRecordingFormatTest < Minitest::Test
         assert_equal [avatar.to_record, true, avatar.totalhp, [:INTIMIDATE], [:TACKLE]],
                      [loaded.to_record, loaded.boss?, loaded.totalhp, loaded.extraAbilities, loaded.extraMoves]
     end
+
+    # Such as a foe trainer with no items of its own.
+    def test_a_side_without_items_is_saved_as_none
+        create_item(id: :POTION)
+        player = make_player
+        saved = saved_start(player: [player], opponent: nil, party1: player.party, party2: [], items: [nil, [:POTION]])
+
+        assert_equal [nil, [:POTION]], saved[:held_items]
+    end
+
+    def test_an_empty_party_slot_records_and_loads_as_nil
+        record = round_trip(PokeBattle_BattleRecorder.party_record([nil, make_pokemon(:EEVEE, level: 5)]))
+
+        assert_equal([nil, 5], PokeBattle_BattleRecorder.load_party(record).map { |pkmn| pkmn&.level })
+    end
+
+    # Runs the block in an empty folder, as the current battle with no save file loaded.
+    def in_empty_folder(&)
+        Dir.mktmpdir { |dir| Dir.chdir(dir, &) }
+    end
+
+    def test_a_battle_without_end_speeches_saves_them_as_empty
+        $game_variables = { LEVEL_CAP_VAR => 40 }
+        recorder = StartRecorder.new(player: [], opponent: nil, party1: [], party2: [])
+        saved = PokeBattle_BattleRecorder.decode_record(recorder.getBattleData)
+
+        assert_equal ["", ""], saved.values_at(:endSpeeches, :endSpeechesWin)
+    ensure
+        $game_variables = nil
+    end
+
+    # Such as a battle started from the title screen's debug options.
+    def test_a_battle_with_no_save_file_is_not_saved
+        recorder = StartRecorder.new(player: [], opponent: nil, party1: [], party2: [])
+
+        assert_empty(in_empty_folder do
+            recorder.saveBattle("Last battle")
+            Dir.children(".")
+        end)
+    end
+
+    def test_the_random_log_is_saved_to_the_analysis_folder
+        recorder = StartRecorder.new(player: [], opponent: nil, party1: [], party2: [])
+        recorder.random_log = %W[7\n 3\n]
+
+        assert_equal("7\n3\n", in_empty_folder do
+            Dir.mkdir("Analysis")
+            recorder.saveRandomLog("random_record.txt")
+            File.binread("Analysis/random_record.txt")
+        end)
+    end
+
+    def test_a_missing_record_cannot_be_opened
+        $current_save_file_name = "Saves/File1.rxdata"
+        error = in_empty_folder { assert_raises(RuntimeError) { Replayer.new(nil, "Battle") } }
+
+        assert_equal "Record Battle does not exist", error.message
+    ensure
+        $current_save_file_name = nil
+    end
+
+    # Stands in for PokeBattle_Battle's command phase, in which both battlers choose.
+    class CommandPhaseBattle
+        def pbCommandPhase = @choices = [[:UseMove, 0, nil, 1], [:SwitchOut, 2, nil, -1]]
+    end
+
+    # The recorder's own command phase, over a two-battler battle's choices.
+    class CommandRecorder < CommandPhaseBattle
+        include PokeBattle_BattleRecorder
+
+        def initialize # rubocop:disable Lint/MissingSuper -- skips the recorder's initialize, which would build a whole battle
+            @recorded_choices = []
+            @turnCount = 0
+            @commandPhasesThisRound = 0
+            @decision_sync = BattleDecisionSync::LogSinkBackend.new(recorded_choices: @recorded_choices, recorded_switches: {}, recorded_options: {})
+        end
+
+        def maxBattlerIndex = 1
+    end
+
+    # A skipped turn, such as one where every battler had to recharge, records no choices.
+    def test_a_turns_choices_are_recorded_and_a_skipped_turn_records_none
+        recorder = CommandRecorder.new
+        recorder.pbCommandPhase
+        recorder.recordSkippedTurn
+
+        assert_equal [[[[:UseMove, 0, nil, 1]], [[:SwitchOut, 2, nil, -1]]], []], recorder.recorded_choices
+    end
 end
 
 # A Poké Ball thrown in a recorded battle, then in its replay after the player's save has changed.

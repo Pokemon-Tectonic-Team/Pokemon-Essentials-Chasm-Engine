@@ -79,6 +79,10 @@ class PokeBattleMiscTest < Minitest::Test
         assert_equal [:only, 0], [battle.choose(PLAYERS, [:only]), battle.prompts]
     end
 
+    def test_an_ordinary_battle_runs_unsynced_work_as_it_is
+        assert_equal(:ran, OptionBattle.new(live).pbWithoutSyncedRandom { :ran })
+    end
+
     def test_the_players_pick_is_recorded_and_replays_without_a_prompt
         options = {}
         OptionBattle.new(sink(options), prompt_answer: 1).choose(PLAYERS)
