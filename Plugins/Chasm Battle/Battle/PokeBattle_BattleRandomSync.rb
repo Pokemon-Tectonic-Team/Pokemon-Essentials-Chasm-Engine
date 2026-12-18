@@ -26,8 +26,9 @@ module PokeBattle_BattleRandomSync
 
     private
 
-    # Hook: blocks until `count` values are buffered ahead of the cursor. Only
-    # Cable Club, whose rolls come from the server, needs it.
+    # Hook: makes sure `count` values are buffered ahead of the cursor. Cable Club
+    # waits for the server's; the replayer ends a cut-off recording
+    # (PokeBattle_BattleReplayer::RecordingEndedError).
     def pbEnsureRandomAvailable(count); end
 
     # Hook: records diagnostics about a roll.

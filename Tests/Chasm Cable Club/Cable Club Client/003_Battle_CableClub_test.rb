@@ -397,7 +397,6 @@ class CableClubRecordingTest < Minitest::Test
         assert_equal ["WARNING: Couldn't save the online battle's recording (Permission denied)"], warnings
     end
 
-    # Tribes count the partner's whole roster, not only the Pokémon picked.
     def test_a_saved_battle_holds_both_sides_as_they_started
         party = @player.party.map(&:to_record)
         partner = @partner.to_record
