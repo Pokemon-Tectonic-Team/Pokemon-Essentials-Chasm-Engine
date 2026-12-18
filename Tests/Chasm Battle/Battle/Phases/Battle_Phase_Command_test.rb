@@ -1,6 +1,6 @@
 require_relative "../../../support/test_helper"
 
-# INVESTIGATOR's alert, live and in a replay, and the replay's command phase.
+# INVESTIGATOR's alert, live and in a replay, the replay's command phase, and auto-testing's picks.
 class BattlePhaseCommandTest < Minitest::Test
     # A TestBattler whose foes are those given.
     class AlertBattler < TestBattler
@@ -256,6 +256,7 @@ class BattlePhaseCommandTest < Minitest::Test
         def pbEnemyCommandChosen(index) = @log.push([:chosen, index])
         def pbDefaultChooseEnemyCommand(index) = @log.push([:default, index])
         def pbChooseMovesBoss(index) = @log.push([:boss, index])
+        def pbEvaluateMoveTrainer(user, move) = @log.push([:evaluate, user.index, move.id])
     end
 
     # The real command loop over the given battlers, with each foe's choice read from recorded.
@@ -293,5 +294,27 @@ class BattlePhaseCommandTest < Minitest::Test
         battle.chooseAutoTesting(1)
 
         assert_equal [[:boss, 1], [:chosen, 1]], battle.battleAI.log
+    end
+
+    def test_an_auto_tested_trainer_uses_a_random_move_still_in_the_game
+        create_type(id: :NORMAL)
+        create_move(id: :OLDMOVE, cut: true)
+        create_move(id: :ZMOVE, zmove: true)
+        create_move(id: :TACKLE, total_pp: 35)
+        battlers = loop_battlers.each { |b| b.getMoves = [] }
+        battle = LoopBattle.new(battlers, [])
+        battle.chooseAutoTesting(1)
+        choice = battle.choices[1]
+
+        assert_equal [:UseMove, 0, :TACKLE, -1, :TACKLE], [*choice.values_at(0, 1), choice[2].id, choice[3], battlers[1].getMoves[0].id]
+        assert_equal [[:evaluate, 1, :TACKLE]], battle.battleAI.log
+    end
+
+    def test_an_auto_tested_held_item_is_one_that_can_be_held_other_than_a_mega_stone
+        create_item(id: :POTION, pocket: 2)
+        create_item(id: :VENUSAURITE, pocket: 5, flags: ["MegaStone"])
+        create_item(id: :LEFTOVERS, pocket: 5)
+
+        assert_equal :LEFTOVERS, LoopBattle.new(loop_battlers, []).getRandomHeldItem
     end
 end

@@ -201,6 +201,17 @@ class CableClubDesyncReportTest < Minitest::Test
         assert_equal ["Backtrace:", "  002_CableClub.rb:1"], lines[-2..]
     end
 
+    def test_a_desync_log_that_cant_be_written_gives_no_path
+        path = Dir.mktmpdir do |dir|
+            Dir.chdir(dir) do
+                File.write("Analysis", "")
+                CableClub.write_desync_log(1, CableClub::DesyncError.new("RNG mismatch"))
+            end
+        end
+
+        assert_nil path
+    end
+
     # @return [Array<String>] the messages the report shows
     def report(log_path)
         messages = []
@@ -247,13 +258,14 @@ class CableClubDoBattleTest < Minitest::Test
     class OnlineBattle
         attr_writer :endSpeechesWin, :endSpeeches, :items, :internalBattle
 
-        def initialize(log, outcome)
+        def initialize(log, outcome, single)
             @log = log
             @outcome = outcome
+            @single = single
         end
 
         def registerRules; end
-        def singleBattle? = true
+        def singleBattle? = @single
         def pbStartBattle = @outcome.call
         def pbDumpDesyncLog(_error) = "Analysis/desync.txt"
         def saveBattle(name) = @log.push([:saved, name])
@@ -276,17 +288,22 @@ class CableClubDoBattleTest < Minitest::Test
     end
 
     # Runs do_battle over a battle whose start, after taking both Pokémon's items, runs outcome.
-    def do_battle(outcome)
+    # The intro's style goes in @intro_styles.
+    def do_battle(outcome, single: true)
         battle = OnlineBattle.new(@log, lambda {
             [@mine, @theirs].each(&:removeItems)
             outcome.call
-        })
+        }, single)
+        @intro_styles = []
         stubs = {
             :pbNewBattleScene => Scene.new(@log),
             :pbGetTrainerBattleBGM => "bgm",
             :setBattleRule => nil,
             :pbPrepareBattle => nil,
-            :pbBattleAnimation => ->(_bgm, _style, _foes, &block) { block.call },
+            :pbBattleAnimation => lambda { |_bgm, style, _foes, &block|
+                @intro_styles.push(style)
+                block.call
+            },
             :pbSceneStandby => ->(&block) { block.call },
             :pbMessage => ->(text) { @log.push([:message, text]) },
             :notify_desync => ->(_connection, error) { @log.push([:notified, error.message]) },
@@ -316,6 +333,14 @@ class CableClubDoBattleTest < Minitest::Test
         assert_equal [true, expected], [desynced, @log]
     end
 
+    def test_singles_and_doubles_open_with_their_own_intros
+        do_battle(-> {})
+        single = @intro_styles
+        do_battle(-> {}, single: false)
+
+        assert_equal [[1], [3]], [single, @intro_styles]
+    end
+
     def test_a_disconnect_is_raised_once_the_battle_is_saved
         assert_raises(Connection::Disconnected) { do_battle(-> { raise Connection::Disconnected, "server disconnected" }) }
         assert_equal [[:end, 0], *PUT_BACK], @log
@@ -324,6 +349,10 @@ end
 
 # Where to connect, and the battle rules' arguments on the wire.
 class CableClubServerInfoTest < Minitest::Test
+    def teardown
+        $Trainer = nil
+    end
+
     # @return [Array] the host and port read with serverinfo.ini holding text
     def server_info(text)
         Dir.mktmpdir do |dir|
@@ -335,7 +364,7 @@ class CableClubServerInfoTest < Minitest::Test
     end
 
     def test_the_server_info_file_sets_the_host_and_port
-        assert_equal ["example.org", 1234], server_info("host = example.org\nport = 1234\n")
+        assert_equal ["example.org", 1234], server_info("; Cable Club\nhost = example.org\nport = 1234\n")
     end
 
     def test_a_port_out_of_range_is_ignored
@@ -352,9 +381,108 @@ class CableClubServerInfoTest < Minitest::Test
         assert_equal([[0, 1, 2, 3, 4, 5], [1, 0, 3, 2, 5, 4]], [0, 1].map { |id| CableClub.pokemon_order(id) })
     end
 
+    def test_only_the_two_clients_have_an_order
+        error = assert_raises(RuntimeError) { CableClub.pokemon_order(2) }
+
+        assert_equal "Unknown client_id: 2", error.message
+    end
+
+    def test_the_language_is_the_saves
+        $Trainer = Struct.new(:language).new(1)
+
+        assert_equal 1, CableClub.local_language
+    end
+
     def test_with_no_save_the_language_is_the_default
         $Trainer = nil
 
         assert_equal 2, CableClub.local_language
+    end
+end
+
+# The trade, party and summary screens a session opens, each behind a fade.
+class CableClubScreensTest < Minitest::Test
+    include RulesHelpers
+
+    # A new Pokédex reads the regional Dexes through $PokemonTemp, which the game loads from a file.
+    PokemonTemp = Struct.new(:regionalDexes)
+
+    # Records the calls made to it, answering with the given values.
+    class Screen
+        def initialize(log, answers = {})
+            @log = log
+            @answers = answers
+        end
+
+        def method_missing(name, *args)
+            @log.push([name, *args])
+            @answers[name]
+        end
+
+        # Not to call, or stub would call it rather than return it.
+        def respond_to_missing?(name, _include_private = false) = name != :call
+    end
+
+    def setup
+        create_type(id: :NORMAL)
+        create_ability(id: :RUNAWAY)
+        create_species(id: :EEVEE, abilities: [:RUNAWAY], happiness: 0)
+        create_species(id: :PIDGEY, abilities: [:RUNAWAY], happiness: 0, gender_ratio: :AlwaysMale)
+        $PokemonTemp = PokemonTemp.new([])
+        $Trainer = Player.new("Luna", :PLAYER)
+        $Trainer.party = [make_pokemon(:EEVEE)]
+        @log = []
+    end
+
+    def teardown
+        $Trainer = $PokemonTemp = nil
+    end
+
+    def faded = ->(_z, &block) { block.call }
+
+    def run(...) = CableClub.stub(:pbFadeOutIn, faded) { CableClub.stub(:pbFadeOutInWithMusic, faded) { super } }
+
+    # Runs the block with the party scene and screen built over $Trainer's party as screen.
+    def with_party_screen(screen, &)
+        PokemonParty_Scene.stub(:new, :party_scene) do
+            PokemonPartyScreen.stub(:new, ->(scene, party) { @log.push([:screen, scene, party]) && screen }, &)
+        end
+    end
+
+    def test_a_traded_pokemon_takes_the_place_of_the_one_sent
+        mine = $Trainer.party[0]
+        theirs = make_pokemon(:PIDGEY)
+        PokemonTrade_Scene.stub(:new, Screen.new(@log)) do
+            CableClub.do_trade(0, Struct.new(:name).new("Blue"), theirs)
+        end
+
+        assert_equal [[:pbStartScreen, mine, theirs, "Luna", "Blue"], [:pbTrade], [:pbEndScreen]], @log
+        assert_equal [[theirs], true], [$Trainer.party, $Trainer.owned?(:PIDGEY)]
+    end
+
+    def test_the_pokemon_chosen_from_the_party_is_returned_once_it_closes
+        screen = Screen.new(@log, pbChoosePokemon: 0)
+        chosen = with_party_screen(screen) { CableClub.choose_pokemon }
+        expected = [[:screen, :party_scene, $Trainer.party], [:pbStartScene, "Choose a Pokémon.", false],
+                    [:pbChoosePokemon], [:pbEndScene]]
+
+        assert_equal [0, expected], [chosen, @log]
+    end
+
+    def test_the_team_is_chosen_from_the_party_under_the_ruleset
+        screen = Screen.new(@log, pbPokemonMultipleEntryScreenOrder: [0])
+        order = with_party_screen(screen) { CableClub.choose_team(:ruleset) }
+
+        assert_equal [[0], [:pbPokemonMultipleEntryScreenOrder, :ruleset]], [order, @log.last]
+    end
+
+    def test_a_pokemon_is_checked_alone_in_its_summary
+        pkmn = make_pokemon(:PIDGEY)
+        PokemonSummary_Scene.stub(:new, :summary_scene) do
+            new_screen = ->(scene, _battle) { @log.push([:screen, scene]) && Screen.new(@log) }
+            PokemonSummaryScreen.stub(:new, new_screen) { CableClub.check_pokemon(pkmn) }
+        end
+
+        assert_equal [[:screen, :summary_scene], [:pbStartScreen, [pkmn], 0]], @log
     end
 end

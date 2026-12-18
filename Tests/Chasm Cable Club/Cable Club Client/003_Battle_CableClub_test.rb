@@ -270,6 +270,23 @@ class BattleCableClubTest < Minitest::Test
         $DEBUG = debug
     end
 
+    LoggedBattler = Struct.new(:pbThis, :species, :hp, :totalhp, :status) do
+        def fainted? = false
+    end
+
+    def test_a_roll_in_debug_logs_each_battlers_state
+        battle = OfflineCableClubBattle.new([1, 1])
+        battle.battlers = [nil, LoggedBattler.new("the opposing Eevee", :EEVEE, 30, 50, :NONE)]
+        debug = $DEBUG
+        $DEBUG = true
+        battle.stub(:echoln, nil) { battle.pbLogRandomRoll(7) }
+
+        assert_equal ["  Battler[1]: the opposing Eevee (EEVEE) HP=30/50 Status=NONE Fainted=false", "Stack:"],
+            battle.desyncLogLines[3..4]
+    ensure
+        $DEBUG = debug
+    end
+
     # As do_battle's desync rescue then tells the peer and the player.
     def test_a_desync_log_that_cant_be_written_gives_no_path
         battle = OfflineCableClubBattle.new([1, 1])
@@ -290,6 +307,19 @@ class BattleCableClubTest < Minitest::Test
                 File.stub(:open, unwritable) { battle.pbWriteDesyncLog([]) }
 
                 assert_path_exists battle.pbWriteDesyncLog([])
+            end
+        end
+    end
+
+    def test_a_written_desync_log_is_not_written_again
+        battle = OfflineCableClubBattle.new([1, 1])
+
+        Dir.mktmpdir do |dir|
+            Dir.chdir(dir) do
+                path = battle.pbWriteDesyncLog(["first"])
+                again = battle.pbWriteDesyncLog(["second"])
+
+                assert_equal [path, ["first"]], [again, File.readlines(path, chomp: true)]
             end
         end
     end
@@ -347,39 +377,46 @@ class CableClubRecordingTest < Minitest::Test
         attr_reader :internalBattle
     end
 
-    # A replay in which both battlers have fainted, and each has Investigator. It notes what it
-    # does, rather than doing it.
+    # A replay in which both battlers have fainted, and each has Investigator and faces the other.
+    # It notes what it does, rather than doing it.
     class FaintedReplay < ReplayedCableClubBattle
-        Battler = Struct.new(:battle, :index, :fainted) do
+        Battler = Struct.new(:battle, :index, :fainted, :ability, :facing) do
             def fainted? = fainted
-            def hasActiveAbility?(ability) = ability == :INVESTIGATOR
-            def eachOpposing = yield(battle.battlers[index ^ 1])
+            def hasActiveAbility?(check) = check == ability
+            def eachOpposing = facing && yield(battle.battlers[index ^ 1])
             def pbThis(_lowerCase = false) = "Battler #{index}"
-            def pbEffectsOnSwitchIn(_switchIn); end
+            def pbEffectsOnSwitchIn(_switchIn) = battle.switched_in.push(index)
         end
 
-        attr_reader :battlers, :replaced, :messages, :samples
-        attr_writer :decision
+        attr_reader :battlers, :replaced, :switched_in, :messages, :samples
+        # judgement: the decision judging the battle comes to. stuck: the indices of battlers
+        # with nothing to replace them.
+        attr_writer :decision, :judgement, :stuck
 
         def initialize(*)
             super
-            @battlers = [0, 1].map { |index| Battler.new(self, index, true) }
+            @battlers = [0, 1].map { |index| Battler.new(self, index, true, :INVESTIGATOR, true) }
             @choices = [[:None], [:None]]
             @decision = 0
+            @stuck = []
             @battleAI = Struct.new(:resetPrecalculations).new
             @replaced = []
+            @switched_in = []
             @messages = []
             @samples = 0
         end
 
-        def pbJudge; end
-        def pbCanChooseNonActive?(_index) = true
+        def pbJudge
+            @decision = @judgement if @judgement
+        end
+
+        def pbCanChooseNonActive?(index) = !@stuck.include?(index)
         def pbOwnedByPlayer?(index) = index.even?
         def wildBattle? = false
         def trainerBattle? = true
         def pbSwitchInBetween(_index, **) = 1
         def pbGetReplacementPokemonIndex(_index) = 1
-        def pbPriority(_ignoreQuickClaw) = []
+        def pbPriority(_ignoreQuickClaw) = @battlers
 
         def pbRecallAndReplace(index, _party_index)
             @replaced.push(index)
@@ -502,6 +539,22 @@ class CableClubRecordingTest < Minitest::Test
         assert_equal [[], []], replaced
     end
 
+    def test_no_fainted_battler_is_replaced_once_judging_decides_the_battle
+        replay = replay_of(1)
+        replay.judgement = 1
+        replay.pbEORSwitch
+
+        assert_empty replay.replaced
+    end
+
+    def test_only_a_replaced_battler_takes_its_switch_in_effects
+        replay = replay_of(1)
+        replay.stuck = [1]
+        replay.pbEORSwitch
+
+        assert_equal [[0], [0]], [replay.replaced, replay.switched_in]
+    end
+
     def test_a_replay_goes_through_battlers_in_the_battles_order
         assert_equal([[0, 1], [0, 1], [1, 0]], [nil, 0, 1].map { |client_id| replay_of(client_id).pbSyncedBattlerIndices })
     end
@@ -518,6 +571,18 @@ class CableClubRecordingTest < Minitest::Test
 
         assert_equal ["Battler 0 cannot get a read on the opposing team!"], replay.messages
         assert_equal 0, replay.samples
+    end
+
+    def test_investigator_says_nothing_without_the_ability_or_a_foe
+        messages = [[:RUNAWAY, true], [:INVESTIGATOR, false]].map do |ability, facing|
+            replay = replay_of(1)
+            replay.battlers[0].ability = ability
+            replay.battlers[0].facing = facing
+            replay.investigatorAlerts
+            replay.messages
+        end
+
+        assert_equal [[], []], messages
     end
 
     def test_a_failed_save_does_not_raise
@@ -700,10 +765,25 @@ class CableClubNetworkWaitTest < Minitest::Test
     end
 
     Opponent = Struct.new(:full_name)
+    MessageWindow = Struct.new(:letterbyletter, :text)
+
+    # Shows a wait's status in its message window, noting each window shown and each frame's text.
+    class WaitScene
+        attr_reader :sprites, :shown
+
+        def initialize
+            @sprites = { "messageWindow" => MessageWindow.new(true, nil) }
+            @shown = []
+        end
+
+        def pbShowWindow(window) = @shown.push(window)
+        def pbFrameUpdate(window) = @shown.push([window.text, window.letterbyletter])
+    end
 
     # The first battle over socket, two rolls in, with none of the server's values yet.
     class NetworkBattle < PokeBattle_CableClub
         attr_reader :random_source, :decision, :messages
+        attr_writer :scene
 
         def initialize(socket) # rubocop:disable Lint/MissingSuper -- a fake: sets only its own state, skipping the real initializer by design
             @connection = Connection.new(socket)
@@ -725,6 +805,31 @@ class CableClubNetworkWaitTest < Minitest::Test
         NetworkBattle.new(socket).pbSendBattleMessage(:choices) { |writer| writer.int(3) }
 
         assert_equal ["choices,2,3"], socket.written
+    end
+
+    def test_a_battle_message_can_be_only_the_roll_count
+        socket = PeerSocket.new
+        NetworkBattle.new(socket).pbSendBattleMessage(:ok)
+
+        assert_equal ["ok,2"], socket.written
+    end
+
+    def test_a_status_shows_in_the_message_window_for_the_wait_only
+        battle = NetworkBattle.new(PeerSocket.new("ok"))
+        scene = WaitScene.new
+        battle.scene = scene
+        battle.pbWaitForMessage(status_text: "Waiting") { true }
+
+        assert_equal [PokeBattle_Scene::MESSAGE_BOX, ["Waiting.", false]], scene.shown
+        assert scene.sprites["messageWindow"].letterbyletter
+    end
+
+    def test_no_more_values_are_asked_for_while_a_request_is_outstanding
+        socket = PeerSocket.new
+        battle = NetworkBattle.new(socket)
+        2.times { battle.request_random_batch(64) }
+
+        assert_equal ["request_random,1,64"], socket.written
     end
 
     def test_the_wait_ends_on_the_message_the_block_takes
