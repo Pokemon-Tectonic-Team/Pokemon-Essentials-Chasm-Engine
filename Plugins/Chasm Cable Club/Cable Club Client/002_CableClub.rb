@@ -212,7 +212,7 @@ module CableClub
     def self.check_pokemon(pkmn)
         pbFadeOutIn(99_999) {
             scene = PokemonSummary_Scene.new
-            screen = PokemonSummaryScreen.new(scene, true)
+            screen = PokemonSummaryScreen.new(scene, markings: false)
             screen.pbStartScreen([pkmn], 0)
         }
     end

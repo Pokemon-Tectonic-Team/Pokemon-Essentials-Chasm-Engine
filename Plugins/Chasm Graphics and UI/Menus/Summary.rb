@@ -118,13 +118,14 @@ class PokemonSummary_Scene
         pbUpdateSpriteHash(@sprites)
     end
 
-    def pbStartScene(party, partyindex, battle = nil)
+    def pbStartScene(party, partyindex, battle = nil, markings: true)
         @viewport = Viewport.new(0, 0, Graphics.width, Graphics.height)
         @viewport.z = 99_999
         @party      = party
         @partyindex = partyindex
         @pokemon    = @party[@partyindex]
         @battle     = battle
+        @hide_markings = !markings
         @page = 1
         @forget = false
         @typebitmap    = AnimatedBitmap.new(addLanguageSuffix(("Graphics/Pictures/types")))
@@ -1416,7 +1417,7 @@ class PokemonSummary_Scene
                     pbPlayDecisionSE
                     pbRibbonSelection
                     dorefresh = true
-                elsif @battle.nil?
+                elsif @battle.nil? && !@hide_markings
                     pbPlayDecisionSE
                     dorefresh = pbOptions
                 end
@@ -1495,13 +1496,15 @@ end
 #
 #===============================================================================
 class PokemonSummaryScreen
-    def initialize(scene, battle = nil)
+    # @param markings [Boolean] false hides the markings menu, as a battle does
+    def initialize(scene, battle = nil, markings: true)
         @scene = scene
         @battle = battle
+        @markings = markings
     end
 
     def pbStartScreen(party, partyindex)
-        @scene.pbStartScene(party, partyindex, @battle)
+        @scene.pbStartScene(party, partyindex, @battle, markings: @markings)
         ret = @scene.pbScene
         @scene.pbEndScene
         return ret
