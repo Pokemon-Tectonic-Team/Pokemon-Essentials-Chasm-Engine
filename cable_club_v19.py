@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from typing_extensions import override
 else:
     # The live server's typing_extensions predates override, and the decorator
-    # only matters to the type checker, which reads its bundled stubs.
+    # only matters to the type checker, which gets it from requirements-dev.txt.
     def override(f):
         return f
 
