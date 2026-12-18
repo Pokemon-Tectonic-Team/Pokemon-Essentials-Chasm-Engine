@@ -436,12 +436,14 @@ class CableClubRecordingTest < Minitest::Test
         $SpeakerNameWindow = SpeakerBox.new(true)
         visible_in_battle = nil
         # The first thing the battle calls after hiding the box.
-        battle.define_singleton_method(:trackPerfectBattle) do |*|
+        desync = lambda { |*|
             visible_in_battle = $SpeakerNameWindow.visible
             raise CableClub::DesyncError, "RNG call count mismatch"
-        end
+        }
 
-        assert_raises(CableClub::DesyncError) { battle.pbStartBattle }
+        battle.stub(:trackPerfectBattle, desync) do
+            assert_raises(CableClub::DesyncError) { battle.pbStartBattle }
+        end
         assert_equal [false, true], [visible_in_battle, $SpeakerNameWindow.visible]
     end
 

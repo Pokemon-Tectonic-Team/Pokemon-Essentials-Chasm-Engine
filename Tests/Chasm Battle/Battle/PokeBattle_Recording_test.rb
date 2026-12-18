@@ -576,3 +576,52 @@ class ResolutionChoiceRecordingTest < Minitest::Test
         assert_equal [:MOVE, nil, nil], replayed_turn
     end
 end
+
+# Playing a recording from VS Recorder: the intro for its battle type, with the replay run inside it.
+class PlayRecordedBattleTest < Minitest::Test
+    # The battle a recording opens as: one foe, and a level cap of 40.
+    class OpenedRecording
+        attr_reader :type, :party2, :opponent, :level_cap
+
+        def initialize(type, log)
+            @type = type
+            @log = log
+            @party2 = [:FOE]
+            @opponent = :TRAINER
+            @level_cap = 40
+        end
+
+        def singleBattle? = true
+
+        def pbStartBattle = @log.push(:battle)
+    end
+
+    # Each stub logs its call, and the intro and standby run their block as the game's do.
+    def run(...)
+        stubs = {
+            :pbNewBattleScene => nil,
+            :getLevelCap => 15,
+            :setLevelCap => ->(cap, _show_message) { @log.push([:cap, cap]) },
+            :pbGetWildBattleBGM => "wild",
+            :pbGetTrainerBattleBGM => "trainer",
+            :pbGetAvatarBattleBGM => "avatar",
+            :pbBattleAnimation => ->(bgm, style, _foe, &block) { @log.push([bgm, style]) && block.call },
+            :pbSceneStandby => ->(&block) { @log.push(:standby) && block.call },
+        }
+        stubs.reduce(proc { super }) { |inner, (name, value)| proc { stub(name, value, &inner) } }.call
+    end
+
+    # @return [Array] what ran, in order
+    def play(type)
+        @log = []
+        PokeBattle_TectonicReplayedBattle.stub(:new, OpenedRecording.new(type, @log)) { playRecordedBattle("Last online battle") }
+        @log
+    end
+
+    def test_each_battle_type_replays_inside_its_intro_at_the_recordings_level_cap
+        expected = [["wild", 0], ["trainer", 1], ["avatar", 0]].map { |intro| [[:cap, 40], intro, :standby, :battle, [:cap, 15]] }
+        played = [0, 1, 2].map { |type| play(type) }
+
+        assert_equal expected, played
+    end
+end

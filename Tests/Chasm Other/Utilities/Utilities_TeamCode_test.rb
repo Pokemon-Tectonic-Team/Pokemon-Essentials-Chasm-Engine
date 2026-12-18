@@ -231,6 +231,16 @@ class UtilitiesTeamCodeTest < Minitest::Test
         assert_equal "3.1.2", format_team_code_game_version(version)
     end
 
+    def test_only_a_dev_build_marks_its_codes_as_dev
+        labels = [true, false].map do |dev|
+            with_setting(:GAME_VERSION, "3.1.2") do
+                with_setting(:DEV_VERSION, dev) { format_team_code_game_version(team_code_game_version) }
+            end
+        end
+
+        assert_equal ["3.1.2 (dev)", "3.1.2"], labels
+    end
+
     # Empty party slots are skipped.
     def test_an_encoded_team_decodes_to_the_same_pokemon
         mon = Pokemon.new(:CHARMANDER, 12)
