@@ -6878,7 +6878,7 @@ Pokemon = DURANT,70
     # HP, Attack, Defense, Speed, Sp. Atk, Sp. Def
     EV = 10,20,0,20,20,0
 Pokemon = CLAYDOL,70
-    Moves = LEYLINEBURST,CALMMIND,DEADEND,REST
+    Moves = LEYLINEBURST,CALMMIND,SHADOWBALL,REST
     AbilityIndex = 1 # Warding
     # HP, Attack, Defense, Speed, Sp. Atk, Sp. Def
     EV = 20,20,0,0,20,10
@@ -6913,7 +6913,7 @@ Pokemon = HOUNDOMINUS,70
     # HP, Attack, Defense, Speed, Sp. Atk, Sp. Def
     EV = 0,20,0,20,20,10
 Pokemon = PHIONE,70
-    Moves = RECOVER,UTURN,MOONBLAST,LIQUIDATION
+    Moves = RECOVER,UTURN,MOONBLAST,BUBBLEBLASTER
     AbilityIndex = 1 # Overflowing Heart
     Item = LEFTOVERS
     # HP, Attack, Defense, Speed, Sp. Atk, Sp. Def
