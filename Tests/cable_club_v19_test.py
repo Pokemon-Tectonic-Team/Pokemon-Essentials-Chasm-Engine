@@ -67,22 +67,131 @@ class RecordEscapingTest(unittest.TestCase):
         self.assertEqual(cc.RecordWriter.escape("a,b\\c\nd"), "a\\,b\\\\c\\nd")
 
 
+VALID_RULE_FILE = "[Light Cup]\nDescription = Max level 50\nPartySize = 3,3\n"
+
+
 class RulesLoadingTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = tmp.name
+
+    def write(self, name, text):
+        with open(os.path.join(self.dir, name), "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def load(self, previous_rules=None):
+        """The rules loaded from the folder, and the errors logged."""
+        _, files = cc.find_changed_files(self.dir, {})
+        with self.assertLogs(level="ERROR") as logs:
+            rules = cc.load_rules_files(self.dir, files, previous_rules)
+        return rules, logs.output
+
+    def load_cleanly(self, previous_rules=None):
+        _, files = cc.find_changed_files(self.dir, {})
+        with self.assertNoLogs(level="ERROR"):
+            return cc.load_rules_files(self.dir, files, previous_rules)
+
     # The fields go to the client as they are, so they follow CableClub.parse_battle_rule's order.
     def test_the_presets_load_in_the_wire_order(self):
         _, files = cc.find_changed_files(PRESETS_DIR, {})
-        rules = {rule[0]: rule[1:] for rule in cc.load_rules_files(PRESETS_DIR, files)}
         expected = {
-            "Restricted Singles": [
-                *("Single battle w/ no legendaries @ Lv 70", "30", "1", "6", "FixedLevelAdjustment;int;70"),
-                *("0", "1", "NoLegendaryRestriction", "0", "0"),
+            "singles.rules": [
+                *("Restricted Singles", "Single battle w/ no legendaries @ Lv 70", "30", "1", "6"),
+                *("FixedLevelAdjustment;int;70", "", "1", "NoLegendaryRestriction", "0"),
             ],
-            "Restricted Doubles": [
-                *("Double battle w/ one legendary @ Lv 70", "30", "1", "6", "FixedLevelAdjustment;int;70"),
-                *("1", "DoubleBattle", "0", "0", "1", "RestrictedLegendsRestriction;int;1"),
+            "doubles.rules": [
+                *("Restricted Doubles", "Double battle w/ one legendary @ Lv 70", "30", "1", "6"),
+                *("FixedLevelAdjustment;int;70", "double", "0", "1", "RestrictedLegendsRestriction;int;1"),
             ],
         }
-        self.assertEqual(rules, expected)
+        self.assertEqual(cc.load_rules_files(PRESETS_DIR, files), expected)
+
+    def test_a_repeated_key_gives_a_rule_per_line(self):
+        self.write(
+            "cup.rules",
+            VALID_RULE_FILE
+            + "# Both of these apply.\n\n"
+            + "PokemonRules = MaximumLevelRestriction,50\nPokemonRules = BannedSpeciesRestriction,MEWTWO,MEW\n",
+        )
+        rule = self.load_cleanly()["cup.rules"]
+        self.assertEqual(
+            rule[7:], ["2", "MaximumLevelRestriction;int;50", "BannedSpeciesRestriction;sym;MEWTWO;sym;MEW", "0"]
+        )
+
+    def test_a_file_is_read_as_utf_8_with_or_without_a_byte_order_mark(self):
+        self.write("plain.rules", "[Pokémon Cup]\nDescription = x\nPartySize = 3,3\n")
+        self.write("marked.rules", "\ufeff[Pokémon Cup]\nDescription = x\nPartySize = 3,3\n")
+        self.assertEqual({rule[0] for rule in self.load_cleanly().values()}, {"Pokémon Cup"})
+
+    def test_only_rules_files_are_loaded(self):
+        self.write("cup.rules", VALID_RULE_FILE)
+        self.write("cup.rules.bak", VALID_RULE_FILE)
+        self.write(".cup.rules.swp", "binary junk")
+        os.mkdir(os.path.join(self.dir, "old.rules"))
+        self.assertEqual(list(self.load_cleanly()), ["cup.rules"])
+
+    def test_a_reload_replaces_an_edited_rule_and_drops_a_deleted_one(self):
+        self.write("cup.rules", VALID_RULE_FILE)
+        rules = self.load_cleanly({"cup.rules": ["previous"], "gone.rules": ["previous"]})
+        self.assertEqual({name: rule[0] for name, rule in rules.items()}, {"cup.rules": "Light Cup"})
+
+    def test_malformed_files_are_skipped(self):
+        self.write("good.rules", VALID_RULE_FILE)
+        self.write("no_header.rules", "Description = x\nPartySize = 3,3\n")
+        self.write("two_headers.rules", VALID_RULE_FILE + "[Heavy Cup]\n")
+        self.write("no_description.rules", "[A]\nPartySize = 3,3\n")
+        self.write("no_party_size.rules", "[B]\nDescription = x\n")
+        self.write("no_value.rules", VALID_RULE_FILE + "PokemonRules\n")
+        self.write("bad_clause.rules", VALID_RULE_FILE + "PokemonRules = ,50\n")
+        rules, logs = self.load()
+        self.assertEqual((list(rules), len(logs)), (["good.rules"], 6))
+
+    def test_a_reload_keeps_the_previous_rule_of_a_broken_file(self):
+        self.write("cup.rules", "[Cup]\nDescription = x\nPartySize = 3\n")
+        rules, logs = self.load({"cup.rules": ["previous"]})
+        self.assertEqual(rules, {"cup.rules": ["previous"]})
+        self.assertIn("keeping its previous version", logs[0])
+
+
+class RuleCompilingTest(unittest.TestCase):
+    def test_invalid_party_sizes_are_rejected(self):
+        for party_size in ["3", "a,3", "-1,3", "5,3", "0,0", "1,2,3", "٣,٣"]:
+            data = {"Name": ["Cup"], "Description": ["x"], "PartySize": [party_size]}
+            with self.subTest(party_size=party_size), self.assertRaises(ValueError):
+                cc.compile_rule(data)
+
+    def test_a_team_preview_that_is_not_a_number_is_rejected(self):
+        for team_preview in ["thirty", "-1", ""]:
+            data = {"Name": ["Cup"], "Description": ["x"], "PartySize": ["1,6"], "TeamPreview": [team_preview]}
+            with self.subTest(team_preview=team_preview), self.assertRaises(ValueError):
+                cc.compile_rule(data)
+
+    def test_name_and_description_escapes_are_read(self):
+        rule = cc.compile_rule({"Name": ["A \\\\ B"], "Description": ['say \\"hi\\"'], "PartySize": ["1,6"]})
+        self.assertEqual(rule[:2], ["A \\ B", 'say "hi"'])
+
+    def test_clauses_are_encoded_with_their_arguments_types(self):
+        clauses = {
+            "NoLegendaryRestriction": "NoLegendaryRestriction",
+            "FixedLevelAdjustment,70": "FixedLevelAdjustment;int;70",
+            'Foo, -1, true, "a,b", MEW': "Foo;int;-1;bool;true;str;a,b;sym;MEW",
+        }
+        self.assertEqual({clause: cc.encode_rule_clause(clause) for clause in clauses}, clauses)
+
+    def test_an_escaped_quote_does_not_end_a_quoted_field(self):
+        self.assertEqual(cc.split_rule_fields('Foo,"a\\",b",C'), ["Foo", '"a\\",b"', "C"])
+        self.assertEqual(cc.infer_rule_arg('"a\\",b\\\\"'), ("str", 'a",b\\'))
+
+    def test_an_unterminated_quote_is_rejected(self):
+        for clause in ['Foo,"a,b', 'Foo,"a\\"']:
+            with self.subTest(clause=clause), self.assertRaises(ValueError):
+                cc.split_rule_fields(clause)
+
+    def test_unknown_or_dangling_escapes_are_rejected(self):
+        for text in ["a\\n", "a\\", "\\x"]:
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                cc.unescape_rule_text(text)
 
 
 class PartyValidationTest(unittest.TestCase):

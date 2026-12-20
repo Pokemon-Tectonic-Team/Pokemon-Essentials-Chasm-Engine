@@ -3,6 +3,7 @@ import configparser
 import logging
 import os.path
 import random
+import re
 import select
 import socket
 from collections.abc import Callable
@@ -54,6 +55,15 @@ RANDOM_VALUE_BITS = 62
 
 # Most values one :random_batch carries. A client short of more asks again.
 MAX_RANDOM_BATCH = 1024
+
+# What the parts of a .rules file look like.
+RULE_HEADER_RE = re.compile(r"^\[(.+)\]$")
+RULE_INT_ARG_RE = re.compile(r"^-?\d+$")
+RULE_UINT_RE = re.compile(r"^[0-9]+$")
+RULE_STR_ARG_RE = re.compile(r'^"(.*)"$')
+RULE_ESCAPE_RE = re.compile(r"\\(.?)", re.DOTALL)
+# The keys that hold rule clauses, in the order the client reads them.
+RULE_CATEGORY_KEYS = ["PokemonRules", "TeamRules"]
 
 log = logging.getLogger(__name__)
 
@@ -247,7 +257,7 @@ class Server:
             reload_rules, rule_files = find_changed_files(self.rules_dir, self.rules_files)
             if reload_rules:
                 self.rules_files = rule_files
-                self.rules = load_rules_files(self.rules_dir, self.rules_files)
+                self.rules = load_rules_files(self.rules_dir, self.rules_files, self.rules)
             self.loop_count = 0
         self.loop_count += 1
         reads = list(self.clients)
@@ -434,7 +444,7 @@ class Server:
 
     def write_server_rules(self, writer: RecordWriter):
         writer.int(len(self.rules))
-        for r in self.rules:
+        for r in self.rules.values():
             writer.raw(r)
 
 
@@ -649,8 +659,21 @@ def make_party_validator(pbs_dir: str):
 
 
 def find_changed_files(directory: str, old_files_hash: dict[str, float]):
+    """Whether the directory's .rules files changed since old_files_hash, and
+    their current modification times keyed by file name.
+
+    Other entries (editor temp files, backups, subfolders) are ignored, as is a
+    file deleted while the directory is read.
+    """
     if os.path.isdir(directory):
-        new_files_hash = {f: os.stat(os.path.join(directory, f)).st_mtime for f in os.listdir(directory)}
+        new_files_hash: dict[str, float] = {}
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                try:
+                    if entry.name.endswith(".rules") and entry.is_file():
+                        new_files_hash[entry.name] = entry.stat().st_mtime
+                except OSError:
+                    continue
         changed = old_files_hash.keys() != new_files_hash.keys()
         if not changed:
             for k in old_files_hash.keys() & new_files_hash.keys():
@@ -663,18 +686,168 @@ def find_changed_files(directory: str, old_files_hash: dict[str, float]):
     return False, old_files_hash
 
 
-def load_rules_files(directory: str, files_hash: dict[str, float]):
-    rules: list[list[str]] = []
+def unescape_rule_text(text: str) -> str:
+    r"""Reads the escapes allowed in a ruleset's name, description and quoted
+    string arguments: \\ for a backslash and \" for a quote.
+
+    Any other backslash is an error. Mirrors the client's
+    CableClub.unescape_rule_text.
+    """
+
+    def unescape(match: re.Match[str]) -> str:
+        escaped: str = match.group(1)
+        if escaped not in ("\\", '"'):
+            raise ValueError(f'invalid escape "\\{escaped}" in "{text}"')
+        return escaped
+
+    return RULE_ESCAPE_RE.sub(unescape, text)
+
+
+def split_rule_fields(value: str) -> list[str]:
+    """Splits a rule clause at the commas outside quotes: 'Foo,"a,b"' becomes
+    ["Foo", '"a,b"'].
+
+    Inside quotes, a backslash keeps the next character from ending the string;
+    infer_rule_arg reads the escapes themselves.
+    """
+    parts: list[str] = []
+    current = ""
+    in_quotes = False
+    escaped = False
+    for c in value:
+        if escaped:
+            escaped = False
+        elif c == "\\" and in_quotes:
+            escaped = True
+        elif c == '"':
+            in_quotes = not in_quotes
+        elif c == "," and not in_quotes:
+            parts.append(current.strip())
+            current = ""
+            continue
+        current += c
+    if in_quotes:
+        raise ValueError(f'unterminated quote in "{value}"')
+    parts.append(current.strip())
+    return parts
+
+
+def infer_rule_arg(value: str) -> tuple[str, str]:
+    """The wire type tag and value of a rule clause's argument: digits are an
+    "int", true/false a "bool", quoted text a "str", and anything else a "sym",
+    such as a species ID.
+    """
+    value = value.strip()
+    if RULE_INT_ARG_RE.match(value):
+        return "int", value
+    if value in ("true", "false"):
+        return "bool", value
+    str_match = RULE_STR_ARG_RE.match(value)
+    if str_match:
+        return "str", unescape_rule_text(str_match.group(1))
+    return "sym", value
+
+
+def encode_rule_clause(clause: str) -> str:
+    """Encodes a clause such as "FixedLevelAdjustment,70" as the client's
+    parse_battle_rule expects it: "FixedLevelAdjustment;int;70".
+    """
+    class_name, *args = split_rule_fields(clause.strip())
+    if not re.match(r"^\w+$", class_name):
+        raise ValueError(f'invalid rule clause "{clause}"')
+    fields = [class_name]
+    for arg in args:
+        fields.extend(infer_rule_arg(arg))
+    return ";".join(fields)
+
+
+def parse_rule_file(path: str) -> dict[str, list[str]]:
+    """Reads a .rules file's "Key = Value" lines into each key's values, one per
+    line the key is on, plus "Name" from its "[Name]" header.
+
+    Blank lines and # comments are skipped. Values are raw: compile_rule reads
+    their escapes.
+    """
+    name = None
+    data: dict[str, list[str]] = {}
+    with open(path, "r", encoding="utf-8-sig") as rule_file:
+        for raw_line in rule_file:
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            header_match = RULE_HEADER_RE.match(line)
+            if header_match:
+                if name:
+                    raise ValueError("multiple [Name] headers found")
+                name = header_match.group(1)
+                continue
+            key, sep, value = line.partition("=")
+            if not sep:
+                raise ValueError(f'invalid line "{line}"')
+            data.setdefault(key.strip(), []).append(value.strip())
+    if not name:
+        raise ValueError("missing [Name] header")
+    data["Name"] = [name]
+    return data
+
+
+def required_rule_value(data: dict[str, list[str]], key: str) -> str:
+    if not data.get(key):
+        raise ValueError(f"missing {key}")
+    return data[key][0]
+
+
+def compile_rule(data: dict[str, list[str]]) -> list[str]:
+    """Compiles a parsed .rules file into the fields sent to the client, in the
+    order its parse_battle_rule reads them: name, description, team preview,
+    min and max party size, level adjustment, battle mode, then the count and
+    clauses of the Pokémon rules and of the team rules.
+    """
+    description = unescape_rule_text(required_rule_value(data, "Description"))
+    team_preview = data.get("TeamPreview", ["0"])[0]
+    # The client drops the connection at a field that should be a number and isn't.
+    if not RULE_UINT_RE.match(team_preview):
+        raise ValueError(f'invalid TeamPreview "{team_preview}", expected a number of seconds')
+    rule = [unescape_rule_text(data["Name"][0]), description, team_preview]
+    party_size = required_rule_value(data, "PartySize")
+    min_value, _, max_value = (v.strip() for v in party_size.partition(","))
+    if not (
+        RULE_UINT_RE.match(min_value)
+        and RULE_UINT_RE.match(max_value)
+        and int(max_value) >= 1
+        and int(min_value) <= int(max_value)
+    ):
+        raise ValueError(f'invalid PartySize "{party_size}", expected "min,max" with 0 <= min <= max, max >= 1')
+    rule.extend((min_value, max_value))
+    level_adjustment = data.get("LevelAdjustment", [""])[0]
+    battle_mode = data.get("BattleMode", [""])[0].lower()
+    rule.extend((encode_rule_clause(level_adjustment) if level_adjustment else "", battle_mode))
+    for key in RULE_CATEGORY_KEYS:
+        clauses = data.get(key, [])
+        rule.append(str(len(clauses)))
+        rule.extend(encode_rule_clause(c) for c in clauses)
+    return rule
+
+
+def load_rules_files(
+    directory: str, files_hash: dict[str, float], previous_rules: dict[str, list[str]] | None = None
+) -> dict[str, list[str]]:
+    """Compiles each of the directory's .rules files, keyed by file name.
+
+    A file that can't be read or compiled is logged and skipped, or keeps its
+    rule from previous_rules, so a bad edit to a live file doesn't remove it.
+    """
+    previous_rules = previous_rules or {}
+    rules: dict[str, list[str]] = {}
     for f in files_hash:
-        rule: list[str] = []
-        with open(os.path.join(directory, f)) as rule_file:
-            for num, line in enumerate(rule_file):
-                line = line.strip()
-                if num == 3:
-                    rule.extend(line.split(","))
-                else:
-                    rule.append(line)
-        rules.append(rule)
+        try:
+            rules[f] = compile_rule(parse_rule_file(os.path.join(directory, f)))
+        except (OSError, ValueError) as e:
+            if f in previous_rules:
+                log.error("Rule file %s is invalid, keeping its previous version: %s", f, e)
+                rules[f] = previous_rules[f]
+            else:
+                log.error("Rule file %s is invalid, skipping it: %s", f, e)
     return rules
 
 
