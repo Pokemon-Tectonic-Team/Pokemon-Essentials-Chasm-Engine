@@ -415,5 +415,6 @@ user.pbThis(true)))
         target.eachActiveAbility do |abilityID|
             BattleHandlers::triggerTargetAbilityOnMiss(abilityID, user, target, move, @battle)
         end
+        pbSlapstickEffect
     end
 end

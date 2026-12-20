@@ -146,9 +146,24 @@ end
 class PokeBattle_Move_LeechTargetIfSlowerNumbTargetIfFaster < PokeBattle_Move
     def pbFailsAgainstTarget?(user, target, show_message)
         return false if damagingMove?
-        if !target.canLeech?(user, false, self) && !target.canNumb?(user, false, self)
+        canBeLeeched = target.canLeech?(user, false, self)
+        canBeNumbed  = target.canNumb?(user, false, self)
+        target_speed = target.pbSpeed
+        user_speed = user.pbSpeed
+
+        if !canBeLeeched && !canBeNumbed
             if show_message
                 @battle.pbDisplay(_INTL("But it failed, since {1} can neither be leeched or numbed!", target.pbThis(true)))
+            end
+            return true
+        elsif target_speed >= user_speed && !canBeNumbed
+            if show_message
+                @battle.pbDisplay(_INTL("But it failed, since {1} can't be numbed!", target.pbThis(true)))
+            end
+            return true
+        elsif target_speed < user_speed && !canBeLeeched
+            if show_message
+                @battle.pbDisplay(_INTL("But it failed, since {1} can't be leeched!", target.pbThis(true)))
             end
             return true
         end

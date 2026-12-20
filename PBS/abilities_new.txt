@@ -2,7 +2,7 @@
 #-------------------------------
 [ABOVEITALL]
 Name = Above It All
-Description = After being attacked, uses Parting Shot to switch out.
+Description = After this Pokémon is being attacked, uses Parting Shot to switch out.
 #-------------------------------
 [ACCUMULATION]
 Name = Accumulation
@@ -20,16 +20,16 @@ Description = After landing a super-effective or hyper-effective hit, deals 30% 
 #-------------------------------
 [ADAPTED]
 Name = Adapted
-Description = Powers up moves of the same type by 33%.
+Description = Powers up this Pokémon's moves of the same type as it by 33%.
 Flags = STABBoosting
 #-------------------------------
 [ADRENALINERUSH]
 Name = Adrenaline Rush
-Description = Raises Speed by four steps if an attack lowers its HP below half.
+Description = Raises this Pokémon's Speed by four steps if an attack lowers its HP below half.
 #-------------------------------
 [AERODYNAMIC]
 Name = Aerodynamic
-Description = Immune to Flying-type moves and raises Speed instead.
+Description = This Pokémon is immune to Flying-type moves and raises Speed instead.
 #-------------------------------
 [AFROTECTION]
 Name = Afrotection
@@ -37,7 +37,7 @@ Description = Protects this Pokémon from recoil damage. This Pokémon doesn't t
 #-------------------------------
 [AFTERIMAGE]
 Name = Afterimage
-Description = Slips past all types of Spikes hazards. Deals 50% more damage to targets that switched in this turn.
+Description = This Pokémon slips past all types of Spikes hazards. Deals 50% more damage to targets that switched in this turn.
 #-------------------------------
 [AGGRAVATE]
 Name = Aggravate
@@ -45,11 +45,11 @@ Description = HP-fraction-based damage effects deal 35% more damage to opponents
 #-------------------------------
 [ALLCONSUMING]
 Name = All-Consuming
-Description = When another Pokémon faints, consumes their item, ability, and stat steps.
+Description = When another Pokémon faints, this Pokémon consumes their item, ability, and stat steps.
 #-------------------------------
 [ALLTHATGLITTERS]
 Name = All That Glitters
-Description = Can hold two different items, if both are Gems.
+Description = This Pokémon can hold two different items, if both are Gems.
 Flags = MultipleItems
 #-------------------------------
 [AMBUSHPREDATOR]
@@ -67,25 +67,25 @@ Description = This Pokémon moves after all other Pokémon do.
 #-------------------------------
 [APPREHENSIVE]
 Name = Apprehensive
-Description = Takes 35% less damage in eclipse, except in total eclipse.
+Description = This Pokémon takes 35% less damage in eclipse, except in total eclipse.
 Flags = EclipseSynergy
 #-------------------------------
 [APRICORNARMOR]
 Name = Apricorn Armor
-Description = Takes 40% less damage from attacks by Pokémon who have a non-volatile status condition.
+Description = This Pokémon takes 40% less damage from attacks by Pokémon who have a non-volatile status condition.
 #-------------------------------
 [ARCANE]
 Name = Arcane
-Description = Increases Sp. Atk by 30%.
+Description = Boosts this Pokémon's Sp. Atk by 30%.
 #-------------------------------
 [ARCANEFINALE]
 Name = Arcane Finale
-Description = Turns to Finale Form when only unfainted on team. Ability becomes Synchronize.
+Description = This Pokémon turns into Finale Form when it's the last unfainted on the team. Ability becomes Synchronize.
 Flags = Immutable
 #-------------------------------
 [ARCCONDUCTOR]
 Name = Arc Conductor
-Description = Inflicts 1/6th max HP damage to the foe when damaged during rainstorm.
+Description = Inflicts 1/6th max HP damage on the attacker when damaged during rainstorm.
 Flags = RainstormSynergy
 #-------------------------------
 [ARCHVILLAIN]
@@ -94,15 +94,15 @@ Description = Boosts this Pokémon's Attack by 50%, but its attacks cannot faint
 #-------------------------------
 [ARCTICARIETTE]
 Name = Arctic Ariette
-Description = Sound-based attacks turn Ice-type and are boosted by 30%.
+Description = Boosts the power of this Pokémon's sound-based moves by 30% and turns them Ice-type.
 #-------------------------------
 [ARMORPIERCING]
 Name = Armor Piercing
-Description = Deals double damage against Pokémon that have raised defenses or that are protected by a screen.
+Description = This Pokémon deals double damage against Pokémon that have raised defenses or are protected by a screen.
 #-------------------------------
 [AROMATIC]
 Name = Aromatic
-Description = Uses Aromatherapy if an attack lowers its HP below half.
+Description = This Pokémon uses Aromatherapy if an attack lowers its HP below half.
 #-------------------------------
 [ASSAULTSPINES]
 Name = Assault Spines
@@ -111,7 +111,7 @@ Flags = NoStatusUse
 #-------------------------------
 [ASTRALHARVEST]
 Name = Astral Harvest
-Description = During eclipse, it restores its HP by half the damage it deals with attacks.
+Description = During eclipse, this Pokémon restores its HP by half the damage it deals with attacks.
 Flags = EclipseSynergy
 #-------------------------------
 [AURORAPRISM]
@@ -120,11 +120,11 @@ Description = Attacks this Pokémon uses that don't share a type with it are boo
 #-------------------------------
 [AUTOPILOT]
 Name = Auto-Pilot
-Description = At the start of every 5th turn, this Pokémon forcibly switches into battle. When it does, raises its highest stat by 2 steps.
+Description = At the start of every 5th turn, it forcibly switches into battle. When it does, raises its highest stat by two steps.
 #-------------------------------
 [AUTOSTRUCTURE]
 Name = Auto-Structure
-Description = At the end of every turn, its stats shift position (Attack-> Defense -> Sp. Atk -> Sp. Def -> Speed -> Attack...)
+Description = At the end of each turn, this Pokémon's stats shift position (Attack-> Defense -> Sp. Atk -> Sp. Def -> Speed -> Attack...)
 #-------------------------------
 [AUTUMNAL]
 Name = Autumnal
@@ -141,11 +141,11 @@ Description = The effect of healing on foes is reversed.
 #-------------------------------
 [BADLUCK]
 Name = Bad Luck
-Description = When free from non-volatile status conditions, non-damaging moves by foes are drawn in.
+Description = When this Pokémon is free from non-volatile status conditions, non-damaging moves by foes are drawn in.
 #-------------------------------
 [BADOMEN]
 Name = Bad Omen
-Description = Foretelling moves hit two turns quicker and deal 30% more damage.
+Description = This Pokémon's foretelling moves hit two turns quicker and deal 30% more damage.
 #-------------------------------
 [BAITFISH]
 Name = Bait Fish
@@ -154,7 +154,7 @@ Flags = Immutable
 #-------------------------------
 [BALLLIGHTNING]
 Name = Ball Lightning
-Description = Deals more damage to targets the faster it is than them. Up to a 50% bonus at double Speed.
+Description = This Pokémon deals more damage to targets the faster it is than them. Up to a 50% bonus at double Speed.
 #-------------------------------
 [BALLMIMIC]
 Name = Ball Mimic
@@ -162,7 +162,7 @@ Description = Your Poké Balls are 50% more effective.
 #-------------------------------
 [BARRENBLOOD]
 Name = Barren Blood
-Description = During sandstorm, deal and take 50% more damage.
+Description = During sandstorm, this Pokémon deals and takes 50% more damage.
 Flags = SandstormSynergy
 #-------------------------------
 [BARRIERMAKER]
@@ -171,36 +171,36 @@ Description = Sets a Reflect for four turns upon entry.
 #-------------------------------
 [BATTLEHARDENED]
 Name = Battle-Hardened
-Description = Raises Defense and Sp. Def by three steps if an attack lowers its HP below half. This only works once per switch-in.
+Description = Raises this Pokémon's Defense and Sp. Def by three steps if an attack lowers its HP below half. Only works once per switch-in.
 #-------------------------------
 [BEAMING]
 Name = Beaming
-Description = Boosts power of light-based moves by 30%.
+Description = Boosts the power of this Pokémon's light-based moves by 30%.
 #-------------------------------
 [BELLOWER]
 Name = Bellower
-Description = After using a sound move, all foes are Tormented.
+Description = After this Pokémon uses a sound move, all foes are Tormented.
 #-------------------------------
 [BERRYBUNCH]
 Name = Berry Bunch
-Description = Can hold two different items, if both are Berries.
+Description = This Pokémon can hold two different items, if both are Berries.
 Flags = MultipleItems
 #-------------------------------
 [BIOHAZARD]
 Name = Biohazard
-Description = If an attack lowers its HP below half, lowers the attacker's highest stat by four steps.
+Description = If an attack lowers this Pokémon's HP below half, lowers the attacker's highest stat by four steps.
 #-------------------------------
 [BIRDBRAINED]
 Name = Bird-Brained
-Description = Moves that make the user become hidden hide the user for one turn longer.
+Description = Moves that make this Pokémon become hidden hide it for one turn longer.
 #-------------------------------
 [BIRDOFPREY]
 Name = Bird of Prey
-Description = Deals 30% more damage to targets that are below half health or that swapped in this turn.
+Description = This Pokémon deals 30% more damage to targets that are below half health or that swapped in this turn.
 #-------------------------------
 [BITEY]
 Name = Bitey
-Description = Boosts the power of biting moves by 30%.
+Description = Boosts the power of this Pokémon's biting moves by 30%.
 #-------------------------------
 [BITTERCOLD]
 Name = Bitter Cold
@@ -209,11 +209,11 @@ Flags = HailSynergy
 #-------------------------------
 [BLADEBRAINED]
 Name = Bladebrained
-Description = Boosts the power of slice moves by 30%. Slice moves ignore the target's modified Defense and Sp. Def.
+Description = Boosts the power of this Pokémon's slice moves by 30%. Slice moves ignore the target's modified Defense and Sp. Def.
 #-------------------------------
 [BLINDING]
 Name = Blinding
-Description = After using a light move, lowers each foe's Sp. Def.
+Description = After this Pokémon uses a light move, lowers each foe's Sp. Def.
 #-------------------------------
 [BLINDINGLIGHT]
 Name = Blinding Light
@@ -222,27 +222,27 @@ Flags = SunshineSynergy
 #-------------------------------
 [BLISS]
 Name = Bliss
-Description = Increase the EXP gained from battles in which it participates by 50%.
+Description = Increase the EXP gained from battles in which this Pokémon participates by 50%.
 #-------------------------------
 [BOGGLINGBOLERO]
 Name = Boggling Bolero
-Description = After using a dance move, lowers one of each foe's Attack or Sp. Atk by two steps, whichever is higher.
+Description = After this Pokémon uses a dance move, lowers one of each foe's Attack or Sp. Atk by two steps, whichever is higher.
 #-------------------------------
 [BOTTOMFEEDER]
 Name = Bottom Feeder
-Description = Heals from binding damage it deals. Takes 25% less damage from Pokémon that are trapped.
+Description = This Pokémon heals from binding damage it deals. Takes 25% less damage from Pokémon that are trapped.
 #-------------------------------
 [BOULDERNEST]
 Name = Boulder Nest
-Description = Lays a hazard of levitating stones around the opponent when its HP is lowered below half.
+Description = Lays a hazard of levitating stones around the opponent when this Pokémon's HP is lowered below half.
 #-------------------------------
 [BOUNCEBACK]
 Name = Bounce Back
-Description = When hit with an attack, uses Pain Split on the attacker if its HP is lower than the attacker.
+Description = When this Pokémon is hit with an attack, uses Pain Split on the attacker if its HP is lower than the attacker.
 #-------------------------------
 [BREAKINGWAVE]
 Name = Breaking Wave
-Description = Slips past hazards. On the first turn, its attacks are always critical.
+Description = This Pokémon slips past hazards. On the first turn, its attacks are always critical.
 Flags = HazardImmunity
 #-------------------------------
 [BREAKTHROUGH]
@@ -252,27 +252,27 @@ Flags = BypassTypeImmunity
 #-------------------------------
 [BRILLIANTFLURRY]
 Name = Brilliant Flurry
-Description = If an attack lowers its HP below half, lowers all of the attacker's stats.
+Description = If an attack lowers this Pokémon's HP below half, lowers all of the attacker's stats.
 #-------------------------------
 [BRISK]
 Name = Brisk
-Description = Boosts the power of wind-based moves by 30%.
+Description = Boosts the power of this Pokémon's wind-based moves by 30%.
 #-------------------------------
 [BULLY]
 Name = Bully
-Description = Takes 30% less move damage from Pokémon that are shorter than it.
+Description = This Pokémon takes 30% less move damage from Pokémon that are shorter than it.
 #-------------------------------
 [BUNKERDOWN]
 Name = Bunker Down
-Description = Self-destructing at full health leaves it at 1 HP.
+Description = Self-destructing at full health leaves this Pokémon at 1 HP.
 #-------------------------------
 [BURDENED]
 Name = Burdened
-Description = Receives 33% less move damage, but this Pokémon is hurt for 1/10th HP each turn.
+Description = This Pokémon receives 33% less move damage, but it is hurt for 1/10th HP each turn.
 #-------------------------------
 [BURNOUT]
 Name = Burn Out
-Description = Has a 30% chance to burn targets when using physical moves.
+Description = This Pokémon's physical moves have a 30% chance to burn targets.
 #-------------------------------
 [CAFFEINERUSH]
 Name = Caffeine Rush
@@ -290,23 +290,23 @@ Description = Prevents itself and allies from being poisoned, leeched, or numbed
 #-------------------------------
 [CANIDCRUSHER]
 Name = Canid Crusher
-Description = On the first turn, its attacks fracture the target.
+Description = On the first turn, this Pokémon's attacks fracture the target.
 #-------------------------------
 [CASHOUT]
 Name = Cash Out
-Description = Upon entry, consumes scattered coins to heal for 1/10th the amount consumed. This can overheal.
+Description = Upon entry, this Pokémon consumes scattered coins to heal for 1/10th the amount consumed. This can overheal.
 #-------------------------------
 [CASTELLAN]
 Name = Castellan
-Description = Boosts Attack and Sp. Atk by 30% in rooms.
+Description = Boosts this Pokémon's Attack and Sp. Atk by 30% in Rooms.
 #-------------------------------
 [CATASTROPHIC]
 Name = Catastrophic
-Description = The user's damaging attacks hit all other Pokémon on the field and always activate their random effects.
+Description = This Pokémon's damaging attacks hit all other Pokémon on the field and always activate their random effects.
 #-------------------------------
 [CELEBRATION]
 Name = Celebration
-Description = Heals by 1/5th HP whenever any Pokémon uses a dance move. Can overheal.
+Description = This Pokémon heals by 1/5th HP whenever any Pokémon uses a dance move. This can overheal.
 #-------------------------------
 [CELERITAS]
 Name = Celeritas
@@ -314,7 +314,7 @@ Description = This Pokémon's Speed is doubled while using light-based moves.
 #-------------------------------
 [CHALLENGER]
 Name = Challenger
-Description = Immune to Fighting-type moves and raises Attack and Sp. Atk instead.
+Description = This Pokémon is immune to Fighting-type moves and raises Attack and Sp. Atk instead.
 #-------------------------------
 [CHILLEDBODY]
 Name = Chilled Body
@@ -322,19 +322,19 @@ Description = Boosts Defense by 20%. When this Pokémon takes its second physica
 #-------------------------------
 [CHILLOUT]
 Name = Chill Out
-Description = Has a 30% chance to frostbite targets when using special moves.
+Description = This Pokémon's special moves have a 30% chance to frostbite targets.
 #-------------------------------
 [CHOREOGRAPHY]
 Name = Choreography
-Description = Raises Speed whenever any Pokémon uses a dance move.
+Description = Raises this Pokémon's Speed whenever any Pokémon uses a dance move.
 #-------------------------------
 [CHRONICCOLD]
 Name = Chronic Cold
-Description = Physical moves have a 30% chance to frostbite targets.
+Description = This Pokémon's physical moves have a 30% chance to frostbite targets.
 #-------------------------------
 [CITYRAZER]
 Name = City Razer
-Description = After knocking out any Pokémon with Waterfall, transforms into its Rampage form. Ability becomes Juggernaut.
+Description = After this Pokémon knocks out any Pokémon with Waterfall, transforms into its Rampage form. Ability becomes Juggernaut.
 Flags = Immutable
 #-------------------------------
 [CLEANFREAK]
@@ -347,43 +347,43 @@ Description = Traps foes with non-volatile status conditions.
 #-------------------------------
 [CLOAKING]
 Name = Cloaking
-Description = It changes form to match the move it selected.
+Description = This Pokémon changes form to match the move it selected.
 Flags = Immutable
 #-------------------------------
 [CLOUDBURST]
 Name = Cloudburst
-Description = Boosts Sp. Atk and Speed by 30% in rainstorm.
+Description = Boosts this Pokémon's Sp. Atk and Speed by 30% in rainstorm.
 Flags = RainstormSynergy
 #-------------------------------
 [CLUMSYKINESIS]
 Name = Clumsy Kinesis
-Description = Can hold two different items, but drops one when swapping out.
+Description = This Pokémon can hold two different items, but drops one when swapping out.
 Flags = MultipleItems
 #-------------------------------
 [COLDBLOODED]
 Name = Cold-blooded
-Description = Its attacks are critical against frostbitten targets.
+Description = This Pokémon's attacks are critical against frostbitten targets.
 #-------------------------------
 [COLDCALCULATION]
 Name = Cold Calculation
-Description = Boosts Sp. Atk by 75%, but this Pokémon becomes frostbitten after attacking.
+Description = Boosts this Pokémon's Sp. Atk by 75%, but it becomes frostbitten after attacking.
 #-------------------------------
 [COLDFUSION]
 Name = Cold Fusion
-Description = Immune to Fire- and Electric-type moves and raises Attack and Sp. Atk by two steps instead.
+Description = This Pokémon is immune to Fire- and Electric-type moves and raises Attack and Sp. Atk by two steps instead.
 Flags = ForceSignature
 #-------------------------------
 [COLDRECEPTION]
 Name = Cold Reception
-Description = Immune to Ice-type moves and raises Attack and Sp. Atk instead.
+Description = This Pokémon is immune to Ice-type moves and raises Attack and Sp. Atk instead.
 #-------------------------------
 [COLORCOLLECTOR]
 Name = Color Collector
-Description = When hit with an attack, gains that attack's type.
+Description = When this Pokémon is hit with an attack, gains that attack's type.
 #-------------------------------
 [CONSTRICTOR]
 Name = Constrictor
-Description = When hit with a physical move, traps and binds the attacker for three turns. Fails on turns the user switched in.
+Description = When this Pokémon is hit with a physical move, traps and binds the attacker for three turns. Fails on turns it switched in.
 #-------------------------------
 [COREPROVENANCE]
 Name = Core Provenance
@@ -391,16 +391,16 @@ Description = Using or being hit by a physical move leaves a rock on the field. 
 #-------------------------------
 [COSTUMECHANGE]
 Name = Costume Change
-Description = Changes to the form of your choosing after switching out.
+Description = This Pokémon changes to the form of your choosing after switching out.
 Flags = Immutable
 #-------------------------------
 [COTTONDECOY]
 Name = Cotton Decoy
-Description = Upon entry, creates a Substitute from 1/4th of its HP.
+Description = Upon entry, this Pokémon creates a Substitute from 1/4th of its HP.
 #-------------------------------
 [COUNTERFLOW]
 Name = Counter Flow
-Description = When hit with a special move, hits back instantly with Breach.
+Description = When this Pokémon is hit with a special move, hits back instantly with Breach.
 #-------------------------------
 [CREEPINGHORROR]
 Name = Creeping Horror
@@ -425,23 +425,23 @@ Description = While this Pokémon is below half health, its attacks poisons thos
 #-------------------------------
 [DARTER]
 Name = Darter
-Description = Takes 30% less move damage if a Tailwind is blowing.
+Description = This Pokémon takes 30% less move damage if a Tailwind is blowing.
 #-------------------------------
 [DAUNTLESS]
 Name = Dauntless
-Description = Boosts Attack and Sp. Atk after knocking out any Pokémon.
+Description = Raises this Pokémon's Attack and Sp. Atk after knocking out any Pokémon.
 #-------------------------------
 [DAWNFALL]
 Name = Dawnfall
-Description = On the first turn, its attacks burn the target.
+Description = On the first turn, this Pokémon's attacks burn the target.
 #-------------------------------
 [DEADBEAT]
 Name = Deadbeat
-Description = Has a 30% chance to leech targets when using physical moves.
+Description = This Pokémon's physical moves have a 30% chance to leech targets.
 #-------------------------------
 [DEADOFWINTER]
 Name = Dead of Winter
-Description = After knocking out any Pokémon, summons hail for four turns.
+Description = After this Pokémon knocks out any Pokémon, summons hail for four turns.
 Flags = HailSynergy
 #-------------------------------
 [DEBRISFIELD]
@@ -451,7 +451,7 @@ Flags = SandstormSynergy
 #-------------------------------
 [DEBUGGER]
 Name = Debugger
-Description = Immune to Bug-type moves and raises Speed instead.
+Description = This Pokémon is immune to Bug-type moves and raises Speed instead.
 #-------------------------------
 [DECONTAMINATION]
 Name = Decontamination
@@ -460,7 +460,7 @@ Flags = MoonglowSynergy
 #-------------------------------
 [DEEPSTING]
 Name = Deep Sting
-Description = Boosts Attack by 50%, but physical moves deal 25% damage back as recoil.
+Description = Boosts this Pokémon's Attack by 50%, but physical moves deal 25% damage back as recoil.
 #-------------------------------
 [DELAYEDREACTION]
 Name = Delayed Reaction
@@ -496,11 +496,11 @@ Description = Enemies which swap in take damage equal to 1/8th their HP.
 #-------------------------------
 [DIFFRACTION]
 Name = Diffraction
-Description = Light moves hit a second time for 33% damage if this Pokémon is protected by a screen.
+Description = This Pokémon's light moves hit a second time for 33% damage if it is protected by a screen.
 #-------------------------------
 [DIRECTCURRENT]
 Name = Direct Current
-Description = At the end of each turn, its Sp. Atk is lowered. Then, you choose to raise its Speed or heal it for 1/5th HP.
+Description = At the end of each turn, this Pokémon's Sp. Atk is lowered. Then, you choose to raise its Speed or heal it for 1/5th HP.
 #-------------------------------
 [DISASTERRESPONSE]
 Name = Disaster Response
@@ -513,7 +513,7 @@ Description = When this Pokémon flinches a target that has already moved, it wi
 #-------------------------------
 [DISCONNECTION]
 Name = Disconnection
-Description = On the first turn, its attacks numb the target.
+Description = On the first turn, this Pokémon's attacks numb the target.
 #-------------------------------
 [DISTORTEDGRAVITY]
 Name = Distorted Gravity
@@ -521,36 +521,36 @@ Description = While Gravity is active, deals damage to all foes. While this Pok�
 #-------------------------------
 [DOMINATING]
 Name = Dominating
-Description = After knocking out any Pokémon, raises its Attack and Defense.
+Description = Raises this Pokémon's Attack and Defense after knocking out any Pokémon.
 #-------------------------------
 [DOMINEERING]
 Name = Domineering
-Description = Reduces move damage taken by 50% when HP is full. Can't be dizzied.
+Description = This Pokémon takes 50% less move damage when HP is full. Can't be dizzied.
 #-------------------------------
 [DOUBLECHECK]
 Name = Double Check
-Description = Deals 50% more damage to targets who have already taken damage this turn.
+Description = This Pokémon deals 50% more damage to targets who have already taken damage this turn.
 #-------------------------------
 [DRAGONSBLOOD]
 Name = Dragon's Blood
-Description = Reduces the damage of each hit against it by an amount equal to its level.
+Description = Reduces the damage of each hit against this Pokémon by an amount equal to its level.
 #-------------------------------
 [DRAGONSLAYER]
 Name = Dragon Slayer
-Description = Immune to Dragon-type moves. Deals double damage to Dragon-types.
+Description = This Pokémon is immune to Dragon-type moves. Deals double damage to Dragon-types.
 #-------------------------------
 [DRAMATICLIGHTING]
 Name = Dramatic Lighting
-Description = Upon entry during eclipse, lowers foe's Attack and Sp. Atk by two steps.
+Description = Upon entry during eclipse, lowers each near foe's Attack and Sp. Atk by two steps.
 Flags = EclipseSynergy
 #-------------------------------
 [DREAMWEAVER]
 Name = Dream Weaver
-Description = Raises Sp. Atk by two steps whenever any battler falls asleep.
+Description = Raises this Pokémon's Sp. Atk by two steps whenever any battler falls asleep.
 #-------------------------------
 [DREAMYHAZE]
 Name = Dreamy Haze
-Description = If an attack lowers its HP below half, the attacker becomes drowsy.
+Description = If an attack lowers this Pokémon's HP below half, the attacker becomes drowsy.
 #-------------------------------
 [DREARYCLOUDS]
 Name = Dreary Clouds
@@ -564,20 +564,20 @@ Flags = SetupCounterAI
 #-------------------------------
 [DUSTYTRAIL]
 Name = Dusty Trail
-Description = After knocking out any Pokémon, summons sandstorm for four turns.
+Description = After this Pokémon knocks out any Pokémon, summons sandstorm for four turns.
 Flags = SandstormSynergy
 #-------------------------------
 [DYNAMICENTRANCE]
 Name = Dynamic Entrance
-Description = Speed is doubled on the first turn.
+Description = This Pokémon's Speed is doubled on the first turn.
 #-------------------------------
 [DYNAMO]
 Name = Dynamo
-Description = Whenever it uses a status move, becomes energized, doubling the power of its next Electric-type attack.
+Description = Whenever this Pokémon uses a status move, becomes energized, doubling the power of its next Electric-type attack.
 #-------------------------------
 [EARSPLITTING]
 Name = Ear-Splitting
-Description = Boosts power of this Pokémon's sound-based moves by 50%.
+Description = Boosts the power of this Pokémon's sound-based moves by 50%.
 #-------------------------------
 [EARTHSHAKER]
 Name = Earthshaker
@@ -586,7 +586,7 @@ Flags = SandstormSynergy
 #-------------------------------
 [ECHO]
 Name = Echo
-Description = Repeats another Pokémon's sound and pulse moves immediately at 50% power.
+Description = This Pokémon repeats another Pokémon's sound and pulse moves immediately at 50% power.
 #-------------------------------
 [EFFLORESCENT]
 Name = Efflorescent
@@ -594,11 +594,11 @@ Description = This Pokémon and its allies are protected from flinching, Intimid
 #-------------------------------
 [EMANATION]
 Name = Emanation
-Description = Boosts the power of pulse moves by 30%.
+Description = Boosts the power of this Pokémon's pulse moves by 30%.
 #-------------------------------
 [EMERGENCYPOWER]
 Name = Emergency Power
-Description = Uses Lightning Dance if an attack lowers its HP below half.
+Description = This Pokémon uses Lightning Dance if an attack lowers its HP below half.
 #-------------------------------
 [EMOTIONAURA]
 Name = Emotion Aura
@@ -610,11 +610,11 @@ Description = When a foe switches to replace a fainted Pokémon, gives informati
 #-------------------------------
 [ENERGETIC]
 Name = Energetic
-Description = Can't be numbed, waterlogged, or have its Speed reduced.
+Description = This Pokémon can't be numbed, waterlogged, or have its Speed lowered.
 #-------------------------------
 [ENVY]
 Name = Envy
-Description = This Pokémon's moves have priority against single targets with increased stats.
+Description = This Pokémon's moves have +1 priority against single targets with increased stats.
 #-------------------------------
 [EONASSIST]
 Name = Eon Assist
@@ -628,7 +628,7 @@ Flags = EclipseSynergy
 #-------------------------------
 [ERUDITE]
 Name = Erudite
-Description = Powers up Psychic-type moves by 50%.
+Description = This Pokémon's Psychic-type moves deal 50% more damage.
 #-------------------------------
 [EVENHANDED]
 Name = Evenhanded
@@ -641,21 +641,21 @@ Flags = SandstormSynergy
 #-------------------------------
 [EXORCIST]
 Name = Exorcist
-Description = Takes half damage from Psychic- and Ghost-type attacks.
+Description = This Pokémon takes half damage from Psychic- and Ghost-type attacks.
 #-------------------------------
 [EXOSPHERICDESCENT]
 Name = Exospheric Descent
-Description = Cannot enter battle unless all party members are below half HP. Upon entry, transforms into Meteoric Form.
+Description = This Pokémon cannot enter battle unless all party members are below half HP. Upon entry, transforms into Meteoric Form.
 Flags = Immutable,UnableByDefault,BattleEndReviver
 #-------------------------------
 [EXOTHERMENGINE]
 Name = Exotherm Engine
-Description = Boosts Speed by 40% but this Pokémon is locked into the first move they use.
+Description = Boosts this Pokémon's Speed by 40% but it's locked into the first move it uses.
 Flags = ChoiceLocking
 #-------------------------------
 [EXPERTISE]
 Name = Expertise
-Description = Powers up super-effective or hyper-effective moves by 30%.
+Description = This Pokémon's super-effective or hyper-effective moves deal 30% more damage.
 #-------------------------------
 [EXTRASCOOP]
 Name = Extra Scoop
@@ -663,37 +663,37 @@ Description = Upon entry, this Pokémon heals itself for 1/4th max HP. This can 
 #-------------------------------
 [EXTREMEPOWER]
 Name = Extreme Power
-Description = Increases Attack by 50%, but this Pokémon is hurt for 1/10th HP each turn.
+Description = Increases this Pokémon's Attack by 50%, but it is hurt for 1/10th HP each turn.
 #-------------------------------
 [EXTREMEVOLTAGE]
 Name = Extreme Voltage
-Description = Increases Sp. Atk by 50%, but this Pokémon is hurt for 1/10th HP each turn.
+Description = Increases this Pokémon's Sp. Atk by 50%, but it is hurt for 1/10th HP each turn.
 #-------------------------------
 [EXTREMOPHILE]
 Name = Extremophile
-Description = Heals by 1/8th of its max HP each turn if in eclipse.
+Description = This Pokémon heals by 1/8th of its max HP each turn if in eclipse.
 Flags = EclipseSynergy
 #-------------------------------
 [FADINGFURY]
 Name = Fading Fury
-Description = Boosts the power of kick and light moves by 50%, but this Pokémon is hurt for 1/10th HP each turn.
+Description = Boosts the power of this Pokémon's kick and light moves by 50%, but it is hurt for 1/10th HP each turn.
 #-------------------------------
 [FALSEFRONT]
 Name = False Front
-Description = Upon entry, gains your choice of Fighting-, Dark-, or Fairy-type.
+Description = Upon entry, this Pokémon gains your choice of Fighting-, Dark-, or Fairy-type.
 #-------------------------------
 [FASCINATE]
 Name = Fascinate
-Description = Upon entry, lowers the foe's Sp. Atk stat by two steps.
+Description = Upon entry, lowers each near foe's Sp. Atk by two steps.
 #-------------------------------
 [FASHIONABLE]
 Name = Fashionable
-Description = Can hold two different items, if one is clothing and the other is not.
+Description = This Pokémon can hold two different items, if one is clothing and the other is not.
 Flags = MultipleItems
 #-------------------------------
 [FATCHANCE]
 Name = Fat Chance
-Description = Raises all of its stats whenever it knocks out a Pokémon with a critical hit.
+Description = Raises all of this Pokémon's stats whenever it knocks out a Pokémon with a critical hit.
 #-------------------------------
 [FATIGUED]
 Name = Fatigued
@@ -701,19 +701,19 @@ Description = After attacking any foe, this Pokémon immediately uses Rest.
 #-------------------------------
 [FEATHERCOAT]
 Name = Feather Coat
-Description = Takes half damage from Ice- and Flying-type attacks.
+Description = This Pokémon takes half damage from Ice- and Flying-type attacks.
 #-------------------------------
 [FEEDBACK]
 Name = Feedback
-Description = When attacked with a special move, inflicts 1/8th max HP damage on the attacker.
+Description = When this Pokémon is attacked with a special move, inflicts 1/8th max HP damage on the attacker.
 #-------------------------------
 [FEELTHEBURN]
 Name = Feel the Burn
-Description = Boosts Attack by 75%, but this Pokémon becomes burned after attacking.
+Description = Boosts this Pokémon's Attack by 75%, but it becomes burned after attacking.
 #-------------------------------
 [FELLOMEN]
 Name = Fell Omen
-Description = During eclipse, gets a 30% boost to Sp. Atk.
+Description = During eclipse, this Pokémon's Sp. Atk is boosted by 30%.
 Flags = EclipseSynergy
 #-------------------------------
 [FEROCIOUS]
@@ -722,12 +722,12 @@ Description = Double this Pokémon's Speed if any enemy is below half health.
 #-------------------------------
 [FERROFLUID]
 Name = Ferrofluid
-Description = Takes 30% less damage in a rainstorm.
+Description = This Pokémon takes 30% less move damage in a rainstorm.
 Flags = RainstormSynergy
 #-------------------------------
 [FICKLEUNION]
 Name = Fickle Union
-Description = Pulse moves multi-hit three to five times at 30% power.
+Description = This Pokémon's pulse moves multi-hit three to five times at 30% power.
 #-------------------------------
 [FIELDOFDEATH]
 Name = Field of Death
@@ -747,7 +747,7 @@ Description = Boosts Sp. Def by 20%. When this Pokémon takes its second special
 #-------------------------------
 [FIGHTINGVIGOR]
 Name = Fighting Vigor
-Description = Heals 1/16th HP every turn. Protected from being numbed or waterlogged.
+Description = This Pokémon heals 1/16th HP every turn. Protected from being numbed or waterlogged.
 #-------------------------------
 [FINESUGAR]
 Name = Fine Sugar
@@ -756,15 +756,15 @@ Flags = SunshineSynergy
 #-------------------------------
 [FIREFESTIVAL]
 Name = Fire Festival
-Description = At the end of every turn, each Pokémon takes 1/8th HP damage. This is treated as Fire-type.
+Description = At the end of each turn, each Pokémon takes 1/8th HP damage. This is treated as Fire-type.
 #-------------------------------
 [FIREFIGHTER]
 Name = Firefighter
-Description = Immune to Fire-type moves and raises Attack and Sp. Atk instead.
+Description = This Pokémon is immune to Fire-type moves and raises Attack and Sp. Atk instead.
 #-------------------------------
 [FIRSTSTRIKE]
 Name = First Strike
-Description = Powers up priority moves by 30%.
+Description = Boosts the power of this Pokémon's priority moves by 30%.
 #-------------------------------
 [FITTOSURVIVE]
 Name = Fit to Survive
@@ -772,7 +772,7 @@ Description = Upon entry, summons Natural Protection for eight turns.
 #-------------------------------
 [FLASHFREEZE]
 Name = Flash Freeze
-Description = On the first turn, its attacks frostbite the target.
+Description = On the first turn, this Pokémon's attacks frostbite the target.
 #-------------------------------
 [FLEXIBLE]
 Name = Flexible
@@ -780,7 +780,7 @@ Description = Attacks this Pokémon uses that don't share a type with it are boo
 #-------------------------------
 [FLOURISHING]
 Name = Flourishing
-Description = Grows at the end of each turn, slowing down but improving other stats.
+Description = This Pokémon grows at the end of each turn, slowing down but improving other stats.
 Flags = Immutable
 #-------------------------------
 [FLUSTERFLOCK]
@@ -793,11 +793,11 @@ Description = Upon entry, summons a Cruel Cocoon on this Pokémon's side for six
 #-------------------------------
 [FLYBY]
 Name = Fly By
-Description = Hits opponent with Gust when switched out.
+Description = This Pokémon hits an opponent with Gust when switched out.
 #-------------------------------
 [FLYTRAP]
 Name = Flytrap
-Description = Immune to Bug-type moves and raises Attack and Sp. Atk instead.
+Description = This Pokémon is immune to Bug-type moves and raises Attack and Sp. Atk instead.
 #-------------------------------
 [FOGTOTEM]
 Name = Fog Totem
@@ -805,11 +805,11 @@ Description = Upon entry, summons a Misdirecting Fog on this Pokémon's side for
 #-------------------------------
 [FOLLOWTHROUGH]
 Name = Follow Through
-Description = Raises Speed by two steps after knocking out any Pokémon.
+Description = Raises this Pokémon's Speed by two steps after knocking out any Pokémon.
 #-------------------------------
 [FOOLHARDY]
 Name = Foolhardy
-Description = Immune to Psychic-type moves and raises Attack and Sp. Atk instead.
+Description = This Pokémon is immune to Psychic-type moves and raises Attack and Sp. Atk instead.
 #-------------------------------
 [FOREMAN]
 Name = Foreman
@@ -817,11 +817,11 @@ Description = Doubles this Pokémon's Speed in Rooms.
 #-------------------------------
 [FOREWARNING]
 Name = Forewarning
-Description = Foretelling moves also hit for half power on the turn they are used.
+Description = This Pokémon's foretelling moves also hit for half power on the turn they are used.
 #-------------------------------
 [FORTIFIED]
 Name = Fortified
-Description = Take 30% less damage from attacks on turns when it hasn't moved yet.
+Description = This Pokémon takes 30% less move damage on turns when it hasn't moved yet.
 #-------------------------------
 [FREERIDE]
 Name = Free Ride
@@ -829,59 +829,59 @@ Description = Raises other allies' Speed by two steps upon entry.
 #-------------------------------
 [FREESTYLE]
 Name = Freestyle
-Description = This Pokémon changes type to that of the move it's about to use. However, it's 20% less accurate.
+Description = This Pokémon changes type to that of the move it's about to use. However, it lowers Accuracy by 20%.
 #-------------------------------
 [FRIENDTOALL]
 Name = Friend to All
-Description = Counts as every tribe.
+Description = This Pokémon counts as every tribe.
 Flags = Immutable
 #-------------------------------
 [FRIGHTENINGFANGS]
 Name = Frightening Fangs
-Description = After using a biting move, lowers the target's highest attacking stat by two steps.
+Description = After this Pokémon uses a biting move, lowers the target's highest attacking stat by two steps.
 #-------------------------------
 [FRIGIDREFLECTION]
 Name = Frigid Reflection
-Description = After being attacked with a special move, hits back with that same move.
+Description = After this Pokémon is attacked with a special move, hits back with that same move.
 #-------------------------------
 [FROSTFANGED]
 Name = Frostfanged
-Description = Boosts Attack and Speed by 30% in hail.
+Description = Boosts this Pokémon's Attack and Speed by 30% in hail.
 Flags = HailSynergy
 #-------------------------------
 [FROSTSCATTER]
 Name = Frost Scatter
-Description = Summons a hail for four turns when hit by an attack.
+Description = Summons hail for four turns when hit by an attack.
 Flags = HailSynergy
 #-------------------------------
 [FRUSTRATE]
 Name = Frustrate
-Description = Upon entry, lowers the foe's Speed stat by two steps.
+Description = Upon entry, lowers each near foe's Speed by two steps.
 #-------------------------------
 [FUELHUNGRY]
 Name = Fuel Hungry
-Description = Boosts move damage by 50%, but lowers the attacking stat that was used by two steps.
+Description = Boosts this Pokémon's move damage by 50%, but lowers the attacking stat that was used by two steps.
 #-------------------------------
 [FULLBLUBBER]
 Name = Full Blubber
-Description = Immune to Fire-type and Ice-type moves.
+Description = This Pokémon is immune to Fire-type and Ice-type moves.
 #-------------------------------
 [FULLMOONBLADE]
 Name = Full Moon Blade
-Description = Doubled Attack during the turn of a Full Moon.
+Description = Doubles this Pokémon's Attack during the turn of a Full Moon.
 Flags = MoonglowSynergy
 #-------------------------------
 [FUMIGATE]
 Name = Fumigate
-Description = Random added effects of wind-based moves are +50% more likely to occur.
+Description = This Pokémon's random added effects of wind-based moves are +50% more likely to occur.
 #-------------------------------
 [GALEFORCE]
 Name = Gale Force
-Description = Boosts the power of wind-based moves by 50%.
+Description = Boosts the power of this Pokémon's wind-based moves by 50%.
 #-------------------------------
 [GALLOPINGSTORM]
 Name = Galloping Storm
-Description = After knocking out any Pokémon, summons rainstorm for four turns.
+Description = After this Pokémon knocks out any Pokémon, summons rainstorm for four turns.
 Flags = RainstormSynergy
 #-------------------------------
 [GALVANICWINGS]
@@ -902,15 +902,15 @@ Description = Foes that become frostbitten are severely so. This Pokémon's Flyi
 #-------------------------------
 [GLASSFIRING]
 Name = Glass Firing
-Description = Immune to Fire-type moves and raises Defense and Sp. Def instead.
+Description = This Pokémon is immune to Fire-type moves and raises Defense and Sp. Def instead.
 #-------------------------------
 [GNAWING]
 Name = Gnawing
-Description = Random added effects of bite attacks are +50% more likely to occur.
+Description = This Pokémon's random added effects of bite attacks are +50% more likely to occur.
 #-------------------------------
 [GORGING]
 Name = Gorging
-Description = Draining moves deal 30% more damage. Can overheal when draining.
+Description = This Pokémon's draining moves deal 30% more damage. Can overheal when draining.
 #-------------------------------
 [GOSSAMERGALE]
 Name = Gossamer Gale
@@ -918,7 +918,7 @@ Description = This Pokémon's Speed is doubled while using wind-based moves.
 #-------------------------------
 [GOURMAND]
 Name = Gourmand
-Description = Eats pinch berries earlier than normal. Gets a random pinch berry at the end of each turn if it has no item.
+Description = This Pokémon eats pinch berries earlier than normal. Gets a random pinch berry at the end of each turn if it has no item.
 #-------------------------------
 [GRANDIDEALS]
 Name = Grand Ideals
@@ -934,23 +934,23 @@ Description = Intensifies gravity for four turns when hit by an attack.
 #-------------------------------
 [GRIPSTRENGTH]
 Name = Grip Strength
-Description = Moves that trap and bind the opponent deal 50% more damage on the initial hit.
+Description = This Pokémon's moves that trap and bind the opponent deal 50% more damage on the initial hit.
 #-------------------------------
 [GRIT]
 Name = Grit
-Description = Raises Sp. Def when hit by an attack.
+Description = Raises this Pokémon's Sp. Def when hit by an attack.
 #-------------------------------
 [GROOVY]
 Name = Groovy
-Description = Raises Attack and Sp. Atk whenever any Pokémon uses a dance move.
+Description = Raises this Pokémon's Attack and Sp. Atk whenever any Pokémon uses a dance move.
 #-------------------------------
 [GROTESQUEVITALS]
 Name = Grotesque Vitals
-Description = Heals 1/16th HP every turn. Protected from being poisoned.
+Description = This Pokémon heals 1/16th HP every turn. Protected from being poisoned.
 #-------------------------------
 [GUTPUNCH]
 Name = Gut Punch
-Description = When hit with an attacking move, hits back instantly with Mega Punch.
+Description = When this Pokémon is hit with an attacking move, hits back instantly with Mega Punch.
 #-------------------------------
 [HADEANRAGE]
 Name = Hadean Rage
@@ -976,11 +976,11 @@ Flags = EclipseSynergy
 #-------------------------------
 [HARDFALL]
 Name = Hard Fall
-Description = Deals 30% more move damage to Pokémon that are taller than it.
+Description = This Pokémon deals 30% more move damage to Pokémon that are taller than it.
 #-------------------------------
 [HARSH]
 Name = Harsh
-Description = Its attacks are critical against burned targets.
+Description = This Pokémon's attacks are critical against burned targets.
 #-------------------------------
 [HARSHTRUTHS]
 Name = Harsh Truths
@@ -1001,11 +1001,11 @@ Description = Doubles this Pokémon's Sp. Atk, but becomes dizzy after attacking
 #-------------------------------
 [HEARTLESS]
 Name = Heartless
-Description = Immune to Fairy-type moves and restores 25% of max HP instead. This can overheal.
+Description = This Pokémon is immune to Fairy-type moves and restores 25% of max HP instead. This can overheal.
 #-------------------------------
 [HEARTOFJUSTICE]
 Name = Heart of Justice
-Description = Immune to Dark-type moves and boosts Attack and Sp. Atk instead.
+Description = This Pokémon is immune to Dark-type moves and boosts Attack and Sp. Atk instead.
 #-------------------------------
 [HEATDEATH]
 Name = Heat Death
@@ -1014,7 +1014,7 @@ Flags = HailSynergy
 #-------------------------------
 [HEATSAVOR]
 Name = Heat Savor
-Description = Heals by 1/8th of its max HP each turn if in sunshine.
+Description = This Pokémon heals by 1/8th of its max HP each turn if in sunshine.
 Flags = SunshineSynergy
 #-------------------------------
 [HEATVEIL]
@@ -1024,27 +1024,27 @@ Flags = SunshineSynergy
 #-------------------------------
 [HEAVYDUTYHOOVES]
 Name = Heavy Duty Hooves
-Description = Boosts the power of kicking moves by 30%. Immune to hazards.
+Description = Boosts the power of this Pokémon's kicking moves by 30%. Immune to hazards.
 Flags = HazardImmunity
 #-------------------------------
 [HERBALIST]
 Name = Herbalist
-Description = Can hold two different items, if both are Herbs.
+Description = This Pokémon can hold two different items, if both are Herbs.
 Flags = MultipleItems
 #-------------------------------
 [HEROICFINALE]
 Name = Heroic Finale
-Description = Turns to Finale Form when only unfainted on team. Ability becomes Inner Focus.
+Description = This Pokémon turns into Finale Form when it's the last unfainted on the team. Ability becomes Inner Focus.
 Flags = Immutable
 #-------------------------------
 [HEROSJOURNEY]
 Name = Hero's Journey
-Description = After switching in for a fainted ally, using a status move and knocking out a foe, heals to full and transforms.
+Description = After switching in for a fainted ally, using a status move and knocking out a foe, this Pokémon heals to full and transforms.
 Flags = Immutable
 #-------------------------------
 [HIGHJUDGE]
 Name = High Judge
-Description = Has Judgment as its 5th move.
+Description = This Pokémon has Judgment as its 5th move.
 #-------------------------------
 [HIGHRISE]
 Name = High-rise
@@ -1065,7 +1065,7 @@ Description = Upon entry, heals self and allies for 25% of their max health.
 #-------------------------------
 [HOOLIGAN]
 Name = Hooligan
-Description = Powers up recoil and sound moves by 30%.
+Description = Boosts the power of this Pokémon's recoil and sound moves by 30%.
 #-------------------------------
 [HOPPINGMAD]
 Name = Hopping Mad
@@ -1077,19 +1077,19 @@ Description = This Pokémon's Normal-type attacks become spread and drain 33% HP
 #-------------------------------
 [HUBRIS]
 Name = Hubris
-Description = Raises Sp. Atk after knocking out any Pokémon.
+Description = Raises this Pokémon's Sp. Atk after knocking out any Pokémon.
 #-------------------------------
 [HUGGABLE]
 Name = Huggable
-Description = When hit by a move with 95 or more base power, hits back instantly with Nuzzle.
+Description = When this Pokémon is hit by a move with 95 base power or more, hits back instantly with Nuzzle.
 #-------------------------------
 [HULLHUNGER]
 Name = Hull Hunger
-Description = Immune to Steel-type moves and restores 25% of max HP instead.
+Description = This Pokémon is immune to Steel-type moves and restores 25% of max HP instead.
 #-------------------------------
 [HYBRIDFIGHTER]
 Name = Hybrid Fighter
-Description = Punches, Kicks, and Bites combo together to create special effects.
+Description = This Pokémon's Punches, Kicks, and Bites combo together to create special effects.
 #-------------------------------
 [HYPERSPEED]
 Name = Hyper Speed
@@ -1098,7 +1098,7 @@ Flags = HazardImmunity
 #-------------------------------
 [ICEBLOCK]
 Name = Ice Block
-Description = It can avoid being knocked out by using its face. The face then melts.
+Description = This Pokémon can avoid being knocked out by using its face. The face then melts.
 Flags = Immutable
 #-------------------------------
 [ICEMIRROR]
@@ -1108,25 +1108,25 @@ Flags = HailSynergy
 #-------------------------------
 [ICEQUEEN]
 Name = Ice Queen
-Description = During hail, it restores its HP by half the damage it deals with attacks.
+Description = During hail, this Pokémon restores its HP by half the damage it deals with attacks.
 Flags = HailSynergy
 #-------------------------------
 [IGNITIONCYCLE]
 Name = Ignition Cycle
-Description = Each turn, raises Speed by three steps and loses 1/8th max HP. If Speed was maxed, instead Speed and HP are reset.
+Description = Each turn, raises this Pokémon's Speed by three steps and loses 1/8th max HP. If Speed is maxed, Speed and HP are reset.
 #-------------------------------
 [ILLUMINANCE]
 Name = Illuminance
-Description = Boosts Sp. Atk by 30% in moonglow.
+Description = Boosts this Pokémon's Sp. Atk by 30% in moonglow.
 Flags = MoonglowSynergy
 #-------------------------------
 [IMPERIOUS]
 Name = Imperious
-Description = Raises Speed by four steps when a stat is lowered by a foe.
+Description = Raises this Pokémon's Speed by four steps when a stat is lowered by a foe.
 #-------------------------------
 [IMPERVIOUS]
 Name = Impervious
-Description = Prevents stat steps from being lowered (except when self-inflicted). Protects from critical hits.
+Description = Prevents this Pokémon's stat steps from being lowered (except when self-inflicted). Protects from critical hits.
 Flags = CritImmunity,OtherStatDropImmunity
 #-------------------------------
 [IMPETUOUS]
@@ -1143,16 +1143,16 @@ Description = When this Pokémon gains a non-volatile status condition, its Sp. 
 #-------------------------------
 [INCOGNITO]
 Name = Incognito
-Description = Comes out disguised as the Pokémon in the party's last spot. While disguised, copies its ability.
+Description = This Pokémon comes out disguised as the Pokémon in the party's last spot. While disguised, copies its ability.
 Flags = Immutable
 #-------------------------------
 [INDESTRUCTIBLE]
 Name = Indestructible
-Description = After being attacked, gains immunity to that move's type but loses other morphed immunities.
+Description = After this Pokémon is being attacked, gains immunity to that move's type but loses other morphed immunities.
 #-------------------------------
 [INDUSTRIALIZE]
 Name = Industrialize
-Description = Immune to Steel-type moves and raises Speed instead.
+Description = This Pokémon is immune to Steel-type moves and raises Speed instead.
 #-------------------------------
 [INEXORABLE]
 Name = Inexorable
@@ -1160,7 +1160,7 @@ Description = Pokémon take damage from non-volatile status conditions even whil
 #-------------------------------
 [INFAMOUS]
 Name = Infamous
-Description = On the first turn, its attacks jinx the target.
+Description = On the first turn, this Pokémon's attacks jinx the target.
 #-------------------------------
 [INFECTED]
 Name = Infected
@@ -1181,7 +1181,7 @@ Description = This Pokémon deals 30% more move damage, but is continually Torme
 #-------------------------------
 [INSECTCOLLECTOR]
 Name = Insect Collector
-Description = Hits opponent with Covet when switched out.
+Description = This Pokémon hits an opponent with Covet when switched out.
 #-------------------------------
 [INSIGHTAURA]
 Name = Insight Aura
@@ -1189,19 +1189,19 @@ Description = Upon entry, creates an Insight Room for four turns, giving everyon
 #-------------------------------
 [INTOXICATE]
 Name = Intoxicate
-Description = Special moves have a 30% chance to poison targets.
+Description = This Pokémon's special moves have a 30% chance to poison targets.
 #-------------------------------
 [INTROVERT]
 Name = Introvert
-Description = Takes 30% less damage until the first time it uses an attacking move.
+Description = This Pokémon takes 30% less damage until the first time it uses an attacking move.
 #-------------------------------
 [INVERSION]
 Name = Inversion
-Description = If its stats would be changed, instead they're changed half as much in the opposite direction (rounded up).
+Description = If this Pokémon's stats would be changed, instead they're changed half as much in the opposite direction (rounded up).
 #-------------------------------
 [INVESTIGATOR]
 Name = Investigator
-Description = At the beginning of each turn, gives clues about a foe's plan.
+Description = At the beginning of each turn, this Pokémon gives clues about a foe's plan.
 #-------------------------------
 [IONIZEDALLOY]
 Name = Ionized Alloy
@@ -1210,7 +1210,7 @@ Flags = RainstormSynergy
 #-------------------------------
 [IRONHEEL]
 Name = Iron Heel
-Description = Boosts the power of kicking moves by 30%.
+Description = Boosts the power of this Pokémon's kicking moves by 30%.
 #-------------------------------
 [IRONSTORM]
 Name = Iron Storm
@@ -1219,11 +1219,11 @@ Flags = SandstormSynergy
 #-------------------------------
 [IRREFUTABLE]
 Name = Irrefutable
-Description = Raises Attack by two steps after dealing not-very-effective or barely-effective damage.
+Description = Raises this Pokémon's Attack by two steps after it deals not-very-effective or barely-effective damage.
 #-------------------------------
 [JOYOUSSORROW]
 Name = Joyous Sorrow
-Description = Uses Wish after knocking out any Pokémon.
+Description = This Pokémon uses Wish after knocking out any Pokémon.
 #-------------------------------
 [JUGGERNAUT]
 Name = Juggernaut
@@ -1240,7 +1240,7 @@ Description = If an attack lowers this Pokémon's HP below half, the attacker be
 #-------------------------------
 [KARMICBALANCE]
 Name = Karmic Balance
-Description = After attacks, lower Attack and Sp. Atk by two steps, and raise Defense and Sp. Def by two steps. After status moves, do the opposite.
+Description = After attacks, lower offensive- and raise defensive stats by two steps. After status moves, do the opposite.
 Flags = ForceSignature
 #-------------------------------
 [KELPLINK]
@@ -1249,7 +1249,7 @@ Description = Boosts Defense by 20%. When this Pokémon takes its second physica
 #-------------------------------
 [KICKBACK]
 Name = Kickback
-Description = Rather than take recoil damage, it swaps out, and its replacement takes that damage.
+Description = Rather than take recoil damage, this Pokémon swaps out, and its replacement takes that damage.
 #-------------------------------
 [KILLJOY]
 Name = Killjoy
@@ -1261,29 +1261,29 @@ Description = After this Pokémon is hit with a super- or hyper-effective move, 
 #-------------------------------
 [KNUCKLEDUSTER]
 Name = Knuckleduster
-Description = Boosts the power of punching moves by 50%.
+Description = Boosts the power of this Pokémon's punching moves by 50%.
 #-------------------------------
 [LARDER]
 Name = Larder
-Description = At end of turn, regenerates its previously-used berry.
+Description = At the end of each turn, this Pokémon regenerates its previously-used berry.
 #-------------------------------
 [LASTGASP]
 Name = Last Gasp
-Description = Cannot take damage or be switched out. Hears Perish Song upon entry, ensuring its demise.
+Description = This Pokémon cannot take damage or be switched out. Hears Perish Song upon entry, ensuring its demise.
 Flags = Immutable
 #-------------------------------
 [LAUOHOLASSO]
 Name = Lauoho Lasso
-Description = On the first turn, its special attacks trap the target and damage it for three turns.
+Description = On the first turn, this Pokémon's special attacks trap the target and damage it for three turns.
 #-------------------------------
 [LEADDANCER]
 Name = Lead Dancer
-Description = The user's dance moves have increased priority.
+Description = This Pokémon's dance moves have +1 priority.
 Flags = ForceSignature
 #-------------------------------
 [LEADSINGER]
 Name = Lead Singer
-Description = Boosts power of sound-based moves by 30%. After using a sound move, all enemy attacks target this Pokémon this turn.
+Description = Boosts the power of this Pokémon's sound moves by 30%. After using a sound move, all enemies target it this turn.
 #-------------------------------
 [LETEMHAVEIT]
 Name = Let 'Em Have It
@@ -1291,20 +1291,20 @@ Description = This Pokémon's pulse attacks become spread and deal 25% more dama
 #-------------------------------
 [LEVIATHAN]
 Name = Leviathan
-Description = Protected from critical hits. Can't be burned or frostbitten.
+Description = This Pokémon is protected from critical hits. Can't be burned or frostbitten.
 Flags = CritImmunity
 #-------------------------------
 [LIGHTTRICK]
 Name = Light Trick
-Description = Doubled Speed if any enemy has a non-volatile status condition.
+Description = Doubles this Pokémon's Speed if any enemy has a non-volatile status condition.
 #-------------------------------
 [LIMINAL]
 Name = Liminal
-Description = Deals 50% more damage to targets that switched in this turn. Takes 50% less damage if it switched in this turn.
+Description = This Pokémon deals 50% more damage to targets that switched in this turn. Takes 50% less damage if it switched in this turn.
 #-------------------------------
 [LINEBACKER]
 Name = Linebacker
-Description = Doubles the damage and recoil of recoil moves.
+Description = Doubles the damage and recoil of this Pokémon's recoil moves.
 #-------------------------------
 [LIVEANDLURK]
 Name = Live and Lurk
@@ -1312,16 +1312,16 @@ Description = When this Pokémon charges and becomes hidden, it heals for 25% HP
 #-------------------------------
 [LIVEFAST]
 Name = Live Fast
-Description = Boosts Speed by 50%, but this Pokémon is hurt for 1/10th HP each turn.
+Description = Boosts this Pokémon's Speed by 50%, but it is hurt for 1/10th HP each turn.
 #-------------------------------
 [LIVINGARMOR]
 Name = Living Armor
-Description = Protected against critical hits. Heals 1/12th HP every turn if hit by an attack.
+Description = This Pokémon is protected against critical hits. Heals 1/12th HP every turn if hit by an attack.
 Flags = CritImmunity
 #-------------------------------
 [LONGODDS]
 Name = Long Odds
-Description = Multi-hit moves can hit up to twice as many times.
+Description = This Pokémon's multi-hit moves can hit up to twice as many times.
 #-------------------------------
 [LONGRECEIVER]
 Name = Long Receiver
@@ -1337,11 +1337,11 @@ Description = This Pokémon's Speed is doubled while using pulse moves.
 #-------------------------------
 [LOUD]
 Name = Loud
-Description = Boosts power of sound-based moves by 30%.
+Description = Boosts power of this Pokémon's sound-based moves by 30%.
 #-------------------------------
 [LOUDSLEEPER]
 Name = Loud Sleeper
-Description = When hit while asleep, hits back instantly with Snore.
+Description = When this Pokémon is hit while asleep, hits back instantly with Snore.
 #-------------------------------
 [LUCKYCHARM]
 Name = Lucky Charm
@@ -1354,20 +1354,20 @@ Flags = MoonglowSynergy
 #-------------------------------
 [LUNATIC]
 Name = Lunatic
-Description = Boosts Attack by 30% in moonglow.
+Description = Boosts this Pokémon's Attack by 30% in moonglow.
 Flags = MoonglowSynergy
 #-------------------------------
 [LURINGMAW]
 Name = Luring Maw
-Description = Draws in moves from foes with non-volatile status conditions.
+Description = This Pokémon draws in moves from foes with non-volatile status conditions.
 #-------------------------------
 [LUXURYTASTE]
 Name = Luxury Taste
-Description = At end of turn, heals 1/12th HP if holding a clothing item.
+Description = At the end of each turn, this Pokémon heals 1/12th HP if it's holding a clothing item.
 #-------------------------------
 [MAESTRO]
 Name = Maestro
-Description = This Pokémon's Speed is doubled while using Sound-based moves.
+Description = This Pokémon's Speed is doubled while using sound-based moves.
 #-------------------------------
 [MAGMATRAIL]
 Name = Magma Trail
@@ -1375,7 +1375,7 @@ Description = Pokémon that swap in for this have their Attack and Sp. Atk raise
 #-------------------------------
 [MAGNETTRAP]
 Name = Magnet Trap
-Description = When hit with a special move, traps and binds the attacker for three turns. Fails on turns the user switched in.
+Description = When this Pokémon is hit with a special move, traps and binds the attacker for three turns. Fails on turns it switched in.
 #-------------------------------
 [MALICE]
 Name = Malice
@@ -1383,24 +1383,24 @@ Description = If an attack lowers this Pokémon's HP below half, the attacker be
 #-------------------------------
 [MALICIOUSGLOW]
 Name = Malicious Glow
-Description = When attacking during moonglow, uses the target's Attack and Sp. Atk instead of its own.
+Description = When this Pokémon attacks during moonglow, uses the target's Attack and Sp. Atk instead of its own.
 Flags = MoonglowSynergy
 #-------------------------------
 [MANIFESTATION]
 Name = Manifestation
-Description = Boosts the power of pulse moves by 50%, and makes them physical when that would be more effective.
+Description = Boosts the power of this Pokémon's pulse moves by 50%, and makes them physical when that would be more effective.
 #-------------------------------
 [MARIACHI]
 Name = Mariachi
-Description = Boosts Sp. Atk after using a sound move. Heals for 1/5th max HP after using a dance move.
+Description = Boosts this Pokémon's Sp. Atk after using a sound move. Heals for 1/5th max HP after using a dance move.
 #-------------------------------
 [MARINE]
 Name = Marine
-Description = Physical moves have a 30% chance to waterlog targets.
+Description = This Pokémon's physical moves have a 30% chance to waterlog targets.
 #-------------------------------
 [MARTIALDISCIPLINE]
 Name = Martial Discipline
-Description = Repeats another Pokémon's punch and kick moves immediately at 50% power.
+Description = This Pokémon repeats another Pokémon's punch and kick moves immediately at 50% power.
 #-------------------------------
 [MASSATTACK]
 Name = Mass Attack
@@ -1418,7 +1418,7 @@ Flags = FlinchImmunity,MentalBlocking
 #-------------------------------
 [MENTALDAMAGE]
 Name = Mental Damage
-Description = Disables the opponent's most recently-used move for two turns upon hitting it.
+Description = This Pokémon disables the opponent's most recently-used move for two turns upon hitting it.
 #-------------------------------
 [METEORIC]
 Name = Meteoric
@@ -1427,11 +1427,11 @@ Flags = SandstormSynergy,HailSynergy
 #-------------------------------
 [MIDDLEWAY]
 Name = Middle Way
-Description = Boosts Attack by 50% if it used a special move last turn, or boosts Sp. Atk if physical.
+Description = Boosts this Pokémon's Attack by 50% if it used a special move last turn, or boosts Sp. Atk if physical.
 #-------------------------------
 [MIDNIGHTOIL]
 Name = Midnight Oil
-Description = Using a status move in moonglow extends the weather by a turn.
+Description = When this Pokémon uses a status move in moonglow it extends the weather by a turn.
 Flags = MoonglowSynergy
 #-------------------------------
 [MIDNIGHTSUN]
@@ -1441,34 +1441,34 @@ Flags = SunshineSynergy
 #-------------------------------
 [MINDLESS]
 Name = Mindless
-Description = Immune to Psychic-type moves and mental effects.
+Description = This Pokémon is immune to Psychic-type moves and mental effects.
 Flags = MentalBlocking
 #-------------------------------
 [MISTFORM]
 Name = Mist Form
-Description = Slips past hazards. Takes one third less damage if it switched in this turn.
+Description = This Pokémon slips past hazards. Takes one third less move damage if it switched in this turn.
 Flags = HazardImmunity
 #-------------------------------
 [MISTTRAIL]
 Name = Mist Trail
-Description = Pokémon that swap in for this have their Defense and Sp. Defense raised.
+Description = Pokémon that swap in for this have their Defense and Sp. Def raised.
 #-------------------------------
 [MOISTSKIN]
 Name = Moist Skin
-Description = If an attack lowers its HP below half, waterlogs the attacker.
+Description = If an attack lowers this Pokémon's HP below half, waterlogs the attacker.
 #-------------------------------
 [MOLTENADAPTED]
 Name = Molten Adapted
-Description = This Pokémon is also Fire-type. Powers up moves of the same type by 33%.
+Description = This Pokémon is also Fire-type. Powers up moves of the same type as it by 33%.
 Flags = STABBoosting,ForceSignature
 #-------------------------------
 [MONKEYMISCHIEF]
 Name = Monkey Mischief
-Description = When hit by another Pokémon, destroys one of their items.
+Description = When this Pokémon is hit by another Pokémon, destroys one of their items.
 #-------------------------------
 [MOONBASKING]
 Name = Moon Basking
-Description = Heals 1/8th of its max HP each turn if in moonglow.
+Description = This Pokémon heals 1/8th of its max HP each turn if in moonglow.
 Flags = MoonglowSynergy
 #-------------------------------
 [MOONBLANKET]
@@ -1483,12 +1483,12 @@ Flags = MoonglowSynergy
 #-------------------------------
 [MOONPRISMPOWER]
 Name = Moon Prism Power
-Description = When the Full Moon rises, heals for 50% of its total HP. This can overheal.
+Description = When the Full Moon rises, this Pokémon heals for 50% of its max HP. This can overheal.
 Flags = MoonglowSynergy
 #-------------------------------
 [MOUNTINGCHILL]
 Name = Mounting Chill
-Description = Heals 1/8th of its max HP each turn in a hail.
+Description = This Pokémon heals 1/8th of its max HP each turn if in hail.
 Flags = HailSynergy
 #-------------------------------
 [MULTITASKER]
@@ -1497,16 +1497,16 @@ Description = This Pokémon's Psychic-type attacks become spread and deal 35% mo
 #-------------------------------
 [MUPROTOCOL]
 Name = MU Protocol
-Description = Immune to the type of the memory disc it holds.
+Description = This Pokémon is immune to the type of the memory disc it holds.
 Flags = Immutable
 #-------------------------------
 [MUTABLE]
 Name = Mutable
-Description = It changes type to that of the move it's about to use. This works only once each time this Pokémon enters battle.
+Description = This Pokémon changes type to that of the move it's about to use. This works only once each time it enters battle.
 #-------------------------------
 [MYSTICFIST]
 Name = Mystic Fist
-Description = Boosts the power of punching moves by 30%, and makes them special when that would be more effective.
+Description = Boosts the power of this Pokémon's punching moves by 30%, and makes them special when that would be more effective.
 #-------------------------------
 [NEEDLEFUR]
 Name = Needle Fur
@@ -1514,7 +1514,7 @@ Description = Attackers lose 1/10th of their HP. If this Pokémon is below half 
 #-------------------------------
 [NERVENUMBER]
 Name = Nerve Number
-Description = Special moves have a 30% chance to numb targets.
+Description = This Pokémon's special moves have a 30% chance to numb targets.
 #-------------------------------
 [NEUROTOXIN]
 Name = Neurotoxin
@@ -1527,12 +1527,12 @@ Flags = MoonglowSynergy
 #-------------------------------
 [NIGHTOWL]
 Name = Night Owl
-Description = Boosts Speed by 50% in moonglow. Can't miss during moonglow.
+Description = Boosts this Pokémon's Speed by 50% in moonglow. Can't miss during moonglow.
 Flags = MoonglowSynergy
 #-------------------------------
 [NIGHTSTALKER]
 Name = Night Stalker
-Description = In moonglow, Attack is boosted by 50%, but this Pokémon is hurt for 1/10th HP each turn.
+Description = In moonglow, this Pokémon's Attack is boosted by 50%, but it is hurt for 1/10th HP each turn.
 Flags = MoonglowSynergy
 #-------------------------------
 [NIGHTVISION]
@@ -1542,15 +1542,15 @@ Flags = MoonglowSynergy
 #-------------------------------
 [NOBLEBLADE]
 Name = Noble Blade
-Description = Deals no damage to a target while they are using a status move.
+Description = This Pokémon deals no damage to a target while they are using a status move.
 #-------------------------------
 [NOHOPE]
 Name = No Hope
-Description = Traps foes when they are below half health.
+Description = This Pokémon traps foes when they are below half health.
 #-------------------------------
 [NUMBINGTOUCH]
 Name = Numbing Touch
-Description = Physical moves have a 30% chance to numb targets.
+Description = This Pokémon's physical moves have a 30% chance to numb targets.
 #-------------------------------
 [OCULAR]
 Name = Ocular
@@ -1562,16 +1562,16 @@ Description = Upon entry, creates an Odd Room for four turns, swapping offensive
 #-------------------------------
 [OFFENSIVE]
 Name = Offensive
-Description = On the first turn, its attacks cause the target to flinch.
+Description = On the first turn, this Pokémon's attacks cause the target to flinch.
 #-------------------------------
 [OPTIMIZEDALLOY]
 Name = Optimized Alloy
-Description = Prevents stat steps from being lowered (except when self-inflicted). This Pokémon's weight is doubled.
+Description = Prevents this Pokémon's stat steps from being lowered (except when self-inflicted). It's weight is doubled.
 Flags = OtherStatDropImmunity
 #-------------------------------
 [OSCILLATION]
 Name = Oscillation
-Description = This Pokémon's stat steps are inverted at the end of every turn.
+Description = This Pokémon's stat steps are inverted at the end of each turn.
 #-------------------------------
 [OTHERWORLDLY]
 Name = Otherworldly
@@ -1579,28 +1579,28 @@ Description = This Pokémon is also Fairy-type.
 #-------------------------------
 [OUTRIDER]
 Name = Outrider
-Description = After knocking out any Pokémon, raises its Attack and Speed.
+Description = Raises this Pokémon's Attack and Speed after knocking out any Pokémon.
 #-------------------------------
 [OVERCHARGE]
 Name = Overcharge
-Description = After knocking out any Pokémon, raises its Sp. Atk and Speed.
+Description = Raises this Pokémon's Sp. Atk and Speed after knocking out any Pokémon.
 #-------------------------------
 [OVERFLOWINGHEART]
 Name = Overflowing Heart
-Description = Copies the unmodified stats of the Pokémon it switches in to replace.
+Description = This Pokémon copies the unmodified stats of the Pokémon it switches in to replace.
 #-------------------------------
 [OVERTHINKING]
 Name = Overthinking
-Description = Boosts Sp. Atk by 30%, but lowers Sp. Atk after using a special move.
+Description = Boosts this Pokémon's Sp. Atk by 30%, but lowers Sp. Atk after using a special move.
 #-------------------------------
 [OVERWHELM]
 Name = Overwhelm
-Description = Boosts Sp. Atk by 30% in rainstorm.
+Description = Boosts this Pokémon's Sp. Atk by 30% in rainstorm.
 Flags = RainstormSynergy
 #-------------------------------
 [OXYGENATION]
 Name = Oxygenation
-Description = Heals this Pokémon's non-volatile status conditions each turn if in sunshine.
+Description = This Pokémon's non-volatile status conditions get healed each turn if in sunshine.
 Flags = SunshineSynergy
 #-------------------------------
 [PACIFIST]
@@ -1614,7 +1614,7 @@ Description = This Pokémon receives 33% less move damage if there is an active 
 #-------------------------------
 [PALEOLITHIC]
 Name = Paleolithic
-Description = Powers up Rock-type moves by 50%.
+Description = This Pokémon's Rock-type moves deal 50% more damage.
 #-------------------------------
 [PARANOID]
 Name = Paranoid
@@ -1622,11 +1622,11 @@ Description = Doubles this Pokémon's Sp. Def, but takes double damage from Psyc
 #-------------------------------
 [PECKINGORDER]
 Name = Pecking Order
-Description = Immune to Flying-type moves and deals 50% more damage with them.
+Description = This Pokémon is immune to Flying-type moves and deals 50% more damage with them.
 #-------------------------------
 [PERENNIALPAYLOAD]
 Name = Perennial Payload
-Description = After fainting from self-destructing, revives at 1 HP after five turns.
+Description = After this Pokémon faints from self-destructing, revives at 1 HP five turns later.
 #-------------------------------
 [PERFECTIONIST]
 Name = Perfectionist
@@ -1634,7 +1634,7 @@ Description = This Pokémon's hits deal half damage unless they are critical.
 #-------------------------------
 [PERFECTLUCK]
 Name = Perfect Luck
-Description = Maximizes the frequency of multi-hit moves. Always deals critical hits.
+Description = Maximizes the frequency of multi-hit moves used by this Pokémon. Always deals critical hits.
 Flags = MaxRandomHits
 #-------------------------------
 [PERSONALDEMESNE]
@@ -1655,11 +1655,11 @@ Description = Whenever a foe raises their stats, this Pokémon follows suit.
 #-------------------------------
 [PHANTASMAL]
 Name = Phantasmal
-Description = Moves that make the user become hidden deal 30% more move damage and deal 50% damage to protecting targets.
+Description = This Pokémon's moves that make the user become hidden deal 30% more move damage and deal 50% damage to protecting targets.
 #-------------------------------
 [PHASESHIFT]
 Name = Phase Shift
-Description = This Pokémon's moves deal 50% more damage if they're a different type than last.
+Description = This Pokémon's moves deal 50% more damage if they're a different type than last turn.
 #-------------------------------
 [PIERCINGPOISON]
 Name = Piercing Poison
@@ -1671,23 +1671,23 @@ Description = Every three turns, this Pokémon gains a stockpile stack. This red
 #-------------------------------
 [PINDOWN]
 Name = Pin Down
-Description = The user's moves cannot miss against trapped targets. Takes 20% less damage from Pokémon that are trapped.
+Description = This Pokémon's moves cannot miss against trapped targets. Takes 20% less damage from Pokémon that are trapped.
 #-------------------------------
 [PITFIGHTER]
 Name = Pit Fighter
-Description = Deals 30% more damage to trapped foes.
+Description = This Pokémon deals 30% more damage to trapped foes.
 #-------------------------------
 [PLACIDITY]
 Name = Placidity
-Description = Takes no damage from non-volatile status conditions.
+Description = This Pokémon takes no damage from non-volatile status conditions.
 #-------------------------------
 [PLANARVEIL]
 Name = Planar Veil
-Description = Sets screens for two more turns.
+Description = This Pokémon sets screens for two more turns.
 #-------------------------------
 [PLASMAADAPTED]
 Name = Plasma Adapted
-Description = This Pokémon is also Electric-type. Powers up moves of the same type by 33%.
+Description = This Pokémon is also Electric-type. Powers up moves of the same type as it by 33%.
 Flags = STABBoosting,ForceSignature
 #-------------------------------
 [PLASMAGLOBE]
@@ -1696,17 +1696,17 @@ Description = Attacks against this Pokémon deal 50% more damage, but the attack
 #-------------------------------
 [PLOTARMOR]
 Name = Plot Armor
-Description = During eclipse, immune to non-volatile status conditions and stat reductions.
+Description = During eclipse, this Pokémon is immune to non-volatile status conditions and stat reductions.
 Flags = EclipseSynergy
 #-------------------------------
 [PLURIPOTENCE]
 Name = Pluripotence
-Description = At the first chance, copies the legal Abilities of the Pokémon it is facing.
+Description = At the first chance, this Pokémon copies the legal Abilities of the Pokémon it is facing.
 Flags = Uncopyable
 #-------------------------------
 [POISONABSORB]
 Name = Poison Absorb
-Description = Immune to Poison-type moves and restores 25% of max HP instead.
+Description = This Pokémon is immune to Poison-type moves and restores 25% of max HP instead.
 #-------------------------------
 [POISONPUNISH]
 Name = Poison Punish
@@ -1718,19 +1718,19 @@ Description = Upon entry, creates a Polarized Room for four turns, exaggerating 
 #-------------------------------
 [POORCONDUCT]
 Name = Poor Conduct
-Description = Upon switch out, lowers the foe's Attack and Sp. Atk stat by insulting them.
+Description = Upon switch out, this Pokémon lowers each foe's Attack and Sp. Atk by insulting them.
 #-------------------------------
 [POWERLIFTER]
 Name = Power Lifter
-Description = Its physical attacks go last but force the target to switch out after use.
+Description = This Pokémon's physical attacks go last but force the target to switch out after use.
 #-------------------------------
 [POWERPINCH]
 Name = Power Pinch
-Description = On the first turn, its physical attacks trap the target and damage it for three turns.
+Description = On the first turn, this Pokémon's physical attacks trap the target and damage it for three turns.
 #-------------------------------
 [PREEMINENCE]
 Name = Preeminence
-Description = Deals 30% more move damage to Pokémon slower than it.
+Description = This Pokémon deals 30% more move damage to Pokémon slower than it.
 #-------------------------------
 [PRESSUREVALVE]
 Name = Pressure Valve
@@ -1752,7 +1752,7 @@ Description = While this Pokémon has an ally that isn't fully evolved, both Pok
 #-------------------------------
 [PUFFUP]
 Name = Puff Up
-Description = Deals 25% more damage per stockpile stack.
+Description = This Pokémon deals 25% more damage per stockpile stack.
 #-------------------------------
 [PUNISHER]
 Name = Punisher
@@ -1768,11 +1768,11 @@ Description = Raises this Pokémon's Attack by 50%, including Style Values and o
 #-------------------------------
 [PURERAGE]
 Name = Pure Rage
-Description = This Pokémon's Dragon-type hits deal additional damage equal to half this Pokémon's level.
+Description = This Pokémon's Dragon-type attacks deal additional damage equal to half this Pokémon's level.
 #-------------------------------
 [PURESTLIGHT]
 Name = Purest Light
-Description = Has Light That Burns the Sky as its 5th move.
+Description = This Pokémon has Light That Burns the Sky as its 5th move.
 Flags = Immutable,ForceSignature
 #-------------------------------
 [PUZZLING]
@@ -1781,15 +1781,15 @@ Description = Upon entry, creates a Puzzle Room for four turns, swapping unmodif
 #-------------------------------
 [QUARRELSOME]
 Name = Quarrelsome
-Description = Both deals and takes double damage on its first full turn out in battle.
+Description = This Pokémon both deals and takes double damage on its first full turn out in battle.
 #-------------------------------
 [QUILLERINSTINCT]
 Name = Quiller Instinct
-Description = Releases a hazard layer of Spikes when hit by an attack.
+Description = This Pokémon releases a hazard layer of Spikes when hit by an attack.
 #-------------------------------
 [RADIATE]
 Name = Radiate
-Description = Boosts power of light-based moves by 50%.
+Description = Boosts the power of this Pokémon's light-based moves by 50%.
 #-------------------------------
 [RAGEMANEUVERS]
 Name = Rage Maneuvers
@@ -1806,20 +1806,20 @@ Description = Protects other allies, reducing their move damage taken by 33% whi
 #-------------------------------
 [RAINBOWTRAIL]
 Name = Rainbow Trail
-Description = Loses its Fire type. Whenever it uses a move, it gains that move's type.
+Description = This Pokémon loses its Fire type. Whenever it uses a move, it gains that move's type.
 #-------------------------------
 [RAINPRISM]
 Name = Rain Prism
-Description = Powers up Fairy-type moves by 50% in rainstorm.
+Description = Powers up this Pokémon's Fairy-type moves by 50% in rainstorm.
 Flags = RainstormSynergy
 #-------------------------------
 [RAPIDONSET]
 Name = Rapid Onset
-Description = On the first turn, its attacks poison the target.
+Description = On the first turn, this Pokémon's attacks poison the target.
 #-------------------------------
 [RAPIDREFRESH]
 Name = Rapid Refresh
-Description = Heals 1/8th HP every turn if hit by an attack.
+Description = This Pokémon heals 1/8th HP every turn if it's hit by an attack.
 #-------------------------------
 [RATSNEST]
 Name = Rat's Nest
@@ -1827,11 +1827,11 @@ Description = Lays an electrical hazard around the opponent when this Pokémon's
 #-------------------------------
 [RAZORSEDGE]
 Name = Razor's Edge
-Description = Boosts the power of slice moves by 30%. They're twice as likely to crit.
+Description = Boosts the power of this Pokémon's slice moves by 30%. They're twice as likely to crit.
 #-------------------------------
 [REALIST]
 Name = Realist
-Description = Takes half damage from Dragon-, Fairy-, and Ghost-type attacks.
+Description = This Pokémon takes half damage from Dragon-, Fairy-, and Ghost-type attacks.
 #-------------------------------
 [REAPWHATYOUSOW]
 Name = Reap What You Sow
@@ -1840,11 +1840,11 @@ Flags = Immutable
 #-------------------------------
 [REAWAKENEDPOWER]
 Name = Reawakened Power
-Description = Maximizes Sp. Atk if an attack lowers its HP below half.
+Description = Maximizes this Pokémon Sp. Atk if an attack lowers its HP below half.
 #-------------------------------
 [RECLAMATION]
 Name = Reclamation
-Description = After knocking out any Pokémon, regenerates its previously-used item.
+Description = Regenerates this Pokémon's previously-used item after it knocks out any Pokémon.
 #-------------------------------
 [REFRACTIVE]
 Name = Refractive
@@ -1865,11 +1865,11 @@ Description = Pokémon that swap in for this have their non-volatile status cond
 #-------------------------------
 [REJUVENATE]
 Name = Rejuvenate
-Description = At the end of each turn, heals from every volatile status condition.
+Description = At the end of each turn, this Pokémon heals from every volatile status condition.
 #-------------------------------
 [RELUCTANTWARRIOR]
 Name = Reluctant Warrior
-Description = Below half health, it has a doubled crit chance and has +30% attack.
+Description = Below half health, boosts this Pokémon's Attack by 30% and doubles its crit chance.
 #-------------------------------
 [REMANENTVOLTAGE]
 Name = Remanent Voltage
@@ -1877,7 +1877,7 @@ Description = This Pokémon can use Electric-type moves when recharging from an 
 #-------------------------------
 [RENDINGCLAWS]
 Name = Rending Claws
-Description = Critical hits lower all of the victim's stats.
+Description = This Pokémon's critical hits lower all of the victim's stats.
 #-------------------------------
 [RENDINGFANGCHARM]
 Name = Rending Fang Charm
@@ -1886,19 +1886,19 @@ Flags = ForceSignature
 #-------------------------------
 [REPETITION]
 Name = Repetition
-Description = "Two to five" multi-hit moves hit an additional time.
+Description = This Pokémon's "two to five" multi-hit moves hit an additional time.
 #-------------------------------
 [RESOLUTE]
 Name = Resolute
-Description = Immune to Dark-type and Bug-type moves.
+Description = This Pokémon is immune to Dark-type and Bug-type moves.
 #-------------------------------
 [RESONANT]
 Name = Resonant
-Description = Spread moves hitting multiple targets deal 50% more damage.
+Description = This Pokémon's spread moves hitting multiple targets deal 50% more damage.
 #-------------------------------
 [ROARINGFLAME]
 Name = Roaring Flame
-Description = Has a 30% chance to burn targets when using special moves.
+Description = This Pokémon's special moves have a 30% chance to burn targets.
 #-------------------------------
 [ROAST]
 Name = Roast
@@ -1906,12 +1906,12 @@ Description = When this Pokémon eats a Berry, it raises its Attack and Sp. Atk 
 #-------------------------------
 [ROCKBODY]
 Name = Rock Body
-Description = Heals 1/8th of its max HP each turn during sandstorm.
+Description = This Pokémon heals 1/8th of its max HP each turn during sandstorm.
 Flags = SandstormSynergy
 #-------------------------------
 [ROCKCLIMBER]
 Name = Rock Climber
-Description = Immune to Rock-type moves and to Stealth Rock, and raises Speed whenever one would hit it.
+Description = This Pokémon is immune to Rock-type moves and to Stealth Rock, and raises Speed whenever one would hit it.
 #-------------------------------
 [ROOMLOCK]
 Name = Room Lock
@@ -1919,7 +1919,7 @@ Description = While this Pokémon is active, Rooms do not decay.
 #-------------------------------
 [ROOTED]
 Name = Rooted
-Description = Gets 50% more healing from all sources.
+Description = This Pokémon gets 50% more healing from all sources.
 #-------------------------------
 [ROYALMAJESTY]
 Name = Royal Majesty
@@ -1927,11 +1927,11 @@ Description = Prevents foes from using priority moves that target this Pokémon 
 #-------------------------------
 [RUGGED]
 Name = Rugged
-Description = Immune to Fighting-type and Rock-type moves. Prevents Stealth Rock damage.
+Description = This Pokémon is immune to Fighting-type and Rock-type moves. Prevents Stealth Rock damage.
 #-------------------------------
 [RUGGEDSCALES]
 Name = Rugged Scales
-Description = Protected from random added effects. Takes 30% less damage from moves with random added effects.
+Description = This Pokémon is protected from random added effects. Takes 30% less damage from moves with random added effects.
 #-------------------------------
 [RUINOUS]
 Name = Ruinous
@@ -1939,11 +1939,11 @@ Description = All Pokémon deal 40% more move damage.
 #-------------------------------
 [RUNNINGFREE]
 Name = Running Free
-Description = Can't be numbed, waterlogged, trapped, or have its Speed lowered.
+Description = This Pokémon can't be numbed, waterlogged, trapped, or have its Speed lowered.
 #-------------------------------
 [RUNTHROUGH]
 Name = Run Through
-Description = Doubles critical hit chance for each Speed step up. All moves can random critical hit.
+Description = Doubles this Pokémon's critical hit chance for each Speed step up. All moves can random critical hit.
 Flags = EnablesRandomCrits
 #-------------------------------
 [RUSTWRACK]
@@ -1957,7 +1957,7 @@ Flags = RainstormSynergy
 #-------------------------------
 [SANDBANKBRUTE]
 Name = Sandbank Brute
-Description = During sandstorm, its attacks can't miss and restore HP equal to 25% of the damage dealt.
+Description = During sandstorm, this Pokémon's attacks can't miss and restore HP equal to 25% of the damage dealt.
 Flags = SandstormSynergy
 #-------------------------------
 [SANDBURST]
@@ -1967,16 +1967,16 @@ Flags = SandstormSynergy
 #-------------------------------
 [SANDRECONSTRUCTION]
 Name = Sand Reconstruction
-Description = Prevents 75% of the self-damage from recoil and self-destructing during sandstorm.
+Description = Prevents 75% of the self-damage from recoil and self-destructing on this Pokémon during sandstorm.
 #-------------------------------
 [SANDSHROUD]
 Name = Sand Shroud
-Description = Takes 30% less damage in a sandstorm.
+Description = This Pokémon takes 30% less damage in a sandstorm.
 Flags = SandstormSynergy
 #-------------------------------
 [SANDSMACABRE]
 Name = Sands Macabre
-Description = When it attacks from underground in sandstorm, it'll transform into Reaper form.
+Description = When this Pokémon attacks from underground in sandstorm, it'll transform into Reaper form.
 Flags = Immutable,SandstormSynergy
 #-------------------------------
 [SANDSNIPER]
@@ -1991,7 +1991,7 @@ Flags = SandstormSynergy
 #-------------------------------
 [SATURATER]
 Name = Saturater
-Description = Special moves have a 30% chance to waterlog targets.
+Description = This Pokémon's special moves have a 30% chance to waterlog targets.
 #-------------------------------
 [SATURNALSKY]
 Name = Saturnal Sky
@@ -2000,7 +2000,7 @@ Flags = EclipseSynergy
 #-------------------------------
 [SCALDINGSMOKE]
 Name = Scalding Smoke
-Description = Powers up Poison-type moves by 50%.
+Description = This Pokémon's Poison-type moves deal 50% more damage.
 #-------------------------------
 [SCALEVEIL]
 Name = Scale Veil
@@ -2013,16 +2013,16 @@ Flags = EclipseSynergy
 #-------------------------------
 [SCENECHANGE]
 Name = Scene Change
-Description = When using a physical move, switch to Pirouette Form. When using a special move, switch to Aria Form.
+Description = When this Pokémon uses a physical move, switch to Pirouette Form. When using a special move, switch to Aria Form.
 Flags = Uncopyable
 #-------------------------------
 [SCHADENFREUDE]
 Name = Schadenfreude
-Description = Restores 1/4th health after any foe faints.
+Description = This Pokémon restores 25% max HP after any foe faints.
 #-------------------------------
 [SCOUREDSILHOUETTE]
 Name = Scoured Silhouette
-Description = Upon entry during sandstorm, lowers foe's Attack and Sp. Atk by two steps.
+Description = Upon entry during sandstorm, lowers each near foe's Attack and Sp. Atk by two steps.
 Flags = SandstormSynergy
 #-------------------------------
 [SCYTHEHORNSTYLE]
@@ -2039,44 +2039,44 @@ Description = Foes that become burned are severely so. This Pokémon's Flying-ty
 #-------------------------------
 [SECRETIONSECRET]
 Name = Secretion Secret
-Description = When targeted by a status move, the offending Pokémon becomes poisoned.
+Description = When this Pokémon is targeted by a status move, the offending Pokémon becomes poisoned.
 #-------------------------------
 [SEEDSOWING]
 Name = Seed Sowing
-Description = Special moves have a 30% chance to leech targets.
+Description = This Pokémon's special moves have a 30% chance to leech targets.
 #-------------------------------
 [SEER]
 Name = Seer
-Description = Foretelling moves deal 50% more damage.
+Description = This Pokémon's foretelling moves deal 50% more damage.
 #-------------------------------
 [SELECTIVESCUTES]
 Name = Selective Scutes
-Description = Boosts one defending stat by two steps according to the foe's Attack and Sp. Atk.
+Description = Upon entry, raises either Defense of Sp. Def of this Pokémon by two steps according to the foe's offenses.
 #-------------------------------
 [SENTRY]
 Name = Sentry
-Description = Takes 25% less damage while using a status move.
+Description = This Pokémon takes 25% less move damage while using a status move.
 #-------------------------------
 [SERVEDCOLD]
 Name = Served Cold
-Description = Boosts Attack by 20% in hail, or 40% if also below half health.
+Description = Boosts this Pokémon's Attack by 20% in hail, or 40% if also below half health.
 Flags = HailSynergy
 #-------------------------------
 [SEVERE]
 Name = Severe
-Description = Its attacks are critical against numbed targets.
+Description = This Pokémon's attacks are critical against numbed targets.
 #-------------------------------
 [SHARPSHOOTER]
 Name = Sharpshooter
-Description = Doubles the critical hit chance of random crit moves. This Pokémon's Speed is doubled while using them.
+Description = Doubles this Pokémon's critical hit chance of random crit moves. It's Speed is doubled while using them.
 #-------------------------------
 [SHELLCRACKER]
 Name = Shellcracker
-Description = Its physical attacks reduce the target's Defense.
+Description = This Pokémon's physical attacks lower the target's Defense.
 #-------------------------------
 [SHIELDSMITHING]
 Name = Shield-Smithing
-Description = Immune to Steel-type moves and boosts Defense and Sp. Def instead.
+Description = This Pokémon is immune to Steel-type moves and boosts Defense and Sp. Def instead.
 #-------------------------------
 [SHIFTINGFIST]
 Name = Shifting Fist
@@ -2088,7 +2088,7 @@ Description = When this Pokémon charges and becomes hidden, it lowers the Attac
 #-------------------------------
 [SICKENING]
 Name = Sickening
-Description = Special moves against it lower the attacker's Speed and Sp. Atk.
+Description = Special moves against this Pokémon lower the attacker's Speed and Sp. Atk.
 #-------------------------------
 [SIGNALJAM]
 Name = Signal Jam
@@ -2105,27 +2105,27 @@ Description = Doubles this Pokémon's critical hit chance. Restores HP for half 
 #-------------------------------
 [SIMPLETON]
 Name = Simpleton
-Description = Takes 30% less damage from all tagged moves.
+Description = This Pokémon takes 30% less move damage from all tagged moves.
 #-------------------------------
 [SINKINGFEELING]
 Name = Sinking Feeling
-Description = At the end of each round, lowers other waterlogged Pokémon's Attack and Sp. Atk by two steps.
+Description = At the end of each turn, lowers other waterlogged Pokémon's Attack and Sp. Atk by two steps.
 #-------------------------------
 [SIPHONSNIPER]
 Name = Siphon Sniper
-Description = On the first turn, its attacks leech the target.
+Description = On the first turn, this Pokémon's attacks leech the target.
 #-------------------------------
 [SIRENSONG]
 Name = Siren Song
-Description = After using a sound move, lowers one of each foe's Attack or Sp. Atk, whichever is higher.
+Description = After this Pokémon uses a sound move, lowers one of each foe's Attack or Sp. Atk, whichever is higher.
 #-------------------------------
 [SLAPSTICK]
 Name = Slapstick
-Description = Whenever a foe fails or misses, they take 1/8th HP damage.
+Description = Whenever a foe's move fails or misses, they take 1/8th HP damage.
 #-------------------------------
 [SLEETSHAKER]
 Name = Sleetshaker
-Description = Boosts Attack by 30% in hail.
+Description = Boosts this Pokémon's Attack by 30% in hail.
 Flags = HailSynergy
 #-------------------------------
 [SLINKY]
@@ -2134,7 +2134,7 @@ Description = This Pokémon deals double damage with moves that cause the user t
 #-------------------------------
 [SLIPSTREAM]
 Name = Slipstream
-Description = Attack is boosted by 50% if a Tailwind is blowing.
+Description = This Pokémon's Attack is boosted by 50% if a Tailwind is blowing.
 #-------------------------------
 [SLUGGISH]
 Name = Sluggish
@@ -2142,11 +2142,11 @@ Description = This Pokémon is also Bug-type, but its Speed is halved.
 #-------------------------------
 [SLUMBERFORCE]
 Name = Slumber Force
-Description = Its attacks deal 50% more move damage against sleeping targets.
+Description = This Pokémon's attacks deal 50% more move damage against sleeping targets.
 #-------------------------------
 [SLUMBERINGDRAKE]
 Name = Slumbering Drake
-Description = Falls asleep upon entry, but raises all of its stats by two steps.
+Description = This Pokémon falls asleep upon entry, but raises all of its stats by two steps.
 #-------------------------------
 [SLUMBERINGSHIELD]
 Name = Slumbering Shield
@@ -2164,7 +2164,7 @@ Description = Whenever this Pokémon falls asleep, each other battler becomes dr
 #-------------------------------
 [SNORER]
 Name = Snorer
-Description = When hit while asleep, hits back instantly with Snore at half power.
+Description = When this Pokémon is hit while asleep, hits back instantly with Snore at half power.
 Flags = ForceSignature
 #-------------------------------
 [SNOWSHROUD]
@@ -2188,11 +2188,11 @@ Description = Boosts Defense by 20%. When this Pokémon takes its second physica
 #-------------------------------
 [SPACEINTERLOPER]
 Name = Space Interloper
-Description = Attacks hit twice for half damage, drain 25% of damage dealt and become special.
+Description = This Pokémon's attacks hit twice for half damage, drain 25% of damage dealt and become special.
 #-------------------------------
 [SPACIALDISTORTION]
 Name = Spacial Distortion
-Description = Your attacks become spread.
+Description = This Pokémon's attacks become spread.
 #-------------------------------
 [SPARESCALES]
 Name = Spare Scales
@@ -2204,11 +2204,11 @@ Description = This Pokémon and its allies' moves are twice as likely to be crit
 #-------------------------------
 [SPINESPLODE]
 Name = Spinesplode
-Description = Leaves two hazard layers of Spikes after self-destructing.
+Description = This Pokémon leaves two hazard layers of Spikes after self-destructing.
 #-------------------------------
 [SPINTENSITY]
 Name = Spintensity
-Description = Speed is raised each turn. Speed is reset when hit, but the attacker takes 1/8th HP damage for each step lost.
+Description = This Pokémon's Speed is raised each turn. Speed is reset when hit, but the attacker takes 1/8th HP damage for each step lost.
 #-------------------------------
 [SPINYRUSE]
 Name = Spiny Ruse
@@ -2220,11 +2220,11 @@ Description = After attacking the same foe twice, they become trapped for three 
 #-------------------------------
 [STABILITY]
 Name = Stability
-Description = Can't be afflicted with any non-volatile status condition.
+Description = This Pokémon can't be afflicted with any non-volatile status condition.
 #-------------------------------
 [STAINLESSSTEEL]
 Name = Stainless Steel
-Description = Prevents stat steps from being lowered (except when self-inflicted). Immune to weather downsides.
+Description = Prevents this Pokémon's stat steps from being lowered (except when self-inflicted). Immune to weather downsides.
 Flags = AllWeatherSynergy,OtherStatDropImmunity
 #-------------------------------
 [STARGUARDIAN]
@@ -2233,16 +2233,16 @@ Description = Sets a Light Screen for four turns upon entry.
 #-------------------------------
 [STARSALIGN]
 Name = Stars Align
-Description = During eclipse, its moves can't miss and always activate their random effects.
+Description = During eclipse, this Pokémon's moves can't miss and always activate their random effects.
 Flags = EclipseSynergy
 #-------------------------------
 [STAYOFEXECUTION]
 Name = Stay of Execution
-Description = Slice moves always crit. However, their damage is dealt at the end of the round.
+Description = This Pokémon's slice moves always crit. However, their damage is dealt at the end of the turn.
 #-------------------------------
 [STEAMPOWER]
 Name = Steam Power
-Description = Takes 50% less damage from Water-type moves. Raises Speed by four steps when hit by one.
+Description = This Pokémon takes 50% less damage from Water-type moves. Raises Speed by four steps when hit by one.
 #-------------------------------
 [STEEPMOMENTUM]
 Name = Steep Momentum
@@ -2250,23 +2250,23 @@ Description = Gains two steps of Attack and Speed if it didn’t deal attack dam
 #-------------------------------
 [STERN]
 Name = Stern
-Description = Its attacks are critical against waterlogged targets.
+Description = This Pokémon's attacks are critical against waterlogged targets.
 #-------------------------------
 [STICKYFINGERS]
 Name = Sticky Fingers
-Description = Can hold a second item by stealing it.
+Description = This Pokémon can hold a second item by stealing it.
 #-------------------------------
 [STICKYMOLD]
 Name = Sticky Mold
-Description = If an attack lowers its HP below half, leeches the attacker.
+Description = If an attack lowers this Pokémon's HP below half, leeches the attacker.
 #-------------------------------
 [STONEMANE]
 Name = Stone Mane
-Description = Prevents half the self-damage from recoil. Powers up moves that have recoil damage by 20%.
+Description = Boosts the power of this Pokémon's recoil moves by 20% and prevents half the self-damage from recoil.
 #-------------------------------
 [STONESYMBOL]
 Name = Stone Symbol
-Description = During sandstorm, immune to non-volatile status conditions and stat reductions.
+Description = During sandstorm, this Pokémon is immune to non-volatile status conditions and stat reductions.
 Flags = ForceSignature,SandstormSynergy
 #-------------------------------
 [STORMBRINGER]
@@ -2302,17 +2302,12 @@ Flags = NoStatusUse
 #-------------------------------
 [STRIKETWICE]
 Name = Strikes Twice
-Description = In rainstorm, each of its hits is followed by an extra hit at 25% power.
+Description = In rainstorm, each of this Pokémon's hits is followed by an extra hit at 25% power.
 Flags = RainstormSynergy
 #-------------------------------
 [STUBBORN]
 Name = Stubborn
-Description = Prevents its stats from being lowered by more than one step at a time.
-#-------------------------------
-[STUPEFYING]
-Name = Stupefying
-Description = Ignores Abilities that would affect its moves. Dizzies opponents that it hits below half health.
-Flags = MoldBreaking
+Description = Prevents this Pokémon's stats from being lowered by more than one step at a time.
 #-------------------------------
 [STYGIANNIGHT]
 Name = Stygian Night
@@ -2326,7 +2321,7 @@ Flags = Immutable
 #-------------------------------
 [SUBZERO]
 Name = Sub Zero
-Description = Powers up Ice-type moves by 50%.
+Description = This Pokémon's Ice-type moves deal 50% more damage.
 #-------------------------------
 [SUDDENCHILL]
 Name = Sudden Chill
@@ -2334,15 +2329,15 @@ Description = Boosts Sp. Def by 20%. When this Pokémon takes its second special
 #-------------------------------
 [SUDDENTURN]
 Name = Sudden Turn
-Description = Uses Rapid Spin if an attack lowers its HP below half.
+Description = This Pokémon uses Rapid Spin if an attack lowers its HP below half.
 #-------------------------------
 [SUGARCOATED]
 Name = Sugarcoated
-Description = If an attack lowers its HP below half, the attacker enters a sugar rush for four turns.
+Description = If an attack lowers this Pokémon's HP below half, the attacker enters a sugar rush for four turns.
 #-------------------------------
 [SUMMERSZENITH]
 Name = Summer's Zenith
-Description = After knocking out any Pokémon, summons sunshine for four turns.
+Description = After this Pokémon knocks out any Pokémon, summons sunshine for four turns.
 Flags = SunshineSynergy
 #-------------------------------
 [SUNBURNING]
@@ -2362,7 +2357,7 @@ Flags = EclipseSynergy
 #-------------------------------
 [SUPERALLOY]
 Name = Superalloy
-Description = Powers up Steel-type moves by 50%.
+Description = This Pokémon's Steel-type moves deal 50% more damage.
 #-------------------------------
 [SUPERCONDUCTOR]
 Name = Superconductor
@@ -2370,11 +2365,11 @@ Description = Doubles the Speed of allied Pokémon.
 #-------------------------------
 [SURFSUP]
 Name = Surf's Up
-Description = Powers up Water-type moves by 50%.
+Description = This Pokémon's Water-type moves deal 50% more damage.
 #-------------------------------
 [SURVIVALIST]
 Name = Survivalist
-Description = It avoids hazards and can't be knocked out with one hit.
+Description = This Pokémon avoids hazards and can't be knocked out with one hit.
 Flags = HazardImmunity
 #-------------------------------
 [SWARMINSTINCT]
@@ -2391,46 +2386,46 @@ Description = After attacking the same foe twice, they become numbed, and a Sanc
 #-------------------------------
 [SWORDPLAY]
 Name = Swordplay
-Description = Boosts the power of slice moves by 30%.
+Description = Boosts the power of this Pokémon's slice moves by 30%.
 #-------------------------------
 [SWORDSMITHING]
 Name = Sword-Smithing
-Description = Immune to Steel-type moves and boosts Attack and Sp. Atk instead.
+Description = This Pokémon is immune to Steel-type moves and boosts Attack and Sp. Atk instead.
 #-------------------------------
 [TAIGATREKKER]
 Name = Taiga Trekker
-Description = During hail, boosts Speed and Grass-type damage by 50%.
+Description = During hail, boosts this Pokémon's Speed and Grass-type damage by 50%.
 Flags = HailSynergy
 #-------------------------------
 [TANGLINGVINES]
 Name = Tangling Vines
-Description = When hit, the attacker's Speed is reduced, and this Pokémon's next attack against them is boosted by 30%.
+Description = When hit, the attacker's Speed is lowered, and this Pokémon's next attack against them is boosted by 30%.
 #-------------------------------
 [TEMPORALDISTORTION]
 Name = Temporal Distortion
-Description = Every three turns it gets to move twice.
+Description = Every three turns this Pokémon gets to move twice.
 #-------------------------------
 [TENDERIZE]
 Name = Tenderize
-Description = At the end of each round, lowers other numbed Pokémon's Defense and Sp. Def by two steps.
+Description = At the end of each turn, lowers other numbed Pokémon's Defense and Sp. Def by two steps.
 #-------------------------------
 [TENEBROUSCANTER]
 Name = Tenebrous Canter
-Description = After knocking out any Pokémon, summons eclipse for four turns.
+Description = After this Pokémon knocks out any Pokémon, summons eclipse for four turns.
 Flags = EclipseSynergy
 #-------------------------------
 [TERRITORIAL]
 Name = Territorial
-Description = Boosts damage by 20% if there is a weather. Immune to weather downsides.
+Description = Boosts this Pokémon's move damage by 20% if there is a weather. Immune to weather downsides.
 Flags = AllWeatherSynergy
 #-------------------------------
 [TESLACOILS]
 Name = Tesla Coils
-Description = Becomes energized upon entry, doubling the power of its next Electric-type attack.
+Description = This Pokémon becomes energized upon entry, doubling the power of its next Electric-type attack.
 #-------------------------------
 [THERMOSTASIS]
 Name = Thermostasis
-Description = Heals 1/16th HP every turn. Takes half damage from Fire- and Ice-type moves.
+Description = This Pokémon heals 1/16th HP every turn. Takes half damage from Fire- and Ice-type moves.
 #-------------------------------
 [THIEFSDIVERSION]
 Name = Thief's Diversion
@@ -2438,16 +2433,16 @@ Description = By sacrificing a held item this Pokémon didn't start with, it can
 #-------------------------------
 [THROWNIN]
 Name = Thrown In
-Description = When another party member uses Fling, they swap out for Pyukumuku.
+Description = When another party member uses Fling, they swap out for this Pokémon.
 Flags = Immutable
 #-------------------------------
 [THUNDERSTRUCK]
 Name = Thunderstruck
-Description = Becomes energized when hit by an attack, doubling the power of its next Electric-type attack.
+Description = This Pokémon becomes energized when hit by an attack, doubling the power of its next Electric-type attack.
 #-------------------------------
 [TIMEINTERLOPER]
 Name = Time Interloper
-Description = Its attacks have priority, deal 25% less damage and become special.
+Description = This Pokémon's attacks have +1 priority, deal 25% less damage and become special.
 #-------------------------------
 [TIMESKIP]
 Name = Time Skip
@@ -2464,15 +2459,15 @@ Flags = EclipseSynergy
 #-------------------------------
 [TOOTHANDCLAW]
 Name = Tooth and Claw
-Description = Non-biting attacks deal 50% more damage if this Pokémon used a biting move last turn.
+Description = This Pokémon's non-biting attacks deal 50% more damage if it used a biting move last turn.
 #-------------------------------
 [TORPORSAP]
 Name = Torpor Sap
-Description = Restores its HP by 50% of the damage it deals to sleeping targets.
+Description = This Pokémon restores its HP by 50% of the damage it deals to sleeping targets.
 #-------------------------------
 [TOUGH]
 Name = Tough
-Description = Takes half damage from Fighting- and Rock-type moves.
+Description = This Pokémon takes half damage from Fighting- and Rock-type moves.
 #-------------------------------
 [TOXICATTITUDE]
 Name = Toxic Attitude
@@ -2480,11 +2475,11 @@ Description = Powers up Poison-type moves of itself and its allies by 50%.
 #-------------------------------
 [TOXINTAX]
 Name = Toxin Tax
-Description = Heals based on the damage other battlers take from being poisoned.
+Description = This Pokémon heals based on the damage other battlers take from being poisoned.
 #-------------------------------
 [TRAPPER]
 Name = Trapper
-Description = Takes 30% less damage from Pokémon that are trapped.
+Description = This Pokémon takes 30% less damage from Pokémon that are trapped.
 #-------------------------------
 [TRAUMATIZING]
 Name = Traumatizing
@@ -2492,7 +2487,7 @@ Description = Foes whose stats are lowered by this Pokémon keep those lowered s
 #-------------------------------
 [TREASURETRACKER]
 Name = Treasure Tracker
-Description = Increase the money rewarded by trainers from battles in which it participates by 50%.
+Description = Increase the money rewarded by trainers from battles in which this Pokémon participates by 50%.
 #-------------------------------
 [TREMORSENSE]
 Name = Tremor Sense
@@ -2504,11 +2499,11 @@ Description = This Pokémon's Speed is doubled while using recoil moves.
 #-------------------------------
 [TUNEDOUT]
 Name = Tuned Out
-Description = Boosts the power of sound moves by 30%. Sound moves ignore the target's modified Defense and Sp. Def.
+Description = Boosts the power of this Pokémon's sound moves by 30%. Sound moves ignore the target's modified Defense and Sp. Def.
 #-------------------------------
 [TUNNELMAKER]
 Name = Tunnel Maker
-Description = Powers up Ground-type moves by 50%.
+Description = This Pokémon's Ground-type moves deal 50% more damage.
 #-------------------------------
 [TYPINGTROJAN]
 Name = Typing Trojan
@@ -2516,29 +2511,29 @@ Description = This Pokémon is the type of its first two moves. It can't use mov
 #-------------------------------
 [ULTRAADAPTED]
 Name = Ultra Adapted
-Description = Powers up moves of the same type by 50%.
+Description = Powers up this Pokémon's moves of the same type as it by 50%.
 #-------------------------------
 [ULTRABUSTER]
 Name = Ultra Buster
-Description = Boosts the power of punch and pulse moves by 50%.
+Description = Boosts the power of this Pokémon's punch and pulse moves by 50%.
 #-------------------------------
 [UMBRALTENACITY]
 Name = Umbral Tenacity
-Description = During moonglow, take 35% less damage from attacks that aren't Steel-type.
+Description = During moonglow, this Pokémon takes 35% less damage from attacks that aren't Steel-type.
 Flags = MoonglowSynergy
 #-------------------------------
 [UMBRALWAKE]
 Name = Umbral Wake
-Description = After knocking out any Pokémon, summons moonglow for four turns.
+Description = After this Pokémon knocks out any Pokémon, summons moonglow for four turns.
 Flags = MoonglowSynergy
 #-------------------------------
 [UNAFRAID]
 Name = Unafraid
-Description = Takes half damage from Dark- and Bug-type moves.
+Description = This Pokémon takes half damage from Dark- and Bug-type moves.
 #-------------------------------
 [UNASSUMING]
 Name = Unassuming
-Description = Before using a status move against a single foe, lowers their Defense by two steps.
+Description = Before this Pokémon uses a status move against a single foe, lowers their Defense by two steps.
 #-------------------------------
 [UNCANNYLUCK]
 Name = Uncanny Luck
@@ -2546,7 +2541,7 @@ Description = If an attacker would activate a random added effect on this Pokém
 #-------------------------------
 [UNCONVENTIONAL]
 Name = Unconventional
-Description = Moves that use stats other than the default deal 50% more damage.
+Description = This Pokémon's moves that use stats other than the default deal 50% more damage.
 #-------------------------------
 [UNDYINGRAGE]
 Name = Undying Rage
@@ -2554,7 +2549,7 @@ Description = If this Pokémon would faint while rampaging, it faints when the r
 #-------------------------------
 [UNFAZED]
 Name = Unfazed
-Description = Takes 20% less damage from neutrally effective attacks.
+Description = This Pokémon takes 20% less damage from neutrally effective attacks.
 #-------------------------------
 [UNIDENTIFIED]
 Name = Unidentified
@@ -2563,15 +2558,15 @@ Flags = Immutable
 #-------------------------------
 [VANDAL]
 Name = Vandal
-Description = Deals 30% more damage to targets that have an item. After attacking a foe, destroys their clothing items.
+Description = This Pokémon deals 30% more damage to targets that have an item. After attacking a foe, destroys their clothing items.
 #-------------------------------
 [VENGEANCE]
 Name = Vengeance
-Description = After an attack reduces its HP below half, deals 1/4th of the attacker's HP back to the attacker.
+Description = After an attack reduces this Pokémon's HP below half, deals 1/4th of the attacker's HP back to the attacker.
 #-------------------------------
 [VENOMDETTA]
 Name = Venomdetta
-Description = Immune to Poison-type moves and raises Attack and Sp. Atk instead.
+Description = This Pokémon is immune to Poison-type moves and raises Attack and Sp. Atk instead.
 #-------------------------------
 [VENOMGORGER]
 Name = Venom Gorger
@@ -2583,7 +2578,7 @@ Description = Powers up Grass-type moves of itself and its allies by 50%.
 #-------------------------------
 [VERSATILEARTIST]
 Name = Versatile Artist
-Description = Gains the opposite side's last used move as a 5th move.
+Description = This Pokémon gains the opposite side's last used move as a 5th move.
 #-------------------------------
 [VICIOUSCYCLE]
 Name = Vicious Cycle
@@ -2591,7 +2586,7 @@ Description = This Pokémon's Dragon-type attacks become spread and drain 33% HP
 #-------------------------------
 [VICTORYMOLT]
 Name = Victory Molt
-Description = Heals non-volatile status conditions and resets stat changes after knocking out any Pokémon.
+Description = This Pokémon heals non-volatile status conditions and resets stat changes after knocking out any Pokémon.
 #-------------------------------
 [VITALRHYTHM]
 Name = Vital Rhythm
@@ -2599,7 +2594,7 @@ Description = At the end of each turn, itself and each ally heals for 1/16th of 
 #-------------------------------
 [VOIDWARRANTY]
 Name = Void Warranty
-Description = Changes into another form of your choosing when its HP is lowered below half.
+Description = This Pokémon changes into another form of your choosing when its HP is lowered below half.
 Flags = Uncopyable,ForceSignature
 #-------------------------------
 [WALLNINJA]
@@ -2622,34 +2617,34 @@ Flags = SunshineSynergy
 #-------------------------------
 [WARPINGEFFECT]
 Name = Warping Effect
-Description = Double Sp. Def in eclipse.
+Description = Double this Pokémon's Sp. Def in eclipse.
 Flags = EclipseSynergy
 #-------------------------------
 [WATERFALLCONDITIONING]
 Name = Waterfall Conditioning
-Description = Boosts Speed by 50% in rainstorm. Can't miss during rainstorm.
+Description = Boosts this Pokémon's Speed by 50% in rainstorm. Can't miss during rainstorm.
 Flags = RainstormSynergy
 #-------------------------------
 [WEATHERED]
 Name = Weathered
-Description = Immune to weather downsides, and takes 20% less damage from attacks during weather.
+Description = This Pokémon is immune to weather downsides, and takes 20% less damage from attacks during weather.
 Flags = AllWeatherSynergy
 #-------------------------------
 [WELLROUNDED]
 Name = Well Rounded
-Description = Powers up all tagged moves by 20%.
+Description = Boosts the power of all tagged moves of this Pokémon by 20%.
 #-------------------------------
 [WELLSUITED]
 Name = Well Suited
-Description = Takes 50% less damage from not-very-effective or barely-effective attacks.
+Description = This Pokémon takes 50% less damage from not-very-effective or barely-effective attacks.
 #-------------------------------
 [WHITEKNIGHT]
 Name = White Knight
-Description = Draws in moves from foes with base power 100 or more. Takes 15% less move damage.
+Description = This Pokémon draws in moves from foes with 100 base power or more. Takes 15% less move damage.
 #-------------------------------
 [WIBBLEWOBBLE]
 Name = Wibble Wobble
-Description = Uses Power Split upon entry or when hit by a move.
+Description = This Pokémon uses Power Split upon entry or when hit by a move.
 #-------------------------------
 [WILDTOTEM]
 Name = Wild Totem
@@ -2661,17 +2656,17 @@ Description = Upon entry, creates a Willful Room for four turns, reducing all hi
 #-------------------------------
 [WINTERINSULATION]
 Name = Winter Insulation
-Description = During hail, immune to Fire- and Electric-type moves.
+Description = During hail, this Pokémon is immune to Fire- and Electric-type moves.
 Flags = HailSynergy
 #-------------------------------
 [WINTERSWAGES]
 Name = Winter's Wages
-Description = Restores HP based on damage taken by others from hail, and increases hail damage by 50%.
+Description = Restores this Pokémon's HP based on damage taken by others from hail, and increases hail damage by 50%.
 Flags = HailSynergy
 #-------------------------------
 [WISEHUNTER]
 Name = Wise Hunter
-Description = After knocking out any Pokémon, raises its Sp. Atk and Sp. Def.
+Description = Raises this Pokémon's Sp. Atk and Sp. Def after knocking out any Pokémon.
 #-------------------------------
 [WISHMAKER]
 Name = Wish Maker
@@ -2695,12 +2690,12 @@ Description = Upon entry, summons Winter Hunts on this Pokémon's side for four 
 #-------------------------------
 [WORLDQUAKE]
 Name = Worldquake
-Description = Ground-type moves deal 50% more damage in eclipse.
+Description = Powers up this Pokémon's Ground-type moves by 50% in eclipse.
 Flags = EclipseSynergy
 #-------------------------------
 [WRATHINSTINCT]
 Name = Wrath Instinct
-Description = Uses Dragon Dance if an attack lowers its HP below half.
+Description = This Pokémon uses Dragon Dance if an attack lowers its HP below half.
 #-------------------------------
 [WREAKHAVOC]
 Name = Wreak Havoc

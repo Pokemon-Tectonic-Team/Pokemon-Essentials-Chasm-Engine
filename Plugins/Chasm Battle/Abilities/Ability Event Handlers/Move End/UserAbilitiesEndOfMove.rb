@@ -601,17 +601,6 @@ BattleHandlers::UserAbilityEndOfMove.add(:VANDAL,
   }
 )
 
-BattleHandlers::UserAbilityEndOfMove.add(:STUPEFYING,
-  proc { |_ability, user, targets, move, _battle, _switchedBattlers|
-      next if user.dummy
-      next unless move.damagingMove?
-      targets.each do |target|
-          next unless target.knockedBelowHalf?
-          target.applyDizzy(user) if target.canDizzy?(user, true)
-      end
-  }
-)
-
 BattleHandlers::UserAbilityEndOfMove.add(:FATIGUED,
   proc { |_ability, user, targets, move, battle, _switchedBattlers|
       next if user.dummy
@@ -1053,5 +1042,16 @@ BattleHandlers::UserAbilityEndOfMove.add(:ETERNALWINTER,
       battle.pbShowAbilitySplash(user, ability)
       battle.extendWeather(numFainted * 2)
       battle.pbHideAbilitySplash(user)
+  }
+)
+
+BattleHandlers::UserAbilityEndOfMove.add(:STUPEFYING,
+  proc { |_ability, user, targets, move, _battle, _switchedBattlers|
+      next if user.dummy
+      next unless move.damagingMove?
+      targets.each do |target|
+          next unless target.knockedBelowHalf?
+          target.applyDizzy(user) if target.canDizzy?(user, true)
+      end
   }
 )
