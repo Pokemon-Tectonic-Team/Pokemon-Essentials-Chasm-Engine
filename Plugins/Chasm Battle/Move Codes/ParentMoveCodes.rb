@@ -1576,7 +1576,7 @@ end
 
 # Each subclass must have an initialization method that defines the @typeHated variable
 class PokeBattle_50PercentBonusDamageAgainstTypeMove < PokeBattle_Move
-    def pbBaseDamage(baseDmg, user, target)
+    def pbBaseDamage(baseDmg, _user, target)
         baseDmg *= 1.5 if target.pbHasType?(@typeHated)
         return baseDmg
     end

@@ -511,7 +511,6 @@ class PokeBattle_Move_FractureCurseTargetUserPaysQuarterOfHP < PokeBattle_Move_C
     end
 end
 
-
 #===============================================================================
 # Numb's the target. If they are already numbed, curses them instead. (Spectral Tongue)
 #===============================================================================

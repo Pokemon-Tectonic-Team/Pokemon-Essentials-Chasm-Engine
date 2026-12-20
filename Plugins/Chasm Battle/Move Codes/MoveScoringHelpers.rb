@@ -496,7 +496,8 @@ def getMultiStatUpEffectScore(statUpArray, user, target, fakeStepModifier: 0, ev
             end
         end
         score += totalIncrease.round
-        echoln("\t\t[EFFECT SCORING] The change to #{statSymbol} by #{debugStatIncreaseAmount} at step #{debugStep} #{totalIncrease < 0 ? "decreases" : "increases"} the score by #{totalIncrease.round}")
+        direction = totalIncrease < 0 ? "decreases" : "increases"
+        echoln("\t\t[EFFECT SCORING] The change to #{statSymbol} by #{debugStatIncreaseAmount} at step #{debugStep} #{direction} the score by #{totalIncrease.round}")
     end
 
     # Stat ups tend to be stronger on the first turn
@@ -618,7 +619,7 @@ def getMultiStatDownEffectScore(statDownArray, user, target, fakeStepModifier: 0
 
         score += scoreIncrease
 
-        echoln("\t\t[EFFECT SCORING] The change to #{statSymbol} by #{statDecreaseAmount} at step #{step} #{scoreIncrease < 0 ? "decreases" : "increases"} the score by #{scoreIncrease}")
+        echoln("\t\t[EFFECT SCORING] The change to #{statSymbol} by #{statDecreaseAmount} at step #{step} #{scoreIncrease < 0 ? 'decreases' : 'increases'} the score by #{scoreIncrease}")
     end
 
     score = stepAgnosticStatReductionScoreMods(target, score)
@@ -1225,8 +1226,8 @@ def getTauntEffectScore(user, target, duration = DEFAULT_TAUNT_DURATION)
     end
 
     lastingScore *= (applyEffectDurationModifiers(getTauntTurns(target, duration), user) - 1)
-    score = firstTurnScore + lastingScore
-    score = 220 if score >= 220 # AI shouldnt taunt over kills
+    # AI shouldnt taunt over kills
+    return [firstTurnScore + lastingScore, 220].min
 end
 
 def randomMovesEffectScore(user, move)
