@@ -1,0 +1,59 @@
+rxsystem 1
+start_map_id 3
+start_x 9
+start_y 7
+party_members [1]
+title_name "splash"
+title_bgm Audio("Intro", 100, 100)
+gameover_name ""
+gameover_me Audio("", 100, 100)
+windowskin_name "001-Blue01"
+battle_transition "Battle"
+battleback_name "003-Forest01"
+battler_name ""
+battler_hue 0
+battle_bgm Audio("", 100, 100)
+battle_end_me Audio("", 100, 100)
+cursor_se Audio("", 80, 100)
+decision_se Audio("", 80, 100)
+cancel_se Audio("", 80, 100)
+buzzer_se Audio("", 100, 100)
+equip_se Audio("", 80, 100)
+shop_se Audio("", 80, 100)
+save_se Audio("", 80, 100)
+load_se Audio("", 80, 100)
+battle_start_se Audio("", 80, 100)
+escape_se Audio("", 80, 100)
+actor_collapse_se Audio("", 80, 100)
+enemy_collapse_se Audio("", 80, 100)
+elements ["", ""]
+test_troop_id 1
+test_battlers [[1, 5, 0, 0, 0, 0, 2]]
+_ 7829367
+words.gold "$"
+words.hp ""
+words.sp ""
+words.str ""
+words.dex ""
+words.agi ""
+words.int ""
+words.atk ""
+words.pdef ""
+words.mdef ""
+words.weapon ""
+words.armor1 ""
+words.armor2 ""
+words.armor3 ""
+words.armor4 ""
+words.attack ""
+words.skill ""
+words.guard ""
+words.item ""
+words.equip "Equip"
+
+Switches 5
+  1 "Starting over"
+  4 "s:tsOn?(\"A\")"
+
+Variables 3
+  2 "Temp Move Choice"
