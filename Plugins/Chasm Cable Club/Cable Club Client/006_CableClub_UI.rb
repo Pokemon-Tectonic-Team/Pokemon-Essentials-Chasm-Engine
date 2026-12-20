@@ -734,7 +734,7 @@ class CableClubScreen
         battle_rules = @battle_settings[0]
         party_player = team_order ? $Trainer.party.values_at(*team_order) : $Trainer.party
         party_partner = partner_order ? @partner_party.values_at(*partner_order) : @partner_party
-        desynced = CableClub.do_battle(connection, @client_id, battle_rules[2], party_player, partner, party_partner)
+        desynced = CableClub.do_battle(connection, @client_id, battle_rules[2], party_player, partner, party_partner, opponent_standby_party: @partner_party)
         @battle_settings = nil
         return pbResync(connection) if desynced
         if @client_id == 0

@@ -89,7 +89,7 @@ class PokeBattle_CableClub < PokeBattle_Battle
     # What a VS Recorder recording holds of the battle's decisions and rolls.
     attr_reader :recorded_choices, :recorded_switches, :recorded_options, :random
 
-    def initialize(connection, client_id, scene, player_party, opponent_party, opponent)
+    def initialize(connection, client_id, scene, player_party, opponent_party, opponent, opponent_standby_party: nil)
         @connection = connection
         @client_id = client_id
         # Disable custom backsprite feature because overriding the player Trainer messes with Tribes
@@ -99,10 +99,13 @@ class PokeBattle_CableClub < PokeBattle_Battle
         # else
         #   player = NPCTrainer.new($Trainer.name, $Trainer.trainertype)
         # end
-        # attach parties to trainers for tribe calculations
-        # player.party = player_party
         player = $Trainer
         opponent.party = opponent_party
+        # Tribes (TribalBonus.rb) count everyone a trainer brought, not just those picked for this
+        # battle (e.g. Pick 4 formats), so each side's standby_party is its whole roster. The player's
+        # party already is, as only opponent.party is set to the picked Pokémon.
+        player.standby_party = player.party
+        opponent.standby_party = opponent_standby_party || opponent_party
         super(scene, player_party, opponent_party, [player], [opponent])
         @battleAI = PokeBattle_CableClub_AI.new(self)
         startRecording

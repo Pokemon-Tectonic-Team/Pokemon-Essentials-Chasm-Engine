@@ -418,6 +418,7 @@ class CableClubRecordingTest < Minitest::Test
         $current_save_file_name = "Saves/File1.rxdata"
         @player = with_party(Player.new("Luna", :PLAYER), 2)
         @partner = with_party(NPCTrainer.new("Blue", :RIVAL), 1)
+        @partner.standby_party = [make_pokemon(:EEVEE, level: 30)]
     end
 
     def teardown
@@ -897,7 +898,10 @@ class CableClubStartTest < Minitest::Test
         $Trainer = $PokemonTemp = nil
     end
 
-    def start_battle = PokeBattle_CableClub.new(Connection.new(@socket), 1, nil, $Trainer.party, @partner_party, @partner)
+    def start_battle(player_party: $Trainer.party, partner_team: nil)
+        PokeBattle_CableClub.new(Connection.new(@socket), 1, nil, player_party, @partner_party, @partner,
+                                 opponent_standby_party: partner_team)
+    end
 
     # The server keeps a random stream per battle, numbered as each peer begins it.
     def test_a_battle_asks_the_server_for_its_first_values_as_it_begins
@@ -906,12 +910,27 @@ class CableClubStartTest < Minitest::Test
         assert_equal ["request_random,1,#{PokeBattle_CableClub::RANDOM_BATCH_SIZE}"], @socket.written
     end
 
-    # Tribes count the opponent's party through their trainer.
     def test_the_opponent_is_given_their_party_and_its_own_ai
         battle = start_battle
 
         assert_same @partner_party, @partner.party
         assert_instance_of PokeBattle_CableClub_AI, battle.battleAI
+    end
+
+    # Tribes count each trainer's standby party, so both clients count the same Pokémon.
+    def test_both_trainers_standby_parties_are_their_whole_teams
+        $Trainer.party.push(make_pokemon(:EEVEE, level: 20))
+        partner_team = [*@partner_party, make_pokemon(:EEVEE, level: 20)]
+        start_battle(player_party: $Trainer.party.first(1), partner_team: partner_team)
+
+        assert_same $Trainer.party, $Trainer.standby_party
+        assert_same partner_team, @partner.standby_party
+    end
+
+    def test_an_opponent_with_no_team_given_stands_by_their_battle_party
+        start_battle
+
+        assert_same @partner_party, @partner.standby_party
     end
 
     def test_a_desync_log_names_the_client_and_both_players

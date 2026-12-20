@@ -45,6 +45,18 @@ class TrainerRecordTest < Minitest::Test
         assert_equal([[:EEVEE, 20], [:PIDGEY, 18]], loaded.party.map { |pkmn| [pkmn.species, pkmn.level] })
     end
 
+    def test_a_trainer_with_no_standby_party_loads_with_none
+        assert_nil Trainer.from_record(rival.to_record).standby_party
+    end
+
+    def test_a_standby_party_round_trips
+        trainer = rival
+        trainer.standby_party = [make_pokemon(:PIDGEY, level: 9)]
+        loaded = Trainer.from_record(trainer.to_record)
+
+        assert_equal([[:PIDGEY, 9]], loaded.standby_party.map { |pkmn| [pkmn.species, pkmn.level] })
+    end
+
     # The tribal bonus counts the trainer's party, so it is built again for the loaded one.
     def test_a_loaded_trainer_has_its_own_tribal_bonus
         loaded = Trainer.from_record(rival.to_record)

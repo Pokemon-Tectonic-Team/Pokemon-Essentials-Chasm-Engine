@@ -233,7 +233,7 @@ class CableClubDoBattleTest < Minitest::Test
     include RulesHelpers
 
     Partner = Struct.new(:win_text, :lose_text)
-    Trainer = Struct.new(:party) do
+    Trainer = Struct.new(:party, :standby_party) do
         def heal_party = party.each(&:heal)
     end
     # $PokemonTemp: the battle's rules, and the levels the start of a battle records.
@@ -288,7 +288,8 @@ class CableClubDoBattleTest < Minitest::Test
     end
 
     # Runs do_battle over a battle whose start, after taking both Pokémon's items, runs outcome.
-    # The intro's style goes in @intro_styles.
+    # The intro's style goes in @intro_styles, and the whole team the opponent was built with in
+    # @opponent_team. Building the battle sets the player's standby party, as the real one does.
     def do_battle(outcome, single: true)
         battle = OnlineBattle.new(@log, lambda {
             [@mine, @theirs].each(&:removeItems)
@@ -309,9 +310,17 @@ class CableClubDoBattleTest < Minitest::Test
             :notify_desync => ->(_connection, error) { @log.push([:notified, error.message]) },
             :show_desync_report => ->(path) { @log.push([:report, path]) },
         }
-        run = proc { CableClub.do_battle(:connection, 0, Rules.new(@log), [@mine], Partner.new("Win", "Lose"), [@theirs]) }
+        build = lambda { |*, opponent_standby_party:|
+            @opponent_team = opponent_standby_party
+            $Trainer.standby_party = $Trainer.party
+            battle
+        }
+        run = proc do
+            CableClub.do_battle(:connection, 0, Rules.new(@log), [@mine], Partner.new("Win", "Lose"), [@theirs],
+                                opponent_standby_party: %i[picked benched])
+        end
         stubbed = stubs.reduce(run) { |inner, (name, value)| proc { CableClub.stub(name, value, &inner) } }
-        PokeBattle_CableClub.stub(:new, battle, &stubbed)
+        PokeBattle_CableClub.stub(:new, build, &stubbed)
     end
 
     PUT_BACK = [[:unadjust, :old_levels], [:saved, "Last online battle"]].freeze
@@ -331,6 +340,25 @@ class CableClubDoBattleTest < Minitest::Test
                     [:report, "Analysis/desync.txt"], [:end, 0], *PUT_BACK]
 
         assert_equal [true, expected], [desynced, @log]
+    end
+
+    def test_the_battle_is_built_with_the_opponents_whole_team
+        do_battle(-> {})
+
+        assert_equal %i[picked benched], @opponent_team
+    end
+
+    # Left set, it would be counted for tribes after the player's party is replaced.
+    def test_the_players_standby_party_lasts_only_for_the_battle
+        during = nil
+        do_battle(-> { during = $Trainer.standby_party })
+
+        assert_equal [[@mine], nil], [during, $Trainer.standby_party]
+    end
+
+    def test_a_disconnect_clears_the_players_standby_party
+        assert_raises(Connection::Disconnected) { do_battle(-> { raise Connection::Disconnected, "server disconnected" }) }
+        assert_nil $Trainer.standby_party
     end
 
     def test_singles_and_doubles_open_with_their_own_intros

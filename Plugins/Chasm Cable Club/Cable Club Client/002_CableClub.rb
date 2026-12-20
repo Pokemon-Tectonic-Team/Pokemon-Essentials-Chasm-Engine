@@ -96,7 +96,7 @@ module CableClub
     end
 
     # True if the battle ended in a desync, which leaves the caller to resync.
-    def self.do_battle(connection, client_id, battle_rules, player_party, partner, partner_party)
+    def self.do_battle(connection, client_id, battle_rules, player_party, partner, partner_party, opponent_standby_party: nil)
         $Trainer.heal_party # Avoids having to transmit damaged state.
         partner_party.each(&:heal) # back to back battles desync without it.
         oldlevels = battle_rules.adjustLevels($Trainer.party, partner_party)
@@ -107,7 +107,7 @@ module CableClub
             oldmoves2 = partner_party.transform { |p| p.moves.dup }
         end
         scene = pbNewBattleScene
-        battle = PokeBattle_CableClub.new(connection, client_id, scene, player_party, partner_party, partner)
+        battle = PokeBattle_CableClub.new(connection, client_id, scene, player_party, partner_party, partner, opponent_standby_party: opponent_standby_party)
         battle.endSpeechesWin = [partner.win_text]
         battle.endSpeeches = [partner.lose_text]
         battle.items = []
@@ -157,6 +157,9 @@ module CableClub
                         pkmn.moves = oldmoves2[i] if !DISABLE_SKETCH_ONLINE
                     end
                     battle_rules.unadjustLevels($Trainer.party, partner_party, oldlevels)
+                    # Set by PokeBattle_CableClub#initialize. It goes stale once $Trainer.party is
+                    # replaced, e.g. by the Battle Frontier.
+                    $Trainer.standby_party = nil
                 end
             }
         }

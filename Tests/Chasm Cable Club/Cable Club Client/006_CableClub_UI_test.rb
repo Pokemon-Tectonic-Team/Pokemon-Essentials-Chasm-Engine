@@ -487,23 +487,25 @@ class CableClubBattleTest < Minitest::Test
         assert_equal ["Unknown message: battle"], @recovered
     end
 
+    # The partner's whole team goes too, for counting tribes.
     def test_the_battle_is_fought_with_the_teams_in_their_chosen_orders
-        screen = HubScreen.new(@scene, partner_party: %i[first second], battle_settings: [["Doubles", "", :rules], 0])
+        screen = HubScreen.new(@scene, partner_party: %i[first second third], battle_settings: [["Doubles", "", :rules], 0])
         fought = nil
-        battle = lambda { |_connection, _client_id, rules, mine, partner, theirs|
-            fought = [rules, mine, partner.name, theirs]
+        battle = lambda { |_connection, _client_id, rules, mine, partner, theirs, opponent_standby_party:|
+            fought = [rules, mine, partner.name, theirs, opponent_standby_party]
             false
         }
         CableClub.stub(:do_battle, battle) { screen.do_battle(connection, [0], [1, 0]) }
 
-        assert_equal [[:rules, $Trainer.party, "Val", %i[second first]], [:choose_activity]], [fought, screen.menus]
+        assert_equal [:rules, $Trainer.party, "Val", %i[second first], %i[first second third]], fought
+        assert_equal [:choose_activity], screen.menus
     end
 
     def test_a_desync_in_battle_waits_for_the_partner_to_recover
         screen = HubScreen.new(@scene, partner_party: %i[first second], battle_settings: [["Doubles", "", :rules], 0])
         sides = nil
         resynced = []
-        battle = lambda { |_connection, _client_id, _rules, mine, _partner, theirs|
+        battle = lambda { |_connection, _client_id, _rules, mine, _partner, theirs, **|
             sides = [mine, theirs]
             true
         }
