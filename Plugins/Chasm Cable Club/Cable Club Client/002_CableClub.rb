@@ -501,4 +501,150 @@ module CableClub
         end
         return ret
     end
+
+    # A .rules file that can't be read.
+    class RuleFileError < StandardError; end
+
+    # Reads the \\ and \" escapes in a ruleset's name, description and quoted args. Any
+    # other backslash is an error.
+    def self.unescape_rule_text(text)
+        return text.gsub(/\\(.?)/m) do
+            escaped = ::Regexp.last_match(1)
+            raise RuleFileError, "invalid escape \"\\#{escaped}\" in \"#{text}\"" if !["\\", "\""].include?(escaped)
+            escaped
+        end
+    end
+
+    # Splits a clause at commas outside quotes: 'Foo,"a,b"' -> ["Foo", "\"a,b\""]. Inside
+    # quotes a backslash protects the next character; infer_rule_arg reads the escapes.
+    def self.split_rule_fields(str)
+        parts = []
+        current = String.new
+        in_quotes = false
+        escaped = false
+        str.each_char do |c|
+            if escaped
+                escaped = false
+            elsif c == "\\" && in_quotes
+                escaped = true
+            elsif c == '"'
+                in_quotes = !in_quotes
+            elsif c == "," && !in_quotes
+                parts.push(current.strip)
+                current = String.new
+                next
+            end
+            current << c
+        end
+        raise RuleFileError, "unterminated quote in \"#{str}\"" if in_quotes
+        parts.push(current.strip)
+        return parts
+    end
+
+    # Digits become an Integer, true/false a Boolean, "text" a String and anything else a
+    # Symbol, such as a species ID.
+    def self.infer_rule_arg(str)
+        str = str.strip
+        case str
+        when /\A-?\d+\z/ then return str.to_i
+        when "true" then return true
+        when "false" then return false
+        when /\A"(.*)"\z/m then return unescape_rule_text(::Regexp.last_match(1))
+        else; return str.to_sym
+        end
+    end
+
+    # "FixedLevelAdjustment,70" -> ["FixedLevelAdjustment", [70]]
+    def self.parse_rule_clause(str)
+        class_name, *args = split_rule_fields(str.strip)
+        raise RuleFileError, "invalid rule clause \"#{str}\"" if !class_name || !/\A\w+\z/.match(class_name)
+        return [class_name, args.map { |a| infer_rule_arg(a) }]
+    end
+
+    # "min,max" -> [min, max]. The server's rule (0 <= min <= max, max >= 1), plus
+    # max <= Settings::MAX_PARTY_SIZE.
+    def self.parse_party_size(value)
+        min_text, sep, max_text = value.partition(",").map(&:strip)
+        if !sep.empty? && min_text.match?(/\A\d+\z/) && max_text.match?(/\A\d+\z/)
+            min_value = min_text.to_i
+            max_value = max_text.to_i
+            return [min_value, max_value] if min_value <= max_value && max_value.between?(1, Settings::MAX_PARTY_SIZE)
+        end
+        raise RuleFileError, "invalid PartySize \"#{value}\", expected \"min,max\" with " \
+                             "0 <= min <= max and 1 <= max <= #{Settings::MAX_PARTY_SIZE}"
+    end
+
+    # Reads a rule file into {key => [raw value per line]}, plus "Name" from its [Name]
+    # header. Skips blank lines and # comments.
+    def self.parse_rule_file(path)
+        name = nil
+        data = Hash.new { |hash, key| hash[key] = [] }
+        File.foreach(path, mode: "r:BOM|UTF-8") do |line|
+            line = line.strip
+            next if line.empty? || line.start_with?("#")
+            header = /\A\[(.+)\]\z/.match(line)
+            if header
+                raise RuleFileError, "multiple [Name] headers found" if name
+                name = header[1]
+                next
+            end
+            key, sep, value = line.partition("=")
+            raise RuleFileError, "invalid line \"#{line}\"" if sep.empty?
+            data[key.strip].push(value.strip)
+        end
+        raise RuleFileError, "missing [Name] header" if !name
+        data["Name"] = [name]
+        return data
+    end
+
+    # Adds each clause through add_method (:addPokemonRule or :addTeamRule), skipping
+    # unknown rule classes.
+    def self.add_rule_clauses(rules, add_method, clauses)
+        clauses.each do |clause|
+            class_name, args = parse_rule_clause(clause)
+            next if !Object.const_defined?(class_name)
+            rules.send(add_method, Kernel.const_get(class_name), *args)
+        end
+    end
+
+    # [name, desc, rules] from a rule file. Raises RuleFileError for bad content.
+    def self.load_rule_file(path)
+        data = parse_rule_file(path)
+        name = unescape_rule_text(data["Name"].first)
+        desc = data["Description"].first
+        raise RuleFileError, "missing Description" if !desc
+        desc = unescape_rule_text(desc)
+        raise RuleFileError, "missing PartySize" if data["PartySize"].empty?
+        rules = PokemonOnlineRules.new
+        rules.setTeamPreview((data["TeamPreview"].first || "0").to_i)
+        rules.setNumberRange(*parse_party_size(data["PartySize"].first))
+        if !data["LevelAdjustment"].empty?
+            level_adjustmentClass, level_adjustment_args = parse_rule_clause(data["LevelAdjustment"].first)
+            if Object.const_defined?(level_adjustmentClass)
+                rules.setLevelAdjustment(Kernel.const_get(level_adjustmentClass), *level_adjustment_args)
+            end
+        end
+        rules.setBattleMode(data["BattleMode"].first.downcase) if !data["BattleMode"].empty?
+        add_rule_clauses(rules, :addPokemonRule, data["PokemonRules"])
+        add_rule_clauses(rules, :addTeamRule, data["TeamRules"])
+        return [name, desc, rules]
+    end
+
+    # Each LocalPresets/*.rules file as [name, desc, rules]. A file that fails to load is
+    # skipped with a console warning.
+    def self.load_local_rules
+        files = []
+        begin
+            Dir.chdir("#{FOLDER_FOR_BATTLE_PRESETS}/") { Dir.glob("*.rules") { |f| files.push(f) } }
+        rescue StandardError
+            return []
+        end
+        rules = []
+        files.each do |f|
+            rules.push(load_rule_file("#{FOLDER_FOR_BATTLE_PRESETS}/#{f}"))
+        rescue StandardError => e
+            echoln(_INTL("WARNING: Skipping ruleset file {1}/{2} ({3})", FOLDER_FOR_BATTLE_PRESETS, f, e.message))
+        end
+        return rules
+    end
 end

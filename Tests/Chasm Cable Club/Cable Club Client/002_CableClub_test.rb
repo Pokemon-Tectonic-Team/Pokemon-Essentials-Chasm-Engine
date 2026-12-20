@@ -545,3 +545,128 @@ class CableClubScreensTest < Minitest::Test
         assert_equal [[:screen, :summary_scene, { markings: false }], [:pbStartScreen, [pkmn], 0]], @log
     end
 end
+
+# Reading the .rules files, such as those in OnlinePresets/.
+class CableClubRuleFilesTest < Minitest::Test
+    PRESETS = File.expand_path("../../../OnlinePresets", __dir__)
+
+    def run(...) = Dir.mktmpdir { |dir| Dir.chdir(dir) { super } }
+
+    def load_text(text)
+        File.write("cup.rules", text)
+        CableClub.load_rule_file("cup.rules")
+    end
+
+    # @return [Array] the values the block raises RuleFileError for
+    def refused(values)
+        values.select do |value|
+            yield(value)
+            false
+        rescue CableClub::RuleFileError
+            true
+        end
+    end
+
+    def test_the_singles_preset_reads
+        name, desc, rules = CableClub.load_rule_file("#{PRESETS}/singles.rules")
+        expected = { battle_mode: nil, pokemon: [[NoLegendaryRestriction]], team: [],
+                     level_adjust: [FixedLevelAdjustment, [:int, 70]] }
+
+        assert_equal ["Restricted Singles", "Single battle w/ no legendaries @ Lv 70", 30, [1, 6], expected],
+            [name, desc, rules.team_preview, [rules.ruleset.minLength, rules.ruleset.maxLength], rules.rules_hash]
+    end
+
+    def test_the_doubles_preset_reads
+        name, _desc, rules = CableClub.load_rule_file("#{PRESETS}/doubles.rules")
+
+        assert_equal ["Restricted Doubles", "double", [[RestrictedLegendsRestriction, [:int, 1]]]],
+            [name, rules.battle_mode, rules.rules_hash[:team]]
+    end
+
+    def test_a_repeated_key_gives_a_rule_per_line
+        _name, _desc, rules = load_text(<<~RULE)
+            [Light Cup]
+            # Both of these apply, and the unknown one is skipped.
+            Description = Max level 50
+
+            PartySize = 3,3
+            PokemonRules = MaximumLevelRestriction,50
+            PokemonRules = NoSuchRestriction
+            PokemonRules = BannedSpeciesRestriction,MEWTWO,MEW
+        RULE
+
+        assert_equal [MaximumLevelRestriction, BannedSpeciesRestriction], rules.rules_hash[:pokemon].map(&:first)
+    end
+
+    def test_a_file_is_read_as_utf_8_with_or_without_a_byte_order_mark
+        text = "[Pokémon Cup]\nDescription = x\nPartySize = 3,3\n"
+
+        assert_equal(["Pokémon Cup"] * 2, [text, "\uFEFF#{text}"].map { |contents| load_text(contents).first })
+    end
+
+    def test_a_clause_s_arguments_are_read_by_their_look
+        assert_equal ["Foo", [-1, true, false, "a,b", :MEW]], CableClub.parse_rule_clause("Foo, -1, true, false, \"a,b\", MEW")
+    end
+
+    def test_party_size_is_read_as_min_and_max
+        assert_equal([[2, 4], [0, 6]], [" 2 , 4 ", "0,6"].map { |value| CableClub.parse_party_size(value) })
+    end
+
+    def test_invalid_party_sizes_are_refused
+        sizes = ["3", "a,3", "-1,3", "5,3", "0,0", "1,7", "1,2,3", "٣,٣", ""]
+
+        assert_equal(sizes, refused(sizes) { |size| CableClub.parse_party_size(size) })
+    end
+
+    def test_malformed_files_are_refused
+        valid = "[Cup]\nDescription = x\nPartySize = 3,3\n"
+        texts = ["Description = x\nPartySize = 3,3\n", "#{valid}[Heavy Cup]\n", "[Cup]\nPartySize = 3,3\n",
+                 "[Cup]\nDescription = x\n", "#{valid}PokemonRules\n", "#{valid}PokemonRules = ,50\n"]
+
+        assert_equal(texts, refused(texts) { |text| load_text(text) })
+    end
+
+    def test_a_refused_file_says_why
+        error = assert_raises(CableClub::RuleFileError) { load_text("[Cup]\nDescription = x\nPartySize = 3\n") }
+
+        assert_includes error.message, "invalid PartySize \"3\""
+    end
+
+    def test_name_and_description_escapes_are_read
+        name, desc, _rules = load_text("[A \\\\ B]\nDescription = say \\\"hi\\\"\nPartySize = 1,6\n")
+
+        assert_equal ["A \\ B", "say \"hi\""], [name, desc]
+    end
+
+    def test_unknown_or_dangling_escapes_are_refused
+        texts = ["a\\n", "a\\", "\\x"]
+
+        assert_equal(texts, refused(texts) { |text| CableClub.unescape_rule_text(text) })
+    end
+
+    def test_an_escaped_quote_does_not_end_a_quoted_field
+        assert_equal [["Foo", "\"a\\\",b\"", "C"], "a\",b"],
+            [CableClub.split_rule_fields("Foo,\"a\\\",b\",C"), CableClub.infer_rule_arg("\"a\\\",b\"")]
+    end
+
+    def test_an_unterminated_quote_is_refused
+        fields = ["Foo,\"a,b", "Foo,\"a\\\""]
+
+        assert_equal(fields, refused(fields) { |text| CableClub.split_rule_fields(text) })
+    end
+
+    def test_loading_the_local_presets_skips_and_reports_bad_files
+        Dir.mkdir(CableClub::FOLDER_FOR_BATTLE_PRESETS)
+        File.write("#{CableClub::FOLDER_FOR_BATTLE_PRESETS}/good.rules", "[Good]\nDescription = x\nPartySize = 1,6\n")
+        File.write("#{CableClub::FOLDER_FOR_BATTLE_PRESETS}/bad.rules", "[Bad]\nDescription = x\nPartySize = 9,9\n")
+        echoed = []
+        rules = CableClub.stub(:echoln, ->(text) { echoed.push(text) }) { CableClub.load_local_rules }
+
+        assert_equal([["Good"], 1], [rules.map(&:first), echoed.length])
+        assert_match(/bad\.rules.*invalid PartySize/, echoed.first)
+    end
+
+    def test_with_no_presets_folder_there_are_no_local_presets
+        assert_empty CableClub.load_local_rules
+    end
+end

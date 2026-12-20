@@ -699,6 +699,23 @@ class CableClubBattleSettingsTest < Minitest::Test
     end
 end
 
+# The battle presets read from LocalPresets.
+class CableClubLocalPresetsTest < Minitest::Test
+    include CableClubSessionFakes
+
+    def run(...) = Dir.mktmpdir { |dir| Dir.chdir(dir) { super } }
+
+    def test_the_presets_read_are_offered_when_choosing_a_battle
+        Dir.mkdir(CableClub::FOLDER_FOR_BATTLE_PRESETS)
+        File.write("#{CableClub::FOLDER_FOR_BATTLE_PRESETS}/cup.rules", "[Light Cup]\nDescription = x\nPartySize = 3,3\n")
+        scene = ScriptedScene.new
+        screen = HubScreen.new(scene)
+        screen.choose_battle_settings(nil)
+
+        assert_equal [["Light Cup"], [:choose_activity]], [scene.settings_offered[1].map(&:first), screen.menus]
+    end
+end
+
 # Each side's team, shown before a battle.
 class TeamPreviewTest < Minitest::Test
     include RulesHelpers
