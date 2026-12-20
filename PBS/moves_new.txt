@@ -828,7 +828,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = 50PercentBonusDamageFirstTurn
 Flags = CanProtect,Sound
-Description = Anticipating battle, the user lets out an ear-piercing scream. Deals 50% more damage on the first turn.
+Description = Anticipating battle, the user lets out an ear-piercing scream. This deals 50% more damage on the user's first turn out.
 Animation = UPROAR
 #-------------------------------
 [BEARHUG]
@@ -853,7 +853,7 @@ TotalPP = 10
 Target = NearOther
 FunctionCode = DoubleDamageFirstTurn
 Flags = CanProtect,Sound
-Description = Overcome with lust for battle, the user splits the air with a strong roar. Deals double damage on the first turn.
+Description = Overcome with lust for battle, the user splits the air with a strong roar. This deals double damage on the user's first turn out.
 Animation = HYPERVOICE
 #-------------------------------
 [BREAKDANCE]
