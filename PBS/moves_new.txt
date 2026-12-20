@@ -1017,20 +1017,6 @@ Flags = CanProtect,Kick
 Description = The user strikes the target with a basic frontal kicking technique.
 Animation = LOWKICK
 #-------------------------------
-[KIBLAST]
-Name = Ki Blast
-Type = FIGHTING
-Category = Special
-Power = 90
-Accuracy = 100
-TotalPP = 15
-Target = NearOther
-FunctionCode = Numb
-Flags = CanProtect
-EffectChance = 10
-Description = The user fires a shockwave of vital energy. This has a 10% chance to numb the target.
-Animation = FOCUSBLAST
-#-------------------------------
 [NERVEBLOCK]
 Name = Nerve Block
 Type = FIGHTING
