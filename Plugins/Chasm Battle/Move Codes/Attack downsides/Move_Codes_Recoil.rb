@@ -242,7 +242,7 @@ end
 class PokeBattle_Move_DisableUserStatusMoves4UserLosesTenthOfTotalHP < PokeBattle_Move
     def pbEffectAfterAllHits(user, target)
         return if target.damageState.unaffected
-        user.applyEffect(:Taunt, applyEffectDurationModifiers(getTauntTurns(user), user))
+        user.applyEffect(:Taunt, getTauntTurns(user))
         return unless user.takesIndirectDamage?
         @battle.pbDisplay(_INTL("{1} lost some of its HP!", user.pbThis))
         user.applyFractionalDamage(1.0 / 10.0, true)
