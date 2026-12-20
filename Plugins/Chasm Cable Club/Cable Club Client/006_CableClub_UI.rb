@@ -147,17 +147,16 @@ class CableClub_Scene
                 rules = PokemonOnlineRules.new
                 rules.setTeamPreview(30)
                 rules.setNumberRange(1, 6)
-                rules.addPokemonRule(NonEggRestriction)
                 if cmd == cmdDoubleBattle # double battle
                     rules.setNumberRange(2, 6)
-                    rules.addBattleRule(DoubleBattle)
+                    rules.setBattleMode("double")
                 elsif cmd == cmdTripleBattle
                     rules.setNumberRange(3, 6)
-                    rules.addBattleRule(TripleBattle)
+                    rules.setBattleMode("triple")
                 end
-                if !rules.ruleset.hasRegistrableTeam?($Trainer.party)
+                if !rules.ruleset.hasValidTeam?($Trainer.party)
                     pbDisplay(_INTL("I'm sorry, you do not have a valid Pokémon team with these rules."))
-                elsif !rules.ruleset.hasRegistrableTeam?(partner_party)
+                elsif !rules.ruleset.hasValidTeam?(partner_party)
                     pbDisplay(_INTL("I'm sorry, your partner does not have a valid Pokémon team with these rules."))
                 else
                     bracket_cmds = [_INTL("FFA"), _INTL("Lv. 70")]
@@ -188,9 +187,9 @@ class CableClub_Scene
                             pbDisplay(rule_array[r_cmd][1])
                         when 1
                             rules = rule_array[r_cmd][2]
-                            if !rules.ruleset.hasRegistrableTeam?($Trainer.party)
+                            if !rules.ruleset.hasValidTeam?($Trainer.party)
                                 pbDisplay(_INTL("I'm sorry, you do not have a valid Pokémon team with these rules."))
-                            elsif !rules.ruleset.hasRegistrableTeam?(partner_party)
+                            elsif !rules.ruleset.hasValidTeam?(partner_party)
                                 pbDisplay(_INTL("I'm sorry, your partner does not have a valid Pokémon team with these rules."))
                             else
                                 ret = rule_array[r_cmd]

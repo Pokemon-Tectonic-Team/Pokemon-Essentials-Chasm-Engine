@@ -245,7 +245,7 @@ class CableClubDoBattleTest < Minitest::Test
     class Rules
         def initialize(log) = @log = log
         def adjustLevels(_party, _partnerParty) = :old_levels
-        def applyBattleRules(_battle); end
+        def applyBattleMode(_battle); end
         def unadjustLevels(_party, _partnerParty, levels) = @log.push([:unadjust, levels])
     end
 
@@ -425,6 +425,37 @@ class CableClubServerInfoTest < Minitest::Test
         $Trainer = nil
 
         assert_equal 2, CableClub.local_language
+    end
+end
+
+# Sending a ruleset between clients. The server sends its own in the same order.
+class CableClubRulesetWireTest < Minitest::Test
+    def wire_line(battle_rule)
+        writer = RecordWriter.new
+        CableClub.write_battle_rule(writer, battle_rule)
+        writer.line!.chomp
+    end
+
+    def test_a_ruleset_round_trips_between_clients
+        rules = PokemonOnlineRules.new
+        rules.setTeamPreview(30)
+        rules.setNumberRange(2, 4)
+        rules.setLevelAdjustment(FixedLevelAdjustment, 70)
+        rules.setBattleMode("double")
+        rules.addPokemonRule(BannedSpeciesRestriction, :MEWTWO, :MEW)
+        rules.addTeamRule(RestrictedLegendsRestriction, 1)
+        name, desc, sent = CableClub.parse_battle_rule(RecordParser.new(wire_line(["Cup", "A test ruleset", rules])))
+
+        assert_equal ["Cup", "A test ruleset", 30, 2, 4],
+            [name, desc, sent.team_preview, sent.ruleset.minLength, sent.ruleset.maxLength]
+        assert_equal rules.rules_hash, sent.rules_hash
+    end
+
+    def test_a_ruleset_with_no_rules_round_trips_between_clients
+        rules = PokemonOnlineRules.new
+        _name, _desc, sent = CableClub.parse_battle_rule(RecordParser.new(wire_line(["Plain", "No rules", rules])))
+
+        assert_equal rules.rules_hash, sent.rules_hash
     end
 end
 

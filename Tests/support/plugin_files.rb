@@ -219,6 +219,10 @@ module PluginFiles
         "Chasm Other/Utilities/Utilities.rb",
         "Chasm Cable Club/001_Settings.rb",
         "Chasm Cable Club/002_UserFunctions.rb",
+        "Chasm Cable Club/Rules/LevelAdjustments.rb",
+        "Chasm Cable Club/Rules/PokemonRules.rb",
+        "Chasm Cable Club/Rules/Rulesets.rb",
+        "Chasm Cable Club/Rules/TeamRules.rb",
         "Chasm Cable Club/Cable Club Client/001_Connection_Communication.rb",
         "Chasm Cable Club/Cable Club Client/002_CableClub.rb",
         "Chasm Cable Club/Cable Club Client/003_Battle_CableClub.rb",
@@ -226,10 +230,11 @@ module PluginFiles
         "Chasm Cable Club/Cable Club Client/006_CableClub_UI.rb",
         "Chasm Cable Club/Cable Club Client/007_CableClub_Rules.rb",
         "Chasm Cable Club/Cable Club Client/008_RecordMixer.rb",
+        "Chasm Battle Frontier/Challenge/Battle.rb",
         "Chasm Battle Frontier/Rules/BattleRules.rb",
         "Chasm Battle Frontier/Rules/ChallengeRules.rb",
-        "Chasm Battle Frontier/Rules/EntryRestrictions.rb",
         "Chasm Battle Frontier/Rules/LevelAdjustments.rb",
+        "Chasm Battle Frontier/Rules/PokemonRules.rb",
         "Chasm Battle Frontier/Rules/Rulesets.rb",
     ].freeze
 end

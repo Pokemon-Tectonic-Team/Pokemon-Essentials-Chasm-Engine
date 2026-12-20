@@ -53,9 +53,8 @@ class PokemonPartyScreen
           ret.push(i)
           test_ret.push(@party[i])
         end
-        error = []
-        break if ruleset.isValid?(test_ret,error)
-        pbDisplay(error[0])
+        break if ruleset.isValid?(test_ret)
+        pbDisplay(ruleset.validityErrors(test_ret)[0])
         ret = nil
         test_ret = nil
       end

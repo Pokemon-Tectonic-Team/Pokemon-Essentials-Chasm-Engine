@@ -1,4 +1,5 @@
-# Shared by the tests that need real Pokémon. A test class includes it for make_pokemon.
+# Shared by the tests of the Cable Club and Battle Frontier rules, which check real Pokémon
+# against rule classes. A test class includes it for make_pokemon.
 module RulesHelpers
     GameTemp = Struct.new(:in_battle)
 
@@ -18,11 +19,13 @@ module RulesHelpers
 
     # A real Pokémon of a registered species, with no moves but the given ones. Every species,
     # item and move named must be registered first.
-    def make_pokemon(species, name: nil, level: 50, item: nil, moves: [])
+    def make_pokemon(species, name: nil, level: 50, item: nil, moves: [], egg: false, fainted: false)
         pokemon = Pokemon.new(species, level, nil, false)
         pokemon.name = name
         pokemon.giveItem(item) if item
         moves.each { |move| pokemon.learn_move(move) }
+        pokemon.steps_to_hatch = 1 if egg
+        pokemon.hp = 0 if fainted
         pokemon
     end
 end

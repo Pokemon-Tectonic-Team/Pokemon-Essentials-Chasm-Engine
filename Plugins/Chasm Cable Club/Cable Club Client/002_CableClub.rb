@@ -112,7 +112,7 @@ module CableClub
         battle.endSpeeches = [partner.lose_text]
         battle.items = []
         battle.internalBattle = false
-        battle_rules.applyBattleRules(battle)
+        battle_rules.applyBattleMode(battle)
         trainerbgm = pbGetTrainerBattleBGM(partner)
         Events.onStartBattle.trigger(nil, nil)
         # XXX: Configuring Online Battle Rules
@@ -398,15 +398,9 @@ module CableClub
                 rule.setLevelAdjustment(Kernel.const_get(level_adjustmentClass), *level_adjustment_args)
             end
         end
-        # battle rules
-        record.int.times do
-            clause_data = record.str.split(";")
-            clauseClass = clause_data.shift
-            clause_args = process_args_type_hint(*clause_data)
-            if Object.const_defined?(clauseClass)
-                rule.addBattleRule(Kernel.const_get(clauseClass), *clause_args)
-            end
-        end
+        # battle mode
+        battle_mode = record.nil_or(:str)
+        rule.setBattleMode(battle_mode) if battle_mode
         # pokemon rules
         record.int.times do
             clause_data = record.str.split(";")
@@ -414,15 +408,6 @@ module CableClub
             clause_args = process_args_type_hint(*clause_data)
             if Object.const_defined?(clauseClass)
                 rule.addPokemonRule(Kernel.const_get(clauseClass), *clause_args)
-            end
-        end
-        # subset rules
-        record.int.times do
-            clause_data = record.str.split(";")
-            clauseClass = clause_data.shift
-            clause_args = process_args_type_hint(*clause_data)
-            if Object.const_defined?(clauseClass)
-                rule.addSubsetRule(Kernel.const_get(clauseClass), *clause_args)
             end
         end
         # team rules
@@ -449,17 +434,10 @@ module CableClub
         else
             writer.nil_or(:str, nil)
         end
-        writer.int(rule.rules_hash[:battle].length)
-        rule.rules_hash[:battle].each do |br|
-            writer.str(br.join(";"))
-        end
+        writer.nil_or(:str, rule.rules_hash[:battle_mode])
         writer.int(rule.rules_hash[:pokemon].length)
         rule.rules_hash[:pokemon].each do |pr|
             writer.str(pr.join(";"))
-        end
-        writer.int(rule.rules_hash[:subset].length)
-        rule.rules_hash[:subset].each do |sr|
-            writer.str(sr.join(";"))
         end
         writer.int(rule.rules_hash[:team].length)
         rule.rules_hash[:team].each do |tr|

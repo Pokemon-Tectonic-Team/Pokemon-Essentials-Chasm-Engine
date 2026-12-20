@@ -1068,9 +1068,8 @@ end
         if pkmnid == Settings::MAX_PARTY_SIZE   # Confirm was chosen
           ret = []
           for i in realorder; ret.push(@party[i]); end
-          error = []
-          break if ruleset.isValid?(ret,error)
-          pbDisplay(error[0])
+          break if ruleset.isValid?(ret)
+          pbDisplay(ruleset.validityErrors(ret)[0])
           ret = nil
         end
         break if pkmnid<0   # Cancelled

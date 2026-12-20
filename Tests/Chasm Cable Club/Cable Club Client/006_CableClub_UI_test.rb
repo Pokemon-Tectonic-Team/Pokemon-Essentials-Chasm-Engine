@@ -237,61 +237,6 @@ module CableClubSessionFakes
     end
 end
 
-# The battle presets read from LocalPresets.
-class CableClubLocalPresetsTest < Minitest::Test
-    include CableClubSessionFakes
-
-    DOUBLES = <<~RULES.freeze
-        Restricted Doubles
-        Double battle at Lv 70
-        30
-        2,6
-        FixedLevelAdjustment;int;70
-        1
-        DoubleBattle
-        1
-        NonEggRestriction
-        0
-        0
-    RULES
-
-    def run(...) = Dir.mktmpdir { |dir| Dir.chdir(dir) { super } }
-
-    def write_preset(filename, text)
-        FileUtils.mkdir_p(CableClub::FOLDER_FOR_BATTLE_PRESETS)
-        File.write("#{CableClub::FOLDER_FOR_BATTLE_PRESETS}/#{filename}", text)
-    end
-
-    def test_a_preset_is_read_into_a_named_ruleset
-        write_preset("doubles.rules", DOUBLES)
-        name, desc, rules = HubScreen.new(ScriptedScene.new).load_local_rule("doubles.rules")
-        expected = { battle: [[DoubleBattle]], pokemon: [[NonEggRestriction]], subset: [], team: [],
-                     level_adjust: [FixedLevelAdjustment, [:int, 70]] }
-
-        assert_equal ["Restricted Doubles", "Double battle at Lv 70", 30, [2, 6], expected],
-            [name, desc, rules.team_preview, [rules.ruleset.minLength, rules.ruleset.maxLength], rules.rules_hash]
-    end
-
-    # A comma would split the name or description when the preset is sent.
-    def test_a_preset_with_a_comma_in_its_name_or_description_is_not_read
-        write_preset("name.rules", "Doubles, restricted\nTwo at once\n")
-        write_preset("desc.rules", "Doubles\nTwo, at once\n")
-        screen = HubScreen.new(ScriptedScene.new)
-
-        assert_equal [nil, nil], [screen.load_local_rule("name.rules"), screen.load_local_rule("desc.rules")]
-    end
-
-    def test_the_presets_read_are_offered_when_choosing_a_battle
-        write_preset("doubles.rules", DOUBLES)
-        write_preset("broken.rules", "Doubles, restricted\n")
-        scene = ScriptedScene.new
-        screen = HubScreen.new(scene)
-        screen.choose_battle_settings(nil)
-
-        assert_equal [["Restricted Doubles"], [:choose_activity]], [scene.settings_offered[1].map(&:first), screen.menus]
-    end
-end
-
 # Connecting to the server and finding the partner.
 class CableClubConnectingTest < Minitest::Test
     include RulesHelpers
@@ -388,7 +333,7 @@ end
 class CableClubActivityTest < Minitest::Test
     include CableClubSessionFakes
 
-    DOUBLES_RECORD = "Doubles,Two at once,0,2,6,,0,0,0,0".freeze
+    DOUBLES_RECORD = "Doubles,Two at once,0,2,6,,,0,0".freeze
 
     def test_the_partner_accepting_starts_the_activity
         screen = HubScreen.new(ScriptedScene.new)
