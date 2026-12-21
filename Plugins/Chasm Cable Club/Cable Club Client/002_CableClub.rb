@@ -461,12 +461,13 @@ module CableClub
         return ret
     end
 
-    # only handles int, bool, sym, and str
+    # only handles int, float, bool, sym, and str
     def self.apply_args_type_hint(*args)
         ret = []
         args.each do |arg|
             case arg
             when Integer then ret.push([:int, arg])
+            when Float then ret.push([:float, arg])
             when TrueClass, FalseClass then ret.push([:bool, arg])
             when String then ret.push([:str, arg])
             when Symbol then ret.push([:sym, arg])
@@ -483,6 +484,7 @@ module CableClub
             if r
                 case r
                 when :int then ret.push(arg.to_i)
+                when :float then ret.push(arg.to_f)
                 when :bool
                     if arg == "true"
                         ret.push(true)
@@ -502,7 +504,7 @@ module CableClub
         return ret
     end
 
-    # A .rules file that can't be read.
+    # A .rules file that can't be read, or a value that can't be written.
     class RuleFileError < StandardError; end
 
     # Reads the \\ and \" escapes in a ruleset's name, description and quoted args. Any
@@ -513,6 +515,15 @@ module CableClub
             raise RuleFileError, "invalid escape \"\\#{escaped}\" in \"#{text}\"" if !["\\", "\""].include?(escaped)
             escaped
         end
+    end
+
+    # Inverse of unescape_rule_text; quote: escapes quotes too, for quoted args. Refuses a
+    # line break, which would end a network record.
+    def self.escape_rule_text(text, quote: false)
+        raise RuleFileError, "line break in \"#{text}\"" if text.match?(/[\r\n]/)
+        text = text.gsub("\\") { "\\\\" }
+        text = text.gsub("\"") { "\\\"" } if quote
+        return text
     end
 
     # Splits a clause at commas outside quotes: 'Foo,"a,b"' -> ["Foo", "\"a,b\""]. Inside
@@ -541,12 +552,13 @@ module CableClub
         return parts
     end
 
-    # Digits become an Integer, true/false a Boolean, "text" a String and anything else a
-    # Symbol, such as a species ID.
+    # Digits become an Integer, or a Float with a decimal point, true/false a Boolean, "text"
+    # a String and anything else a Symbol, such as a species ID.
     def self.infer_rule_arg(str)
         str = str.strip
         case str
         when /\A-?\d+\z/ then return str.to_i
+        when /\A-?\d+\.\d+\z/ then return str.to_f
         when "true" then return true
         when "false" then return false
         when /\A"(.*)"\z/m then return unescape_rule_text(::Regexp.last_match(1))
@@ -630,9 +642,10 @@ module CableClub
         return [name, desc, rules]
     end
 
-    # Each LocalPresets/*.rules file as [name, desc, rules]. A file that fails to load is
-    # skipped with a console warning.
-    def self.load_local_rules
+    # Each LocalPresets/*.rules file as [name, desc, rules, filename]; the ruleset builder
+    # saves edits back to filename. A file that fails to load is skipped with a console
+    # warning, and its filename added to errors.
+    def self.load_local_rules(errors = [])
         files = []
         begin
             Dir.chdir("#{FOLDER_FOR_BATTLE_PRESETS}/") { Dir.glob("*.rules") { |f| files.push(f) } }
@@ -641,10 +654,62 @@ module CableClub
         end
         rules = []
         files.each do |f|
-            rules.push(load_rule_file("#{FOLDER_FOR_BATTLE_PRESETS}/#{f}"))
+            rules.push(load_rule_file("#{FOLDER_FOR_BATTLE_PRESETS}/#{f}") + [f])
         rescue StandardError => e
             echoln(_INTL("WARNING: Skipping ruleset file {1}/{2} ({3})", FOLDER_FOR_BATTLE_PRESETS, f, e.message))
+            errors.push(f)
         end
         return rules
+    end
+
+    # Inverse of infer_rule_arg. Only a String is quoted, since bare it would read back as
+    # a Symbol.
+    def self.format_rule_arg(value)
+        case value
+        when Integer, Float, TrueClass, FalseClass, Symbol then return value.to_s
+        when String then return "\"#{escape_rule_text(value, quote: true)}\""
+        else; raise RuleFileError, "unwritable rule argument #{value.inspect} (#{value.class})"
+        end
+    end
+
+    # Inverse of parse_rule_clause.
+    def self.format_rule_clause(klass, *args)
+        return ([klass.to_s] + args.map { |a| format_rule_arg(a) }).join(",")
+    end
+
+    # Strips the [:type, value] tags apply_args_type_hint puts on rules_hash args.
+    def self.untag_rule_args(tagged_args)
+        return tagged_args.map { |_tag, value| value }
+    end
+
+    # Inverse of load_rule_file. Raises RuleFileError, leaving any existing file alone, if
+    # a value can't be written.
+    def self.write_rule_file_to_path(path, battle_rule)
+        name, desc, rules = battle_rule
+        lines = []
+        lines.push("[#{escape_rule_text(name)}]")
+        lines.push("Description = #{escape_rule_text(desc)}")
+        lines.push("TeamPreview = #{rules.team_preview}") if rules.team_preview > 0
+        lines.push("PartySize = #{rules.ruleset.minLength},#{rules.ruleset.maxLength}")
+        if rules.rules_hash[:level_adjust]
+            klass, *tagged_args = rules.rules_hash[:level_adjust]
+            lines.push("LevelAdjustment = #{format_rule_clause(klass, *untag_rule_args(tagged_args))}")
+        end
+        lines.push("BattleMode = #{rules.battle_mode.capitalize}") if rules.battle_mode
+        rules.rules_hash[:pokemon].each do |klass, *tagged_args|
+            lines.push("PokemonRules = #{format_rule_clause(klass, *untag_rule_args(tagged_args))}")
+        end
+        rules.rules_hash[:team].each do |klass, *tagged_args|
+            lines.push("TeamRules = #{format_rule_clause(klass, *untag_rule_args(tagged_args))}")
+        end
+        File.open(path, "w:UTF-8") { |f| f.puts(lines) }
+        return path
+    end
+
+    # Writes to LocalPresets/filename, creating the folder. The caller sanitises filename
+    # and confirms overwrites.
+    def self.write_rule_file(filename, battle_rule)
+        makeFolder(FOLDER_FOR_BATTLE_PRESETS)
+        return write_rule_file_to_path("#{FOLDER_FOR_BATTLE_PRESETS}/#{filename}", battle_rule)
     end
 end

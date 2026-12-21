@@ -232,6 +232,8 @@ module PluginFiles
         "Chasm Cable Club/Cable Club Client/006_CableClub_UI.rb",
         "Chasm Cable Club/Cable Club Client/007_CableClub_Rules.rb",
         "Chasm Cable Club/Cable Club Client/008_RecordMixer.rb",
+        "Chasm Cable Club/Cable Club Client/009_CableClub_RulesetBuilder.rb",
+        "Chasm Debug/Editor_Utilities.rb",
         "Chasm Battle Frontier/Challenge/Battle.rb",
         "Chasm Battle Frontier/Rules/BattleRules.rb",
         "Chasm Battle Frontier/Rules/ChallengeRules.rb",

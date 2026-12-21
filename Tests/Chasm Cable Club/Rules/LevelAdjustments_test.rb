@@ -8,6 +8,10 @@ class LevelAdjustmentsTest < Minitest::Test
         create_species(id: :CHARMANDER)
     end
 
+    def test_every_listed_adjustment_has_builder_metadata
+        assert_builder_metadata LevelAdjustmentMetadata.classes
+    end
+
     def test_each_cable_club_adjustment_registers_itself_in_load_order
         assert_equal [FixedLevelAdjustment, CappedLevelAdjustment, LevelBalanceAdjustment], LevelAdjustmentMetadata.classes
     end

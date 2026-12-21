@@ -402,7 +402,7 @@ class CableClubServerInfoTest < Minitest::Test
     def test_rule_arguments_arrive_as_they_were_sent
         hinted = CableClub.apply_args_type_hint(3, true, "Uber", :NORMAL, 1.5).flatten.map(&:to_s)
 
-        assert_equal [3, true, "Uber", :NORMAL], CableClub.process_args_type_hint(*hinted)
+        assert_equal [3, true, "Uber", :NORMAL, 1.5], CableClub.process_args_type_hint(*hinted)
     end
 
     def test_pokemon_are_ordered_from_each_clients_side
@@ -605,7 +605,8 @@ class CableClubRuleFilesTest < Minitest::Test
     end
 
     def test_a_clause_s_arguments_are_read_by_their_look
-        assert_equal ["Foo", [-1, true, false, "a,b", :MEW]], CableClub.parse_rule_clause("Foo, -1, true, false, \"a,b\", MEW")
+        assert_equal ["Foo", [-1, 1.5, true, false, "a,b", :MEW]],
+            CableClub.parse_rule_clause("Foo, -1, 1.5, true, false, \"a,b\", MEW")
     end
 
     def test_party_size_is_read_as_min_and_max
@@ -660,13 +661,80 @@ class CableClubRuleFilesTest < Minitest::Test
         File.write("#{CableClub::FOLDER_FOR_BATTLE_PRESETS}/good.rules", "[Good]\nDescription = x\nPartySize = 1,6\n")
         File.write("#{CableClub::FOLDER_FOR_BATTLE_PRESETS}/bad.rules", "[Bad]\nDescription = x\nPartySize = 9,9\n")
         echoed = []
-        rules = CableClub.stub(:echoln, ->(text) { echoed.push(text) }) { CableClub.load_local_rules }
+        errors = []
+        rules = CableClub.stub(:echoln, ->(text) { echoed.push(text) }) { CableClub.load_local_rules(errors) }
 
-        assert_equal([["Good"], 1], [rules.map(&:first), echoed.length])
+        assert_equal([[["Good", "good.rules"]], ["bad.rules"], 1], [rules.map { |rule| [rule[0], rule[3]] }, errors, echoed.length])
         assert_match(/bad\.rules.*invalid PartySize/, echoed.first)
     end
 
     def test_with_no_presets_folder_there_are_no_local_presets
         assert_empty CableClub.load_local_rules
+    end
+end
+
+# Writing the .rules files, checked against the reader where a value round-trips.
+class CableClubRuleFileWritingTest < Minitest::Test
+    def run(...) = Dir.mktmpdir { |dir| Dir.chdir(dir) { super } }
+
+    def rules_of(min, max) = PokemonOnlineRules.new.setNumberRange(min, max)
+
+    def written(name, desc, rules) = File.read(CableClub.write_rule_file_to_path("cup.rules", [name, desc, rules]))
+
+    def written_and_loaded(name, desc, rules)
+        CableClub.load_rule_file(CableClub.write_rule_file_to_path("cup.rules", [name, desc, rules]))
+    end
+
+    def test_a_clause_s_arguments_are_written_by_type
+        assert_equal "NoLegendaryRestriction,70,1.5,true,false,MEWTWO,\"some text\"",
+            CableClub.format_rule_clause(NoLegendaryRestriction, 70, 1.5, true, false, :MEWTWO, "some text")
+    end
+
+    def test_an_argument_of_another_type_cannot_be_written
+        assert_raises(CableClub::RuleFileError) { CableClub.format_rule_arg(nil) }
+    end
+
+    def test_a_string_argument_s_quotes_and_backslashes_round_trip
+        line = CableClub.format_rule_clause(NoLegendaryRestriction, "a\"b\\c,d")
+
+        assert_equal "NoLegendaryRestriction,\"a\\\"b\\\\c,d\"", line
+        assert_equal ["NoLegendaryRestriction", ["a\"b\\c,d"]], CableClub.parse_rule_clause(line)
+    end
+
+    def test_a_name_and_description_s_quotes_and_backslashes_round_trip
+        texts = ["Cup \\ \"One\"", "C:\\ say \"hi\""]
+
+        assert_equal texts, written_and_loaded(*texts, rules_of(1, 6)).first(2)
+    end
+
+    def test_a_line_break_is_refused_and_leaves_the_existing_file_alone
+        File.write("cup.rules", "original")
+
+        ["two\nlines", "two\rlines"].each do |desc|
+            assert_raises(CableClub::RuleFileError) { written("Cup", desc, rules_of(1, 6)) }
+        end
+
+        assert_equal "original", File.read("cup.rules")
+    end
+
+    def test_writing_creates_the_presets_folder_and_reuses_it
+        %w[a.rules b.rules].each { |filename| CableClub.write_rule_file(filename, ["Cup", "x", rules_of(1, 6)]) }
+
+        assert_equal %w[a.rules b.rules], Dir.children(CableClub::FOLDER_FOR_BATTLE_PRESETS).sort
+    end
+
+    def test_a_full_ruleset_round_trips
+        rules = rules_of(2, 4).setTeamPreview(30).setBattleMode("double").setLevelAdjustment(FixedLevelAdjustment, 70)
+        rules.addPokemonRule(HeightRestriction, 1.5).addPokemonRule(BannedSpeciesRestriction, :MEWTWO, :MEW)
+        rules.addTeamRule(SpeciesClause).addTeamRule(TotalLevelRestriction, 200)
+        name, desc, loaded = written_and_loaded("Cup", "A test ruleset", rules)
+
+        assert_equal ["Cup", "A test ruleset", 30, 2, 4],
+            [name, desc, loaded.team_preview, loaded.ruleset.minLength, loaded.ruleset.maxLength]
+        assert_equal rules.rules_hash, loaded.rules_hash
+    end
+
+    def test_unset_parts_are_left_out
+        assert_equal "[Plain]\nDescription = x\nPartySize = 1,1\n", written("Plain", "x", rules_of(1, 1))
     end
 end

@@ -11,6 +11,10 @@ class PokemonRulesTest < Minitest::Test
         create_item(id: :SOULDEW, name: "Soul Dew")
     end
 
+    def test_every_listed_rule_has_builder_metadata
+        assert_builder_metadata PokemonRuleMetadata.classes
+    end
+
     def test_no_legendary_restriction_names_the_legendary
         assert_equal ["Arceus is a legendary Pokémon, which isn't allowed."],
             NoLegendaryRestriction.new.errorMessage(make_pokemon(:ARCEUS))

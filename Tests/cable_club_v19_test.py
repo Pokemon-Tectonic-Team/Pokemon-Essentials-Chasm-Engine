@@ -175,6 +175,7 @@ class RuleCompilingTest(unittest.TestCase):
         clauses = {
             "NoLegendaryRestriction": "NoLegendaryRestriction",
             "FixedLevelAdjustment,70": "FixedLevelAdjustment;int;70",
+            "HeightRestriction,1.5": "HeightRestriction;float;1.5",
             'Foo, -1, true, "a,b", MEW': "Foo;int;-1;bool;true;str;a,b;sym;MEW",
         }
         self.assertEqual({clause: cc.encode_rule_clause(clause) for clause in clauses}, clauses)

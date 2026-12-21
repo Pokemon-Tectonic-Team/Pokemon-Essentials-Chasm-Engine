@@ -1,0 +1,160 @@
+require "tmpdir"
+require_relative "../../support/test_helper"
+
+# Building and editing LocalPresets/*.rules files through the PC's menus.
+class CableClubRulesetBuilderTest < Minitest::Test
+    FOLDER = CableClub::FOLDER_FOR_BATTLE_PRESETS
+
+    # Each prompt takes the next of @answers: a menu, the start of the entry to pick.
+    def run(...)
+        Dir.mktmpdir do |dir|
+            Dir.chdir(dir) do
+                stub(:pbMessage, method(:answer_message)) do
+                    stub(:pbConfirmMessage, ->(text) { @shown.push(text) && @answers.shift }) do
+                        stub(:pbMessageChooseNumber, ->(*) { @answers.shift }) do
+                            stub(:pbEnterText, ->(*) { @answers.shift }) { super }
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    def setup
+        @shown = []
+        Dir.mkdir(FOLDER)
+    end
+
+    def answer_message(text, commands = nil, *)
+        @shown.push(text)
+        return unless commands
+
+        wanted = @answers.shift
+        commands.index { |command| command.start_with?(wanted) } || flunk("#{wanted} isn't in #{commands}")
+    end
+
+    def edit(builder, *answers)
+        @answers = answers
+        pbEditRuleset(builder)
+    end
+
+    def manage(*answers)
+        @answers = answers
+        pbManageCustomRulesets
+    end
+
+    def rules_with(*pokemon_rules)
+        rules = PokemonOnlineRules.new.setNumberRange(1, 6)
+        pokemon_rules.each { |rule| rules.addPokemonRule(*rule) }
+        rules
+    end
+
+    def write(filename, name) = CableClub.write_rule_file(filename, [name, "x", rules_with])
+
+    def test_a_new_ruleset_is_saved_with_what_was_chosen
+        manage("New Ruleset", "Name", "Cup", "Description", "A cup", "Party Size", 2, 3, "Team Preview", 60,
+            "Battle Mode", "Double", "Level Adjustment", "Fixed Level", "Use This", 50, "Save", "cup", "Back", "Cancel")
+
+        assert_equal <<~RULES, File.read("#{FOLDER}/cup.rules")
+            [Cup]
+            Description = A cup
+            TeamPreview = 60
+            PartySize = 2,3
+            LevelAdjustment = FixedLevelAdjustment,50
+            BattleMode = Double
+        RULES
+    end
+
+    def test_an_existing_ruleset_is_saved_back_to_its_file
+        write("old.rules", "Old")
+        manage("Edit Existing", "Old", "Name", "New", "Save", true, "Back", "Cancel")
+
+        assert_equal([["New", "old.rules"]], CableClub.load_local_rules.map { |rule| [rule[0], rule[3]] })
+    end
+
+    def test_unreadable_files_are_named_on_entry
+        File.write("#{FOLDER}/bad.rules", "[Bad]\n")
+        stub(:echoln, nil) { CableClub.stub(:echoln, nil) { manage("Cancel") } }
+
+        assert_equal "1 ruleset file(s) couldn't be read and were skipped: bad.rules", @shown.first
+    end
+
+    def test_a_height_limit_keeps_its_decimal_once_saved
+        edit(RulesetBuilder.new("Cup", "x"), "Pokémon Rules", "Add Clause", "Height Limit", "Add This", 15, "Back", "Save", "cup", "Back")
+        _name, _desc, rules = CableClub.load_rule_file("#{FOLDER}/cup.rules")
+
+        assert_equal [[HeightRestriction, [:float, 1.5]]], rules.rules_hash[:pokemon]
+    end
+
+    def test_leaving_after_adding_a_rule_asks_before_discarding_it
+        edit(RulesetBuilder.new("Cup", "x"), "Pokémon Rules", "Add Clause", "No Legendaries", "Add This", "Back", "Back", true)
+
+        assert_equal "Discard unsaved changes?", @shown.last
+    end
+
+    def test_leaving_after_removing_a_rule_asks_before_discarding_the_change
+        rules = rules_with([NoLegendaryRestriction])
+        edit(RulesetBuilder.new("Cup", "x", rules), "Pokémon Rules", "No Legendaries", "Remove", "Back", "Back", true)
+
+        assert_equal "Discard unsaved changes?", @shown.last
+    end
+
+    def test_leaving_an_unchanged_ruleset_asks_nothing
+        saved = edit(RulesetBuilder.new("Cup", "x"), "Back")
+
+        assert_equal [nil, 1], [saved, @shown.length]
+    end
+
+    def test_a_removed_rule_no_longer_applies_and_the_others_do
+        rules = rules_with([MaximumLevelRestriction, 50], [MinimumLevelRestriction, 10])
+        rules.addTeamRule(SpeciesClause)
+        @answers = ["Remove"]
+        pbEditExistingClauseEntry(rules, :pokemon, 0, "Maximum Level (50)")
+        applied = %i[@pokemonRules @teamRules].map { |name| rules.ruleset.instance_variable_get(name).map(&:class) }
+
+        assert_equal [[MinimumLevelRestriction], [SpeciesClause]], applied
+        assert_equal [[[MinimumLevelRestriction, [:int, 10]]], [[SpeciesClause]]], rules.rules_hash.values_at(:pokemon, :team)
+    end
+
+    def test_a_ban_list_takes_every_species_picked
+        create_species(id: :MEW)
+        create_species(id: :MEWTWO)
+        picks = %i[MEWTWO MEW]
+        @answers = ["Add Another", "Done"]
+        args = stub(:pbChooseSpeciesList, -> { picks.shift }) { pbPromptClauseArgs(BannedSpeciesRestriction) }
+
+        assert_equal %i[MEWTWO MEW], args
+    end
+
+    def test_cancelling_the_first_pick_adds_no_rule
+        rules = rules_with
+        @answers = ["Species Ban-List", "Add This", "Back"]
+        stub(:pbChooseSpeciesList, nil) { pbAddClause(rules, :addPokemonRule, PokemonRuleMetadata.classes) }
+
+        assert_empty rules.rules_hash[:pokemon]
+    end
+
+    def test_a_ruleset_missing_a_required_part_is_not_saved
+        builders = [RulesetBuilder.new, RulesetBuilder.new("Cup"), RulesetBuilder.new("Cup", "x", PokemonOnlineRules.new)]
+        saved = builders.map { |builder| pbSaveRuleset(builder, false) }
+
+        assert_equal [false] * 3, saved
+        assert_equal ["Give this ruleset a name first.", "Give this ruleset a description first.", "Set a party size first."], @shown
+        assert_empty Dir.children(FOLDER)
+    end
+
+    def test_a_ruleset_that_cannot_be_written_says_why
+        @answers = ["cup"]
+        saved = pbSaveRuleset(RulesetBuilder.new("Cup", "two\nlines"), false)
+
+        assert_equal [false, "This ruleset can't be saved: line break in \"two\nlines\""], [saved, @shown.last]
+    end
+
+    def test_another_file_is_only_overwritten_when_confirmed
+        write("taken.rules", "Taken")
+        @answers = ["taken", false]
+        saved = pbSaveRuleset(RulesetBuilder.new("Cup", "x", nil, "cup.rules"), true)
+
+        assert_equal [false, ["Taken"]], [saved, CableClub.load_local_rules.map(&:first)]
+    end
+end

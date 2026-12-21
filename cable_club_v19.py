@@ -59,6 +59,7 @@ MAX_RANDOM_BATCH = 1024
 # What the parts of a .rules file look like.
 RULE_HEADER_RE = re.compile(r"^\[(.+)\]$")
 RULE_INT_ARG_RE = re.compile(r"^-?\d+$")
+RULE_FLOAT_ARG_RE = re.compile(r"^-?\d+\.\d+$")
 RULE_UINT_RE = re.compile(r"^[0-9]+$")
 RULE_STR_ARG_RE = re.compile(r'^"(.*)"$')
 RULE_ESCAPE_RE = re.compile(r"\\(.?)", re.DOTALL)
@@ -734,12 +735,14 @@ def split_rule_fields(value: str) -> list[str]:
 
 def infer_rule_arg(value: str) -> tuple[str, str]:
     """The wire type tag and value of a rule clause's argument: digits are an
-    "int", true/false a "bool", quoted text a "str", and anything else a "sym",
-    such as a species ID.
+    "int", or a "float" with a decimal point, true/false a "bool", quoted text a
+    "str", and anything else a "sym", such as a species ID.
     """
     value = value.strip()
     if RULE_INT_ARG_RE.match(value):
         return "int", value
+    if RULE_FLOAT_ARG_RE.match(value):
+        return "float", value
     if value in ("true", "false"):
         return "bool", value
     str_match = RULE_STR_ARG_RE.match(value)

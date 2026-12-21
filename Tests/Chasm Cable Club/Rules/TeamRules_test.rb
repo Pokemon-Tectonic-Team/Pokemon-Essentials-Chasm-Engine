@@ -17,6 +17,10 @@ class TeamRulesTest < Minitest::Test
         NicknameChecker.instance_variable_get(:@names).clear
     end
 
+    def test_every_listed_rule_has_builder_metadata
+        assert_builder_metadata TeamRuleMetadata.classes
+    end
+
     def test_item_clause_names_both_pokemon_and_the_item
         team = [make_pokemon(:PIKACHU, name: "Sparky", item: :SOULDEW), make_pokemon(:CHARMANDER, name: "Buzz", item: :SOULDEW)]
 
