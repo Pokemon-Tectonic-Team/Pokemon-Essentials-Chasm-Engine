@@ -129,6 +129,13 @@ class CableClub_Scene
         @viewport.dispose
     end
 
+    # Shows msg, then why no team from party fits ruleset, listed the same way as
+    # the server's own complaints about a party.
+    def pbDisplayTeamIssues(msg, ruleset, party)
+        pbDisplay(msg)
+        pbMessageIssues(ruleset.registrationErrors(party))
+    end
+
     def pbSelectBattleSettings(partner_party, local_rules, server_rules)
         ret = nil
         type = 0
@@ -155,9 +162,9 @@ class CableClub_Scene
                     rules.setBattleMode("triple")
                 end
                 if !rules.ruleset.hasValidTeam?($Trainer.party)
-                    pbDisplay(_INTL("I'm sorry, you do not have a valid Pokémon team with these rules."))
+                    pbDisplayTeamIssues(_INTL("I'm sorry, you do not have a valid Pokémon team with these rules."), rules.ruleset, $Trainer.party)
                 elsif !rules.ruleset.hasValidTeam?(partner_party)
-                    pbDisplay(_INTL("I'm sorry, your partner does not have a valid Pokémon team with these rules."))
+                    pbDisplayTeamIssues(_INTL("I'm sorry, your partner does not have a valid Pokémon team with these rules."), rules.ruleset, partner_party)
                 else
                     bracket_cmds = [_INTL("FFA"), _INTL("Lv. 70")]
                     bracket = pbShowCommands(_INTL("Choose a bracket."), bracket_cmds, -1)
@@ -188,9 +195,9 @@ class CableClub_Scene
                         when 1
                             rules = rule_array[r_cmd][2]
                             if !rules.ruleset.hasValidTeam?($Trainer.party)
-                                pbDisplay(_INTL("I'm sorry, you do not have a valid Pokémon team with these rules."))
+                                pbDisplayTeamIssues(_INTL("I'm sorry, you do not have a valid Pokémon team with these rules."), rules.ruleset, $Trainer.party)
                             elsif !rules.ruleset.hasValidTeam?(partner_party)
-                                pbDisplay(_INTL("I'm sorry, your partner does not have a valid Pokémon team with these rules."))
+                                pbDisplayTeamIssues(_INTL("I'm sorry, your partner does not have a valid Pokémon team with these rules."), rules.ruleset, partner_party)
                             else
                                 ret = rule_array[r_cmd]
                                 type = ((cmd == cmdLocalRule) ? 1 : 2)
@@ -344,10 +351,8 @@ class CableClubScreen
             when /\Ainvalid party/
                 msg = _INTL("I'm sorry, your party contains Pokémon not allowed in the Cable Club.")
                 details = e.message.split("\n")[1..]
-                issues = details.map { |d| "- #{d}" }.join("\n")
                 pbDisplay(msg)
-                # cable club's own pbDisplay override doesn't support multiple lines
-                pbMessage("Issues:\n#{issues}") unless details.empty?
+                pbMessageIssues(details) # cable club's own pbDisplay override doesn't support multiple lines
                 return false
             when "peer disconnected"
                 pbDisplay(_INTL("I'm sorry, the other trainer has disconnected."))

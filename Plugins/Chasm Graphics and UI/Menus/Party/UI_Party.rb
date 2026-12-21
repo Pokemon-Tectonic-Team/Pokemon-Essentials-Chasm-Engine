@@ -1032,7 +1032,12 @@ end
           ordinals.push("#{i + 1}th")
         end
       end
-      return nil if !ruleset.hasValidTeam?(@party)
+      if !ruleset.hasValidTeam?(@party)
+        # Not pbDisplay, as the scene hasn't started.
+        pbMessage(_INTL("I'm sorry, you do not have a valid Pokémon team with these rules."))
+        pbMessageIssues(ruleset.registrationErrors(@party))
+        return nil
+      end
       ret = nil
       addedEntry = false
       for i in 0...@party.length
@@ -1069,7 +1074,8 @@ end
           ret = []
           for i in realorder; ret.push(@party[i]); end
           break if ruleset.isValid?(ret)
-          pbDisplay(ruleset.validityErrors(ret)[0])
+          pbDisplay(_INTL("I'm sorry, this team isn't allowed."))
+          pbMessageIssues(ruleset.validityErrors(ret))
           ret = nil
         end
         break if pkmnid<0   # Cancelled

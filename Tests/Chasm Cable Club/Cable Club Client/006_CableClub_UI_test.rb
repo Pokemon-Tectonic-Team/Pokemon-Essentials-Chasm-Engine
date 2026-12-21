@@ -671,7 +671,9 @@ class CableClubBattleSettingsTest < Minitest::Test
     def select(answers, partner_party, local_rules = nil, server_rules = nil)
         @scene.stub(:pbShowCommands, ->(*) { answers.shift }) do
             @scene.stub(:pbDisplay, ->(text) { @shown.push(text) }) do
-                @scene.pbSelectBattleSettings(partner_party, local_rules, server_rules)
+                @scene.stub(:pbMessage, ->(text, *) { @shown.push(text) }) do
+                    @scene.pbSelectBattleSettings(partner_party, local_rules, server_rules)
+                end
             end
         end
     end
@@ -682,13 +684,23 @@ class CableClubBattleSettingsTest < Minitest::Test
         assert_equal ["Single Battle (Lv. 70)", FixedLevelAdjustment, 0], [desc, rules.rules_hash[:level_adjust][0], type]
     end
 
-    def test_a_ruleset_either_side_cannot_meet_is_refused
+    def test_a_ruleset_either_side_cannot_meet_is_refused_with_the_reasons
         $Trainer.party.push(make_pokemon(:EEVEE))
         chosen = select([1, 2, -1], [@pidgey])
 
         assert_equal [[nil, 0], ["I'm sorry, your partner does not have a valid Pokémon team with these rules.",
-                                 "I'm sorry, you do not have a valid Pokémon team with these rules."]],
+                                 "Issues:\n- 2 Pokémon are needed.",
+                                 "I'm sorry, you do not have a valid Pokémon team with these rules.",
+                                 "Issues:\n- 3 Pokémon are needed."]],
             [chosen, @shown]
+    end
+
+    def test_a_preset_either_side_cannot_meet_is_refused_with_the_reasons
+        preset = ["Doubles", "Two at a time", PokemonOnlineRules.new.setNumberRange(2, 6)]
+        select([3, 0, 1, 2, -1], [@pidgey], [preset])
+
+        assert_equal ["I'm sorry, you do not have a valid Pokémon team with these rules.",
+                      "Issues:\n- 2 Pokémon are needed."], @shown
     end
 
     def test_a_preset_s_details_can_be_read_before_choosing_it

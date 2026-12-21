@@ -1,3 +1,19 @@
+class PokemonRuleSet
+    # Explains why hasValidTeam?(list) is false: every distinct problem with any
+    # team of an allowed size that could be picked from the list.
+    def registrationErrors(list)
+        list ||= []
+        return validityErrors(list) if list.length < minTeamLength
+        errors = []
+        # Not maxTeamLength, which is never below a full party: a team too big
+        # to enter would only add that it's too big.
+        (minTeamLength..maxLength).each do |size|
+            pbEachCombination(list, size) { |team| errors.concat(validityErrors(team)) }
+        end
+        return errors.uniq
+    end
+end
+
 class PokemonPartyScreen
   def pbPokemonMultipleEntryScreenOrder(ruleset)
     annot = []
@@ -13,7 +29,12 @@ class PokemonPartyScreen
        _INTL("FIFTH"),
        _INTL("SIXTH")
     ]
-    return nil if !ruleset.hasValidTeam?(@party)
+    if !ruleset.hasValidTeam?(@party)
+      # Not pbDisplay, as the scene hasn't started.
+      pbMessage(_INTL("I'm sorry, you do not have a valid Pokémon team with these rules."))
+      pbMessageIssues(ruleset.registrationErrors(@party))
+      return nil
+    end
     ret = nil
     addedEntry = false
     for i in 0...@party.length
@@ -54,7 +75,8 @@ class PokemonPartyScreen
           test_ret.push(@party[i])
         end
         break if ruleset.isValid?(test_ret)
-        pbDisplay(ruleset.validityErrors(test_ret)[0])
+        pbDisplay(_INTL("I'm sorry, this team isn't allowed."))
+        pbMessageIssues(ruleset.validityErrors(test_ret))
         ret = nil
         test_ret = nil
       end
