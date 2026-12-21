@@ -21,7 +21,7 @@ Flags = Immutable,ForceSignature
 #-------------------------------
 [BADDREAMS]
 Name = Bad Dreams
-Description = Reduces a sleeping foe's HP by 1/8th at the end of a round.
+Description = Reduces a sleeping foe's HP by 1/8th at the end of each turn.
 #-------------------------------
 [BATTERY]
 Name = Battery

@@ -124,7 +124,7 @@ Description = At the start of every 5th turn, it forcibly switches into battle. 
 #-------------------------------
 [AUTOSTRUCTURE]
 Name = Auto-Structure
-Description = At the end of every turn, this Pokémon's stats shift position (Attack-> Defense -> Sp. Atk -> Sp. Def -> Speed -> Attack...)
+Description = At the end of each turn, this Pokémon's stats shift position (Attack-> Defense -> Sp. Atk -> Sp. Def -> Speed -> Attack...)
 #-------------------------------
 [AUTUMNAL]
 Name = Autumnal
@@ -756,7 +756,7 @@ Flags = SunshineSynergy
 #-------------------------------
 [FIREFESTIVAL]
 Name = Fire Festival
-Description = At the end of every turn, each Pokémon takes 1/8th HP damage. This is treated as Fire-type.
+Description = At the end of each turn, each Pokémon takes 1/8th HP damage. This is treated as Fire-type.
 #-------------------------------
 [FIREFIGHTER]
 Name = Firefighter
@@ -1265,7 +1265,7 @@ Description = Boosts the power of this Pokémon's punching moves by 50%.
 #-------------------------------
 [LARDER]
 Name = Larder
-Description = At end of turn, this Pokémon regenerates its previously-used berry.
+Description = At the end of each turn, this Pokémon regenerates its previously-used berry.
 #-------------------------------
 [LASTGASP]
 Name = Last Gasp
@@ -1363,7 +1363,7 @@ Description = This Pokémon draws in moves from foes with non-volatile status co
 #-------------------------------
 [LUXURYTASTE]
 Name = Luxury Taste
-Description = At end of turn, this Pokémon heals 1/12th HP if holding a clothing item.
+Description = At the end of each turn, this Pokémon heals 1/12th HP if it's holding a clothing item.
 #-------------------------------
 [MAESTRO]
 Name = Maestro
@@ -1571,7 +1571,7 @@ Flags = OtherStatDropImmunity
 #-------------------------------
 [OSCILLATION]
 Name = Oscillation
-Description = This Pokémon's stat steps are inverted at the end of every turn.
+Description = This Pokémon's stat steps are inverted at the end of each turn.
 #-------------------------------
 [OTHERWORLDLY]
 Name = Otherworldly
@@ -2109,7 +2109,7 @@ Description = This Pokémon takes 30% less move damage from all tagged moves.
 #-------------------------------
 [SINKINGFEELING]
 Name = Sinking Feeling
-Description = At the end of each round, lowers other waterlogged Pokémon's Attack and Sp. Atk by two steps.
+Description = At the end of each turn, lowers other waterlogged Pokémon's Attack and Sp. Atk by two steps.
 #-------------------------------
 [SIPHONSNIPER]
 Name = Siphon Sniper
@@ -2238,7 +2238,7 @@ Flags = EclipseSynergy
 #-------------------------------
 [STAYOFEXECUTION]
 Name = Stay of Execution
-Description = This Pokémon's clice moves always crit. However, their damage is dealt at the end of the round.
+Description = This Pokémon's slice moves always crit. However, their damage is dealt at the end of the turn.
 #-------------------------------
 [STEAMPOWER]
 Name = Steam Power
@@ -2407,7 +2407,7 @@ Description = Every three turns this Pokémon gets to move twice.
 #-------------------------------
 [TENDERIZE]
 Name = Tenderize
-Description = At the end of each round, lowers other numbed Pokémon's Defense and Sp. Def by two steps.
+Description = At the end of each turn, lowers other numbed Pokémon's Defense and Sp. Def by two steps.
 #-------------------------------
 [TENEBROUSCANTER]
 Name = Tenebrous Canter
