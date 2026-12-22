@@ -2198,6 +2198,7 @@ TotalPP = 10
 Target = User
 Priority = 4
 FunctionCode = TwoSpikesLoseThirdOfTotalHP
+Flags = CanMagicCoat
 Description = By sacrificing 33% of its max HP, the user lays two hazard layers of Spikes at the foe's feet.
 Animation = SPIKES
 #-------------------------------
@@ -7034,7 +7035,7 @@ Accuracy = 100
 TotalPP = 3
 Target = NearOther
 FunctionCode = SleepTargetTwoTurnAttack
-Flags = CanProtect,Uninvocable
+Flags = CanProtect,Uninvocable,CanMagicCoat
 Description = The target is put to sleep via a deep freeze. The user is exhausted on the next turn.
 Animation = GLACIATE
 #-------------------------------
