@@ -262,6 +262,18 @@ BattleHandlers::EOREffectAbility.add(:INSCRUTABLEORDERS,
   }
 )
 
+BattleHandlers::EOREffectAbility.add(:AFTERSHOCK,
+  proc { |ability, battler, battle|
+    next unless battler.effects[:Aftershock]
+    move_id = battler.effects[:Aftershock]
+    preTarget = battler.effects[:AftershockTarget]
+    # Remove the stored move before executing it.
+    battler.effects[:Aftershock] = nil
+    battler.effects[:AftershockTarget] = -1
+    battle.forceUseMove(battler, move_id, preTarget, moveUsageEffect: :AftershockAttack, ability: ability)
+  }
+)
+
 ############################################
 # Ability Code for cut or unused abilities
 ############################################

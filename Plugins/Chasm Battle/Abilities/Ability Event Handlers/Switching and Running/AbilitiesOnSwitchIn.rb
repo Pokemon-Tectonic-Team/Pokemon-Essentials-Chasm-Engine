@@ -794,6 +794,12 @@ BattleHandlers::AbilityOnSwitchIn.add(:WIBBLEWOBBLE,
   }
 )
 
+BattleHandlers::AbilityOnSwitchIn.add(:WAVEBRINGER,
+  proc { |ability, battler, battle, aiCheck|
+      next battle.forceUseMove(battler, :TSUNAMI, ability: ability, aiCheck: aiCheck)
+  }
+)
+
 ##########################################
 # Self buffing
 ##########################################

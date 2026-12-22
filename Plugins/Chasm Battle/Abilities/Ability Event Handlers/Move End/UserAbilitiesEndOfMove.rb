@@ -421,6 +421,17 @@ BattleHandlers::UserAbilityEndOfMove.add(:HORDETACTICS,
   }
 )
 
+BattleHandlers::UserAbilityEndOfMove.add(:AFTERSHOCK,
+  proc { |ability, user, targets, move, _battle, _switchedBattlers, aiCheck|
+      next if user.dummy
+      next if user.effectActive?(:AftershockAttack)
+      next unless move.damagingMove?
+      next unless move.calcTypes.include?(:GROUND)
+      user.effects[:Aftershock] = move.id
+      user.effects[:AftershockTarget] = targets[0].index
+  }
+)
+
 BattleHandlers::UserAbilityEndOfMove.add(:COREPROVENANCE,
   proc { |ability, user, _targets, move, battle, _switchedBattlers|
       next if move.damagingMove?

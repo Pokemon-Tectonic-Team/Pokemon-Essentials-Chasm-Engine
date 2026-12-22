@@ -5341,6 +5341,19 @@ Flags = CanProtect,CanRandomCrit,Slice
 Description = The user uses a jet of water like a sword and attacks by slashing. Can random critical hit.
 Animation = LIQUIDATION
 #-------------------------------
+[TSUNAMI]
+Name = Tsunami
+Type = WATER
+Category = Special
+Power = 140
+Accuracy = 100
+TotalPP = 10
+Target = ClosestNearFoe
+FunctionCode = AttackTwoTurnsLater
+Flags = Foretold,ForceSignature
+Description = The user foretells a devastating flood. Two turns later, a towering tsunami crashes down on all near opponents.
+Animation = SURF
+#-------------------------------
 [WAKEFULTIDE]
 Name = Wakeful Tide
 Type = WATER

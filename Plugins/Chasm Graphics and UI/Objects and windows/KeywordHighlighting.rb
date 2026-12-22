@@ -195,6 +195,7 @@ def battleKeywordsImportantCaseSensitive
         _INTL("Spikes"),
         _INTL("Rest"),
         _INTL("Gust"),
+        _INTL("Tsunami"),
         _INTL("Snore"),
         _INTL("Rainbow"),
         _INTL("Swamp"),
