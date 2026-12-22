@@ -793,7 +793,7 @@ Description = Upon entry, summons a Cruel Cocoon on this Pokémon's side for six
 #-------------------------------
 [FLYBY]
 Name = Fly By
-Description = This Pokémon hits an opponent with Gust when switched out.
+Description = This Pokémon hits the closest opponent with Gust when switched out.
 #-------------------------------
 [FLYTRAP]
 Name = Flytrap
@@ -1181,7 +1181,7 @@ Description = This Pokémon deals 30% more move damage, but is continually Torme
 #-------------------------------
 [INSECTCOLLECTOR]
 Name = Insect Collector
-Description = This Pokémon hits an opponent with Covet when switched out.
+Description = This Pokémon hits the closest opponent with Covet when switched out.
 #-------------------------------
 [INSIGHTAURA]
 Name = Insight Aura
@@ -2329,7 +2329,7 @@ Description = Boosts Sp. Def by 20%. When this Pokémon takes its second special
 #-------------------------------
 [SUDDENTURN]
 Name = Sudden Turn
-Description = This Pokémon uses Rapid Spin if an attack lowers its HP below half.
+Description = If an attack lowers this Pokémon's HP below half, hits back instantly with Rapid Spin.
 #-------------------------------
 [SUGARCOATED]
 Name = Sugarcoated
@@ -2644,7 +2644,7 @@ Description = This Pokémon draws in moves from foes with 100 base power or more
 #-------------------------------
 [WIBBLEWOBBLE]
 Name = Wibble Wobble
-Description = This Pokémon uses Power Split upon entry or when hit by a move.
+Description = This Pokémon uses Power Split upon entry against the closest foe or when hit by a move.
 #-------------------------------
 [WILDTOTEM]
 Name = Wild Totem
