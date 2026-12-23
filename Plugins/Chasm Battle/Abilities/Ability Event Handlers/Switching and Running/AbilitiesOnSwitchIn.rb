@@ -911,7 +911,7 @@ BattleHandlers::AbilityOnSwitchIn.add(:PRIMEVALIMPOSTER,
 
       partyOrder = battle.pbPartyOrder(battler.index)
       partyOrder.clear
-      party.each_value do |index|
+      party.each_index do |index|
           partyOrder.push(index)
       end
 
