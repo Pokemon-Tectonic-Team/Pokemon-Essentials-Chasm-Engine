@@ -873,7 +873,7 @@ Flags = MoonglowSynergy
 #-------------------------------
 [FUMIGATE]
 Name = Fumigate
-Description = This Pokémon's random added effects of wind-based moves are +50% more likely to occur.
+Description = This Pokémon's random added effects of wind-based attacks are +50% more likely to occur.
 #-------------------------------
 [GALEFORCE]
 Name = Gale Force
@@ -906,7 +906,7 @@ Description = This Pokémon is immune to Fire-type moves and raises Defense and 
 #-------------------------------
 [GNAWING]
 Name = Gnawing
-Description = This Pokémon's random added effects of bite attacks are +50% more likely to occur.
+Description = This Pokémon's random added effects of biting attacks are +50% more likely to occur.
 #-------------------------------
 [GORGING]
 Name = Gorging
@@ -1895,6 +1895,10 @@ Description = This Pokémon is immune to Dark-type and Bug-type moves.
 [RESONANT]
 Name = Resonant
 Description = This Pokémon's spread moves hitting multiple targets deal 50% more damage.
+#-------------------------------
+[RINGWORK]
+Name = Ring Work
+Description = In Rooms, each of this Pokémon's hits is followed by an extra hit at 25% power.
 #-------------------------------
 [ROARINGFLAME]
 Name = Roaring Flame
