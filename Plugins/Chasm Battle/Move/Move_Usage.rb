@@ -148,6 +148,7 @@ class PokeBattle_Move
         return false if multiHitMove?
         return true if user.shouldAbilityApply?(:PARENTALBOND, checkingForAI)
         return true if user.shouldAbilityApply?(:STRIKETWICE, checkingForAI) && @battle.rainy?
+        return true if user.shouldAbilityApply?(:RINGWORK, checkingForAI) && @battle.roomActive?
         return false
     end
 

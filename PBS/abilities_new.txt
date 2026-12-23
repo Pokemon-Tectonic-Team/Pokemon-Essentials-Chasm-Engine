@@ -1896,6 +1896,10 @@ Description = This Pokémon is immune to Dark-type and Bug-type moves.
 Name = Resonant
 Description = This Pokémon's spread moves hitting multiple targets deal 50% more damage.
 #-------------------------------
+[RINGWORK]
+Name = Ring Work
+Description = In Rooms, each of this Pokémon's hits is followed by an extra hit at 25% power.
+#-------------------------------
 [ROARINGFLAME]
 Name = Roaring Flame
 Description = This Pokémon's special moves have a 30% chance to burn targets.
