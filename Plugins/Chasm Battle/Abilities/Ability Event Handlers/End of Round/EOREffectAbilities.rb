@@ -129,27 +129,6 @@ BattleHandlers::EOREffectAbility.add(:PRIMEVALFLOURISHING,
   }
 )
 
-NOXIOUS_DAMAGE_FRACTION = 1.0 / 12.0
-
-BattleHandlers::EOREffectAbility.add(:NOXIOUS,
-  proc { |ability, battler, battle|
-      anyPresent = false
-      battler.eachOther do
-          anyPresent = true
-          break
-      end
-      next unless anyPresent
-      battler.showMyAbilitySplash(ability)
-      battler.eachOther do |b|
-          if b.takesIndirectDamage?(true)
-              battle.pbDisplay(_INTL("{1} is hurt by the noxious presence!", b.pbThis))
-              b.applyFractionalDamage(NOXIOUS_DAMAGE_FRACTION, false)
-          end
-      end
-      battler.hideMyAbilitySplash
-  }
-)
-
 PERSONAL_DEMESNE_DAMAGE_FRACTION = 1.0 / 10.0
 
 BattleHandlers::EOREffectAbility.add(:PERSONALDEMESNE,
@@ -308,5 +287,26 @@ BattleHandlers::EOREffectAbility.add(:PERSISTENTGROWTH,
       battler.pbRaiseMultipleStatSteps([:ATTACK, 1, :DEFENSE, 1, :SPECIAL_ATTACK, 1, :SPECIAL_DEFENSE, 1], battler)
       battler.tryLowerStat(:SPEED, battler)
       battle.pbHideAbilitySplash(battler)
+  }
+)
+
+NOXIOUS_DAMAGE_FRACTION = 1.0 / 12.0
+
+BattleHandlers::EOREffectAbility.add(:NOXIOUS,
+  proc { |ability, battler, battle|
+      anyPresent = false
+      battler.eachOther do
+          anyPresent = true
+          break
+      end
+      next unless anyPresent
+      battler.showMyAbilitySplash(ability)
+      battler.eachOther do |b|
+          if b.takesIndirectDamage?(true)
+              battle.pbDisplay(_INTL("{1} is hurt by the noxious presence!", b.pbThis))
+              b.applyFractionalDamage(NOXIOUS_DAMAGE_FRACTION, false)
+          end
+      end
+      battler.hideMyAbilitySplash
   }
 )
