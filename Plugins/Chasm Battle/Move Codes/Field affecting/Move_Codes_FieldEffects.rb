@@ -71,7 +71,7 @@ class PokeBattle_Move_EmpoweredGravity < PokeBattle_Move_StartGravity5
     def pbEffectGeneral(user)
         super
         user.eachOpposing do |b|
-            battle.pbDisplay(_INTL("{1} was slammed into the ground!", user.pbThis))
+            battle.pbDisplay(_INTL("{1} was slammed into the ground!", b.pbThis))
             b.applyFractionalDamage(1.0/4.0)
         end
     end

@@ -790,7 +790,8 @@ BattleHandlers::AbilityOnSwitchIn.add(:SUDDENTURN,
 
 BattleHandlers::AbilityOnSwitchIn.add(:WIBBLEWOBBLE,
   proc { |ability, battler, battle, aiCheck|
-      next battle.forceUseMove(battler, :POWERSPLIT, ability: ability, aiCheck: aiCheck)
+      target = battler.pbDirectOpposing(true)
+      next battle.forceUseMove(battler, :POWERSPLIT, target.index, ability: ability, aiCheck: aiCheck)
   }
 )
 

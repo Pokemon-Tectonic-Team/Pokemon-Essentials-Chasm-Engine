@@ -1064,7 +1064,8 @@ class PokeBattle_Battler
     end
 
     def mentalBlockActiveAI?
-        return hasActiveAbility?(GameData::Ability.getByFlag("MentalBlocking"))
+        return true if hasActiveAbilityAI?(:REJUVENATE) # Heals all mental effects at end of turn
+        return hasActiveAbilityAI?(GameData::Ability.getByFlag("MentalBlocking"))
     end
 
     def hasMentalEffect?

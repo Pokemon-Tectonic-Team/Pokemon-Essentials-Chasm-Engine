@@ -298,7 +298,7 @@ end
 #===============================================================================
 # Guaranteed to crit, but lowers the user's speed. (Incision)
 #===============================================================================
-class PokeBattle_Move_AlwaysCritialLowerUserSpeed1 < PokeBattle_Move_LowerUserSpd2
+class PokeBattle_Move_AlwaysCritialLowerUserSpeed1 < PokeBattle_Move_LowerUserSpd1
     def pbCriticalOverride(_user, _target); return 1; end
 end
 

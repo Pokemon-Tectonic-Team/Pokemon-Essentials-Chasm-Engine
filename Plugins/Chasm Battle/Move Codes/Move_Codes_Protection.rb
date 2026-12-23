@@ -125,7 +125,7 @@ class PokeBattle_Move_UserAndAlliesTakeHalfDamageThisTurn < PokeBattle_ProtectMo
     end
 
     def pbProtectMessage(user)
-        @battle.pbDisplay(_INTL("{1} spread its arms to guard {2}!", @name, user.pbTeam(true)))
+        @battle.pbDisplay(_INTL("{1} stretched out its arms to guard {2}!", user.pbThis, user.pbTeam(true)))
     end
 end
 

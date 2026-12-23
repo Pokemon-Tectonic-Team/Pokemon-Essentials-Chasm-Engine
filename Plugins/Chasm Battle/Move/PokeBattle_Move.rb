@@ -96,6 +96,10 @@ class PokeBattle_Move
     def typesWith(primary); return self.class.typesWith(primary); end
     def types; return typesWith(@type); end
 
+    def flexMove?
+        return @type == :FLEX
+    end
+
     def pbTarget(user)
         targetData = GameData::Target.get(@target)
         # Effects that make things spread
@@ -211,6 +215,8 @@ class PokeBattle_Move
     def turnsBetweenUses; return 0; end
     def aiAutoKnows?(_pokemon); return nil; end
     def statUp; return []; end
+    # Whether the move raises the stats of every ally of the user, not only its targets
+    def buffsAllies?; return false; end
     def criticalHitMultiplier(_user, _target); return 1.5; end
 
     # For False Swipe

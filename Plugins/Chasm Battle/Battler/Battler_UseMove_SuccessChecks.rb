@@ -165,16 +165,16 @@ class PokeBattle_Battler
                 return false
             end
         end
-        if hasActiveAbility?(:AURORAPRISM) && move.damagingMove? && (move.types.any? { |type| pbHasType?(type) } || move.type == :FLEX)
-            msg = _INTL("{1} cannot use moves of their own types!", pbThis)
+        if hasActiveAbility?(:AURORAPRISM) && move.damagingMove? && (move.types.any? { |type| pbHasType?(type) } || move.flexMove?)
+            msg = _INTL("{1} cannot use moves of its own types!", pbThis)
             if showMessages
                 commandPhase ? @battle.pbDisplayPaused(msg) : @battle.pbDisplay(msg)
             end
             echoln(msg)
             return false
         end
-        if hasActiveAbility?(:TYPINGTROJAN) && move.id != :STRUGGLE && move.type != :FLEX && !move.types.any? { |type| pbHasType?(type) }
-            msg = _INTL("{1} cannot use moves, that aren't of their own types!", pbThis)
+        if hasActiveAbility?(:TYPINGTROJAN) && move.id != :STRUGGLE && !move.flexMove? && !move.types.any? { |type| pbHasType?(type) }
+            msg = _INTL("{1} cannot use moves, that aren't of its own types!", pbThis)
             if showMessages
                 commandPhase ? @battle.pbDisplayPaused(msg) : @battle.pbDisplay(msg)
             end
@@ -616,9 +616,7 @@ target.pbThis(true)))
         end
     end
 
-    def onMoveFailed(_move, affectsTrackers = true)
-        @lastMoveFailed = true if affectsTrackers
-        # Slap stick
+    def pbSlapstickEffect
         eachOpposing do |b|
             next unless b.hasActiveAbility?(:SLAPSTICK)
             @battle.pbShowAbilitySplash(b, :SLAPSTICK)
@@ -626,5 +624,11 @@ target.pbThis(true)))
             applyFractionalDamage(1.0 / 8.0) if takesIndirectDamage?(true)
             @battle.pbHideAbilitySplash(b)
         end
+    end
+
+    def onMoveFailed(_move, affectsTrackers = true)
+        @lastMoveFailed = true if affectsTrackers
+        # Slapstick
+        pbSlapstickEffect
     end
 end

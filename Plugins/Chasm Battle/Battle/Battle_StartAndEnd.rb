@@ -633,6 +633,12 @@ class PokeBattle_Battle
                 pbRecallAndReplace(activeBattler.index, autoPilotPartyIndex)
                 activeBattler.applyEffect(:AutoPilot)
 
+                if activeBattler.hasAbility?(:AUTOPILOT)
+                    pbShowAbilitySplash(activeBattler, :AUTOPILOT)
+                    activeBattler.tryRaiseStat(activeBattler.highestStat, activeBattler, increment: 2)
+                    pbHideAbilitySplash(activeBattler)
+                end
+
                 switched.push(activeBattler.index)
             end
 

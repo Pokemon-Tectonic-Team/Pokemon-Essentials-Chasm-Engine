@@ -289,7 +289,7 @@ Description = A held item. Restores any lowered stats, then heals the holder by 
 #-------------------------------
 [TERRAINSEALANT]
 Name = Terrain Sealant
-NamePlural = Terrain Sealant
+NamePlural = Terrain Sealants
 Pocket = 13
 Price = 0
 Description = While held, terrains set by the holder do not expire.
@@ -380,21 +380,21 @@ Description = A held item. It boosts the power of moves by 30%. The user heals f
 #-------------------------------
 [POWERKEY]
 Name = Power Key
-NamePlural = Power Locks
+NamePlural = Power Keys
 Pocket = 13
 Price = 0
 Description = A held item. In battles, it sets the holder's base Attack and base Defense stats to 120.
 #-------------------------------
 [ENERGYKEY]
 Name = Energy Key
-NamePlural = Power Locks
+NamePlural = Energy Keys
 Pocket = 13
 Price = 0
 Description = A held item. In battles, it sets the holder's base Sp. Atk and base Sp. Def stats to 120.
 #-------------------------------
 [GRANDMASTERSCROLL]
 Name = Grandmaster Scroll
-NamePlural = Grandmaster Scroll
+NamePlural = Grandmaster Scrolls
 Pocket = 13
 Price = 0
 Description = An ancient scroll that makes the user  that boosts the holder's supereffective moves by 20%.
@@ -421,9 +421,16 @@ Price = 0
 Flags = Leftovers
 Description = User heals 1/16th HP every turn. Will sacrifice itself to cure the user of status.
 #-------------------------------
+[EONDEW]
+Name = Eon Dew
+NamePlural = Eon Dews
+Pocket = 13
+Price = 0
+Description = A held item. In battles, all of the holder's base stats, that are lower than 100, get raised to 100.
+#-------------------------------
 [CRYSTALCALIBURN]
 Name = Crystal Caliburn
 NamePlural = Crystal Caliburns
-Pocket = 5
+Pocket = 13
 Price = 0
 Description = Boosts the power of light and slice moves by 50%.

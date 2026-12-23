@@ -29,10 +29,10 @@ class FightMenuDisplay < BattleMenuBase
         #       0=don't show, 1=show unpressed, 2=show pressed
         if USE_GRAPHICS
             # Create bitmaps
-            @buttonBitmap  			    = AnimatedBitmap.new(addLanguageSuffix("Graphics/Pictures/Battle/cursor_fight"))
-            @typeBitmap    			    = AnimatedBitmap.new(addLanguageSuffix("Graphics/Pictures/types"))
-            @megaEvoBitmap 			    = AnimatedBitmap.new(addLanguageSuffix("Graphics/Pictures/Battle/cursor_mega"))
-            @shiftBitmap   			    = AnimatedBitmap.new(addLanguageSuffix("Graphics/Pictures/Battle/cursor_shift"))
+            @buttonBitmap               = AnimatedBitmap.new(addLanguageSuffix("Graphics/Pictures/Battle/cursor_fight"))
+            @typeBitmap                 = AnimatedBitmap.new(addLanguageSuffix("Graphics/Pictures/types"))
+            @megaEvoBitmap              = AnimatedBitmap.new(addLanguageSuffix("Graphics/Pictures/Battle/cursor_mega"))
+            @shiftBitmap                = AnimatedBitmap.new(addLanguageSuffix("Graphics/Pictures/Battle/cursor_shift"))
             moveInfoDisplayFileName = addLanguageSuffix("Graphics/Pictures/move_info_display_3x3")
             moveInfoDisplayFileName += "_dark" if darkMode?
             @moveInfoDisplayBitmap  = AnimatedBitmap.new(moveInfoDisplayFileName)
@@ -146,6 +146,7 @@ class FightMenuDisplay < BattleMenuBase
         @shiftBitmap&.dispose
         @moveInfoDisplayBitmap&.dispose
         @ppUsageUpBitmap&.dispose
+        @cursorShadeBitmap&.dispose
     end
 
     def z=(value)
@@ -184,8 +185,9 @@ class FightMenuDisplay < BattleMenuBase
         @extraInfoToggled = !@extraInfoToggled
         @sprites["moveInfoDisplay"].visible = @extraInfoToggled && @visible if @sprites["moveInfoDisplay"]
         @sprites["extraInfoOverlay"].visible = @extraInfoToggled && @visible if @sprites["moveInfoDisplay"]
-        return unless extraInfoToggled && @battler && !$PokemonGlobal.adaptiveMovesTutorialized
-        playAdaptiveMovesTutorial if @battler.getMoves[@index]&.adaptiveMove?
+        return unless extraInfoToggled && @battler
+        playAdaptiveMovesTutorial if @battler.getMoves[@index]&.adaptiveMove? && !$PokemonGlobal.adaptiveMovesTutorialized
+        playFlexMovesTutorial if @battler.getMoves[@index]&.flexMove? && !$PokemonGlobal.flexMovesTutorialized
     end
 
     def refreshButtonNames
@@ -323,21 +325,18 @@ class FightMenuDisplay < BattleMenuBase
         begin
             effectiveness = move.pbCalcTypeMod(move.pbCalcTypes(@battler), @battler, opposingBattler, true)
 
-            if move.is_a?(PokeBattle_FixedDamageMove)
-                if effectiveness == 0
-                    effectivenessCategory = 0
-                else
-                    effectivenessCategory = 3
-                end
-            else
-                case effectiveness
-                when 0              then effectivenessCategory = 0
-                when 0.00001..0.25  then effectivenessCategory = 1
-                when 0.5            then effectivenessCategory = 2
-                when 1              then effectivenessCategory = 3
-                when 2              then effectivenessCategory = 4
-                when 4..            then effectivenessCategory = 5
-                end
+            if Effectiveness.ineffective?(effectiveness)
+                effectivenessCategory = 0
+            elsif Effectiveness.normal?(effectiveness) || move.is_a?(PokeBattle_FixedDamageMove) # Damage ignores effectiveness
+                effectivenessCategory = 3
+            elsif Effectiveness.barely_effective?(effectiveness)
+                effectivenessCategory = 1
+            elsif Effectiveness.not_very_effective?(effectiveness)
+                effectivenessCategory = 2
+            elsif Effectiveness.hyper_effective?(effectiveness)
+                effectivenessCategory = 5
+            else # Super effective
+                effectivenessCategory = 4
             end
 
             moveOutcomeText = [_INTL("No Effect"), _INTL("Barely"), _INTL("Not Very"), _INTL("Neutral"), _INTL("Super"), _INTL("Hyper"), _INTL("Hyper")][effectivenessCategory]

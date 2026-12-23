@@ -771,22 +771,23 @@ class PokeBattle_Battler
             targets.each do |b|
                 b.damageState.missed = false
                 next if b.damageState.unaffected
-                if skipAccuracyCheck || pbSuccessCheckPerHit(move, user, b)
+                if (skipAccuracyCheck && !@battle.foretoldMove) || pbSuccessCheckPerHit(move, user, b)
                     numTargets += 1
                 else
                     b.damageState.missed = true
                     b.damageState.unaffected = true
                 end
             end
+            # If failed, trigger effectsOnMiss and display miss messages
+            showedMessage = false
+            targets.each do |b|
+                next if !b.damageState.missed || b.damageState.magicCoat
+                pbMissMessage(move, user, b) unless move.pbRepeatHit? && showedMessage # Dragon Darts only shows one failure message
+                showedMessage = true
+                pbEffectsOnMiss(user, b, move)
+            end
             # If failed against all targets
             if !targets.empty? && numTargets == 0 && !move.worksWithNoTargets?
-                showedMessage = false
-                targets.each do |b|
-                    next if !b.damageState.missed || b.damageState.magicCoat
-                    pbMissMessage(move, user, b) unless move.pbRepeatHit? && showedMessage # Dragon Darts only shows one failure message
-                    showedMessage = true
-                    pbEffectsOnMiss(user, b, move)
-                end
                 move.pbCrashDamage(user)
                 move.pbAllMissed(user, targets)
                 user.pbItemHPHealCheck

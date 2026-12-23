@@ -140,11 +140,11 @@ class PokeBattle_Move_ChangeUserMewtwoChoiceOfForm < PokeBattle_Move
 
     def pbMoveFailed?(user, _targets, show_message)
         unless user.countsAs?(:MEWTWO)
-            @battle.pbDisplay(_INTL("But {1} can't use the move!", user.pbThis)) if show_message
+            @battle.pbDisplay(_INTL("But {1} can't use the move!", user.pbThis(true))) if show_message
             return true
         end
         unless user.form == 0
-            @battle.pbDisplay(_INTL("But {1} has already transformed!", user.pbThis)) if show_message
+            @battle.pbDisplay(_INTL("But {1} has already transformed!", user.pbThis(true))) if show_message
             return true
         end
         return false
@@ -428,11 +428,11 @@ class PokeBattle_Move_ChangeUserDeoxysChoiceOfForm < PokeBattle_Move
 
     def pbMoveFailed?(user, _targets, show_message)
         unless user.countsAs?(:DEOXYS)
-            @battle.pbDisplay(_INTL("But {1} can't use the move!", user.pbThis)) if show_message
+            @battle.pbDisplay(_INTL("But {1} can't use the move!", user.pbThis(true))) if show_message
             return true
         end
         unless user.form == 0
-            @battle.pbDisplay(_INTL("But {1} has already mutated!", user.pbThis)) if show_message
+            @battle.pbDisplay(_INTL("But {1} has already mutated!", user.pbThis(true))) if show_message
             return true
         end
         return false
@@ -579,7 +579,33 @@ class PokeBattle_Move_RaiseTargetAtkSpAtk3TargetHitsSelfAdaptive < PokeBattle_Mo
     end
 
     def getDetailsForMoveDex(detailsList = [])
-        detailsList << _INTL("Base power is 20 plus the target's level, capped at 70 BP.")
+        detailsList << _INTL("Base power of the self-hit is 20 plus the target's level, capped at 70 BP.")
+    end
+end
+
+#===============================================================================
+# If moonglow is active, the target hits itself with its own Attack or Sp. Atk,
+# whichever is higher. (Lunatic Pulse)
+#===============================================================================
+class PokeBattle_Move_TargetHitsSelfAdaptiveIfInMoonglow < PokeBattle_Move
+    def pbAdditionalEffect(_user, target)
+        return if target.damageState.substitute
+        return unless target.battle.moonGlowing?
+        target.pbConfusionDamage(_INTL("{1} hurt itself in lunacy!", target.pbThis), false, selfHitBasePower(target.level))
+    end
+
+    def calculateDamageForHitAI(user, target, types, baseDmg, numTargets, aiContext = nil)
+        damage = calculateDamageForHit(user, target, types, baseDmg, numTargets, true, aiContext)
+        damage *= 1.75 if @battle.moonGlowing? && !targetIsUnaware?(target, aiCheck: true)
+        return damage
+    end
+
+    def shouldHighlight?(_user, _target)
+        return @battle.moonGlowing?
+    end
+
+    def getDetailsForMoveDex(detailsList = [])
+        detailsList << _INTL("Base power of the self-hit is 20 plus the target's level, capped at 70 BP.")
     end
 end
 
@@ -629,7 +655,7 @@ end
 class PokeBattle_Move_ChangeUserDeerlingSawsbuckForm < PokeBattle_Move
     def pbMoveFailed?(user, _targets, show_message)
         unless user.countsAs?(:DEERLING) || user.countsAs?(:SAWSBUCK)
-            @battle.pbDisplay(_INTL("But {1} can't use the move!", user.pbThis)) if show_message
+            @battle.pbDisplay(_INTL("But {1} can't use the move!", user.pbThis(true))) if show_message
             return true
         end
         return false

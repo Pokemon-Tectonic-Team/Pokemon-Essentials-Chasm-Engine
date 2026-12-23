@@ -60,7 +60,7 @@ class PokeBattle_Move_TwoTurnAttackOneTurnInSun < PokeBattle_TwoTurnMove
         @battle.pbDisplay(_INTL("{1} took in sunlight!", user.pbThis))
     end
 
-    def skipChargingTurn?(user)
+    def skipChargingTurn?(_user)
         return @battle.sunny?
     end
 end
@@ -75,12 +75,12 @@ end
 #===============================================================================
 class PokeBattle_Move_TwoTurnAttackOneTurnInRainstorm < PokeBattle_TwoTurnMove
     def immuneToRainDebuff?; return true; end
-    
+
     def pbChargingTurnMessage(user, _targets)
         @battle.pbDisplay(_INTL("{1} took in electricity!", user.pbThis))
     end
 
-    def skipChargingTurn?(user)
+    def skipChargingTurn?(_user)
         return @battle.rainy?
     end
 end
@@ -93,7 +93,7 @@ class PokeBattle_Move_TwoTurnAttackOneTurnInSand < PokeBattle_TwoTurnMove
         @battle.pbDisplay(_INTL("{1} stirred the ground beneath it!", user.pbThis))
     end
 
-    def skipChargingTurn?(user)
+    def skipChargingTurn?(_user)
         return @battle.sandy?
     end
 end
@@ -141,14 +141,14 @@ end
 #===============================================================================
 class PokeBattle_Move_TwoTurnAttackChargeSleep < PokeBattle_TwoTurnMove
     def usableWhenAsleep?; return true; end
-    
+
     def pbMoveFailed?(user, targets, show_message)
         return true unless user.canSleep?(user, show_message, self, true)
         return true if super
         return false
     end
 
-     def pbMoveFailedAI?(user, targets)
+    def pbMoveFailedAI?(user, targets)
         return true unless user.canSleep?(user, false, self, true)
         return true if super
         return false
@@ -161,7 +161,7 @@ class PokeBattle_Move_TwoTurnAttackChargeSleep < PokeBattle_TwoTurnMove
     def pbChargingTurnGeneralEffect(user)
         user.applySleepSelf
     end
-    
+
     def pbAttackingTurnEffect(user, _target)
         user.pbCureStatus(true, :SLEEP)
     end
@@ -173,6 +173,7 @@ class PokeBattle_Move_TwoTurnAttackChargeSleep < PokeBattle_TwoTurnMove
         return score
     end
 end
+
 #===============================================================================
 # Boosts Attack on 1st Turn and Attacks on 2nd (Quasar Crush)
 #===============================================================================
@@ -187,7 +188,7 @@ class PokeBattle_Move_TwoTurnAttackChargeRaiseUserAtk2 < PokeBattle_TwoTurnMove
 
     def getEffectScore(user, target)
         score = super
-        score += getMultiStatUpEffectScore([:ATTACK,2],user,user)
+        score += getMultiStatUpEffectScore([:ATTACK, 2], user, user)
         return score
     end
 end
@@ -206,7 +207,7 @@ class PokeBattle_Move_TwoTurnAttackChargeRaiseUserSpAtk2 < PokeBattle_TwoTurnMov
 
     def getEffectScore(user, target)
         score = super
-        score += getMultiStatUpEffectScore([:SPECIAL_ATTACK,2],user,user)
+        score += getMultiStatUpEffectScore([:SPECIAL_ATTACK, 2], user, user)
         return score
     end
 end
@@ -253,7 +254,7 @@ end
 # Two turn attack. Skips first turn, attacks second turn.
 # (Handled in Battler's pbSuccessCheckPerHit): Is semi-invulnerable during use.
 #===============================================================================
-class PokeBattle_Move_TwoTurnAttackInvulnerable < PokeBattle_TwoTurnMove  
+class PokeBattle_Move_TwoTurnAttackInvulnerable < PokeBattle_TwoTurnMove
     def pbChargingTurnGeneralEffect(user)
         user.eachActiveAbility do |ability|
             BattleHandlers.triggerUserAbilityOnSemiInvulnerable(ability, user, self, @battle, false)
@@ -280,13 +281,13 @@ class PokeBattle_Move_TwoTurnAttackInvulnerableInSky < PokeBattle_Move_TwoTurnAt
 end
 
 #===============================================================================
-# Two turn attack. Skips first turn, attacks second turn. 
+# Two turn attack. Skips first turn, attacks second turn.
 # Power increases the quicker the user is than the target (Jet Speed)
 #===============================================================================
 class PokeBattle_Move_TwoTurnAttackInvulnerableScalesFaster < PokeBattle_Move_TwoTurnAttackInvulnerable
     def pbBaseDamage(_baseDmg, user, target)
-        ratio = user.pbSpeed.to_f / target.pbSpeed.to_f
-        basePower = 30 + (10 * ratio).floor * 5
+        ratio = user.pbSpeed.to_f / target.pbSpeed
+        basePower = 30 + ((10 * ratio).floor * 5)
         basePower = 200 if basePower > 200
         basePower = 60 if basePower < 60
         return basePower
@@ -354,6 +355,7 @@ end
 #===============================================================================
 class PokeBattle_Move_TwoTurnAttackInvulnerableUndergroundHitThreeTimes < PokeBattle_Move_TwoTurnAttackInvulnerable
     def multiHitMove?; return @damagingTurn; end
+
     def pbNumHits(_user, _targets, _checkingForAI = false)
         return 1 if @chargingTurn && !@damagingTurn
         return 3
@@ -474,35 +476,27 @@ class PokeBattle_Move_TwoTurnAttackInvulnerableInSkyRecoilQuarterOfDamageDealt <
 end
 
 #===============================================================================
-# Fails if user was hit by a damaging move this round. (Focus Punch)
+# Fails if user was hit by a damaging move this round.
 #===============================================================================
-class PokeBattle_Move_FailsIfUserDamagedThisTurn < PokeBattle_Move
-    def pbDisplayChargeMessage(user)
-        user.applyEffect(:FocusPunch)
+class PokeBattle_Move_FocusPunch < PokeBattle_Move_FailsIfUserDamagedThisTurn
+    def initialize(battle, move)
+        super
+        @focusTrackingEffect = :FocusPunch
     end
 
-    def pbDisplayUseMessage(user, targets)
-        super unless focusLost?(user)
+    def displayFocusLostMessage(user)
+        @battle.pbDisplay(_INTL("{1} lost its focus and couldn't move!", user.pbThis))
+    end
+end
+
+class PokeBattle_Move_FaultStress < PokeBattle_Move_FailsIfUserDamagedThisTurn
+    def initialize(battle, move)
+        super
+        @focusTrackingEffect = :FaultStress
     end
 
-    def focusLost?(user)
-        return user.effectActive?(:FocusPunch) && user.lastHPLost > 0 && !user.damageState.substitute
-    end
-
-    def pbMoveFailed?(user, _targets, show_message)
-        if focusLost?(user)
-            @battle.pbDisplay(_INTL("{1} lost its focus and couldn't move!", user.pbThis)) if show_message
-            return true
-        end
-        return false
-    end
-
-    def pbMoveFailedAI?(user, _targets)
-        return false if user.substituted?
-        user.eachPotentialAttacker do |_b|
-            return true
-        end
-        return false
+    def displayFocusLostMessage(user)
+        @battle.pbDisplay(_INTL("{1}'s stress broke too early!", user.pbThis))
     end
 end
 
@@ -518,13 +512,13 @@ class PokeBattle_Move_TwoTurnAttackRaiseUserAllStats2 < PokeBattle_TwoTurnMove
 
     def pbMoveFailed?(user, _targets, show_message)
         return false if user.effectActive?(:TwoTurnAttack) # Charging turn
-        if  !user.pbCanRaiseStatStep?(:ATTACK, user, self) &&
-            !user.pbCanRaiseStatStep?(:SPECIAL_ATTACK, user, self) &&
-            !user.pbCanRaiseStatStep?(:DEFENSE, user, self) &&
-            !user.pbCanRaiseStatStep?(:SPECIAL_DEFENSE, user, self) &&
-            !user.pbCanRaiseStatStep?(:SPEED, user, self)
-                @battle.pbDisplay(_INTL("{1}'s stats won't go any higher!", user.pbThis)) if show_message
-                return true
+        if !user.pbCanRaiseStatStep?(:ATTACK, user, self) &&
+           !user.pbCanRaiseStatStep?(:SPECIAL_ATTACK, user, self) &&
+           !user.pbCanRaiseStatStep?(:DEFENSE, user, self) &&
+           !user.pbCanRaiseStatStep?(:SPECIAL_DEFENSE, user, self) &&
+           !user.pbCanRaiseStatStep?(:SPEED, user, self)
+            @battle.pbDisplay(_INTL("{1}'s stats won't go any higher!", user.pbThis)) if show_message
+            return true
         end
         return false
     end
@@ -550,7 +544,7 @@ end
 # But the user must recharge next turn.
 #===============================================================================
 class PokeBattle_Move_TwoTurnMoveHealTargetHalfOfTotalHP < PokeBattle_Move_TwoTurnAttack
-    def healingRatio(target); return 1.0; end
+    def healingRatio(_target); return 1.0; end
 
     def pbFailsAgainstTarget?(_user, target, show_message)
         unless target.canHeal?(true)
@@ -576,7 +570,7 @@ end
 #===============================================================================
 class PokeBattle_Move_TwoTurnMoveHyperScalesWithLostHP < PokeBattle_TwoTurnMove
     def pbBaseDamage(_baseDmg, user, _target)
-        ratio = user.hp.to_f / user.totalhp.to_f
+        ratio = user.hp.to_f / user.totalhp
         return flailBasePowerFormula(ratio) * 4
     end
 
@@ -595,7 +589,6 @@ class PokeBattle_Move_TwoTurnMoveHyperScalesWithLostHP < PokeBattle_TwoTurnMove
         @battle.pbDisplay(_INTL("{1} gathered energy!", user.pbThis))
     end
 end
-
 
 #===============================================================================
 # Charges up Turn 1 and puts the target to sleep on Turn 2 (Sleepy Serenade)
