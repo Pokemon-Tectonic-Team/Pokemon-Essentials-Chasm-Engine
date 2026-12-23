@@ -271,6 +271,10 @@ Description = It can avoid being knocked out by sacrificing its held item.
 Name = Disorienting
 Description = Boosts Defense by 20%. When the Pokémon takes its second physical hit from a foe, they become dizzied.
 #-------------------------------
+[DOUBLECHECK]
+Name = Double Check
+Description = This Pokémon deals 50% more damage to targets who have already taken damage this turn.
+#-------------------------------
 [DRAGONSCALES]
 Name = Dragon Scales
 Description = Reduces the damage of each hit against it by an amount equal to its level.

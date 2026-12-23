@@ -527,10 +527,6 @@ Description = Raises this Pokémon's Attack and Defense after knocking out any P
 Name = Domineering
 Description = This Pokémon takes 50% less move damage when HP is full. Can't be dizzied.
 #-------------------------------
-[DOUBLECHECK]
-Name = Double Check
-Description = This Pokémon deals 50% more damage to targets who have already taken damage this turn.
-#-------------------------------
 [DRAGONSBLOOD]
 Name = Dragon's Blood
 Description = Reduces the damage of each hit against this Pokémon by an amount equal to its level.
