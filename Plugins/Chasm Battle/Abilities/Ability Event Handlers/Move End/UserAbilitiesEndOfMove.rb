@@ -422,7 +422,7 @@ BattleHandlers::UserAbilityEndOfMove.add(:HORDETACTICS,
 )
 
 BattleHandlers::UserAbilityEndOfMove.add(:AFTERSHOCK,
-  proc { |ability, user, targets, move, _battle, _switchedBattlers, aiCheck|
+  proc { |_ability, user, targets, move, _battle, _switchedBattlers, _aiCheck|
       next if user.dummy
       next if user.effectActive?(:AftershockAttack)
       next unless move.damagingMove?
