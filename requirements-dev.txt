@@ -1,0 +1,4 @@
+-r requirements.txt
+basedpyright==1.40.2
+ruff==0.17.6
+typing_extensions==4.16.0

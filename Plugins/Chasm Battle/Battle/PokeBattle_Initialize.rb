@@ -61,7 +61,7 @@ class PokeBattle_Battle
     attr_accessor :autoTestingIndex
     attr_accessor :honorAura
     attr_accessor :expStored
-    attr_reader	  :curses
+    attr_reader   :curses
     attr_accessor :expCapped
     attr_accessor :turnsToSurvive
     attr_accessor :playerAmbushing
@@ -73,8 +73,7 @@ class PokeBattle_Battle
     attr_accessor :doubleShift # Whether shifting is allowed in double battles
     attr_accessor :is_recorded
     attr_accessor :is_replayed
-    attr_accessor :recorded_choice # Only used in recorded battles, logs the last non-move choice made
-    attr_accessor :replayed_choice # Only used in replayed battles, logs the next non-move choice that will be made
+    attr_accessor :decision_sync # BattleDecisionSync backend for this battle (record/replay/network/no-op)
 
     #=============================================================================
     # Creating the battle class
@@ -157,14 +156,14 @@ class PokeBattle_Battle
         @ballsUsed = 0
         @lastUsedPokeball = nil
         @messagesBlocked = false
-        @bossBattle		   = false
-        @autoTesting	   = false
+        @bossBattle        = false
+        @autoTesting       = false
         @autoTestingIndex = 1
         @commandPhasesThisRound = 0
         @honorAura = false
         @curses = []
-        @expStored		   = 0
-        @expCapped		   = false
+        @expStored         = 0
+        @expCapped         = false
         @turnsToSurvive = -1
         @playerAmbushing = false
         @foeAmbushing = false
@@ -172,8 +171,9 @@ class PokeBattle_Battle
         @laneTargeting = false
         @shiftEnabled = false
         @doubleShift = false
-        @recorded_choice = nil
-        @replayed_choice = nil
+        @recorded_resolution_choices = []
+        @replayed_resolution_choices = []
+        @decision_sync = BattleDecisionSync::LiveBackend.new
         @is_recorded = false
         @is_replayed = false
         if GameData::Move.exists?(:STRUGGLE)

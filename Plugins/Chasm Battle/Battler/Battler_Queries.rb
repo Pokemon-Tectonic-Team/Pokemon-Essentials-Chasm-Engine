@@ -234,10 +234,6 @@ class PokeBattle_Battler
         return losableItems
     end
 
-    def losableItemCount
-        return loseableItems.length
-    end
-
     def firstItem
         return items.empty? ? nil : items[0]
     end

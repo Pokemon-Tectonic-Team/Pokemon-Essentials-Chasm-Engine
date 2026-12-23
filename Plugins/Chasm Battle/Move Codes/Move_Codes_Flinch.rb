@@ -52,11 +52,11 @@ class PokeBattle_Move_FlinchTargetLowerTargetSpd1 < PokeBattle_Move
     def getTargetAffectingEffectScore(user, target)
         score = getMultiStatDownEffectScore([:SPEED, 1], user, target)
 
-        # Flinching aspect
-        chance = pbAdditionalEffectChance(user, target, 50)
-        if @battle.pbRandom(100) < chance && canApplyRandomAddedEffects?(user, target, chance, true)
+        # Flinching aspect, weighted by its chance
+        chance = [pbAdditionalEffectChance(user, target, 50, true), 100].min
+        if canApplyRandomAddedEffects?(user, target, chance, false, true)
             baseScore = baseDamage * 10 / user.level
-            score += getFlinchingEffectScore(baseScore, user, target, self)
+            score += getFlinchingEffectScore(baseScore, user, target, self) * chance / 100.0
         end
         return score
     end
