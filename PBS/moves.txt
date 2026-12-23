@@ -5315,18 +5315,6 @@ Flags = CanProtect,Biting
 EffectChance = 20
 Description = The user crunches up the target with sharp fangs. This has a 20% chance to lower Defense.
 #-------------------------------
-[DARKESTLARIAT]
-Name = Darkest Lariat
-Type = DARK
-Category = Physical
-Power = 85
-Accuracy = 100
-TotalPP = 10
-Target = NearOther
-FunctionCode = IgnoreTargetDefSpDefEvaStatStages
-Flags = CanProtect
-Description = The user swings both arms and hits the target. Ignores the target's stat step changes.
-#-------------------------------
 [DARKPULSE]
 Name = Dark Pulse
 Type = DARK

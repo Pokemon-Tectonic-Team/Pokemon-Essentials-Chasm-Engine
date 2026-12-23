@@ -4349,6 +4349,18 @@ Target = NearFoe
 FunctionCode = Invalid
 Description = This attack deals 50 percent more damage if the target has any raised or lowered stat steps.
 #-------------------------------
+[DARKESTLARIAT]
+Name = Darkest Lariat
+Type = DARK
+Category = Physical
+Power = 85
+Accuracy = 100
+TotalPP = 10
+Target = NearOther
+FunctionCode = Invalid
+Flags = CanProtect
+Description = The user swings both arms and hits the target. Ignores the target's stat step changes.
+#-------------------------------
 [DARKVOID]
 Name = Dark Void
 Type = DARK

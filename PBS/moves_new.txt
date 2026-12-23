@@ -8344,6 +8344,17 @@ Flags = CanProtect
 Description = The user hides stealthily, charging and becoming hidden, then strikes on the second turn.
 Animation = PHANTOMFORCE
 #-------------------------------
+[MALICIOUSMOONSAULT]
+Name = Malicious Moonsault
+Type = DARK
+Category = Adaptive
+Power = 160
+Accuracy = 0
+TotalPP = 1
+Target = NearOther
+FunctionCode = AlwaysHits
+Description = The user strengthens its body and crashes into the target with full force. Can't miss and skips protections. Only one use per battle.
+#-------------------------------
 [MASSDESTRUCTION]
 Name = Mass Destruction
 Type = DARK
