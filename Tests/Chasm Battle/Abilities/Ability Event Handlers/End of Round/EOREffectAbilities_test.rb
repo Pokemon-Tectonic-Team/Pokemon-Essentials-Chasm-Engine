@@ -165,6 +165,7 @@ class EOREffectAbilitiesTest < Minitest::Test
 
     # The stored move is cleared first, so the forced use can't find it still waiting.
     def test_aftershock_clears_the_stored_move_then_uses_it_on_its_target
+        create_move(id: :EARTHQUAKE)
         battle, holder = lone_battle(effects: { Aftershock: :EARTHQUAKE, AftershockTarget: 3 })
         trigger(:AFTERSHOCK, holder, battle)
 
