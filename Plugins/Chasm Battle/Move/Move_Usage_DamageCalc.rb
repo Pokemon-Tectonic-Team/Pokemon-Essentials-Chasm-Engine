@@ -554,7 +554,7 @@ class PokeBattle_Move
                 multipliers[:final_damage_multiplier] *= 0.50
             end
             # Aftershock
-            if user.effectActive?(:AftershockAttack)
+            if user.effectActive?(:AftershockUsedFlag)
                 multipliers[:final_damage_multiplier] *= 0.50
             end
         end

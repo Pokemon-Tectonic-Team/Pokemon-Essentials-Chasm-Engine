@@ -240,13 +240,13 @@ BattleHandlers::EOREffectAbility.add(:INSCRUTABLEORDERS,
 
 BattleHandlers::EOREffectAbility.add(:AFTERSHOCK,
   proc { |ability, battler, battle|
-      next unless battler.effects[:Aftershock]
-      move_id = battler.effects[:Aftershock]
+      next unless battler.effects[:AftershockMoveId]
+      move_id = battler.effects[:AftershockMoveId]
       preTarget = battler.effects[:AftershockTarget]
       # Remove the stored move before executing it.
-      battler.disableEffect(:Aftershock)
+      battler.disableEffect(:AftershockMoveId)
       battler.disableEffect(:AftershockTarget)
-      battle.forceUseMove(battler, move_id, preTarget, moveUsageEffect: :AftershockAttack, ability: ability)
+      battle.forceUseMove(battler, move_id, preTarget, moveUsageEffect: :AftershockUsedFlag, ability: ability)
   }
 )
 

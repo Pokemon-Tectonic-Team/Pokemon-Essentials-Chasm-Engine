@@ -408,14 +408,14 @@ GameData::BattleEffect.register_effect(:Battler, {
 })
 
 GameData::BattleEffect.register_effect(:Battler, {
-    :id => :Aftershock,
-    :real_name => "Aftershock",
+    :id => :AftershockMoveId,
+    :real_name => "Aftershock Move ID",
     :type => :Move,
 })
 
 GameData::BattleEffect.register_effect(:Battler, {
-  :id => :AftershockAttack,
-  :real_name => "Aftershock Attack",
+  :id => :AftershockUsedFlag,
+  :real_name => "Aftershock Used",
   :copied_move_marker => true,
 })
 
