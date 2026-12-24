@@ -797,7 +797,9 @@ BattleHandlers::AbilityOnSwitchIn.add(:WIBBLEWOBBLE,
 
 BattleHandlers::AbilityOnSwitchIn.add(:WAVEBRINGER,
   proc { |ability, battler, battle, aiCheck|
-      next battle.forceUseMove(battler, :TSUNAMI, ability: ability, aiCheck: aiCheck)
+      target = battler.pbDirectOpposing(true)
+      next if target.position.effectActive?(:ForetoldMoveCounter)
+      next battle.forceUseMove(battler, :TSUNAMI, target.index, ability: ability, aiCheck: aiCheck)
   }
 )
 
