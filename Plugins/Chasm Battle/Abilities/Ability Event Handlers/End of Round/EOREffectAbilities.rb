@@ -244,8 +244,8 @@ BattleHandlers::EOREffectAbility.add(:AFTERSHOCK,
       move_id = battler.effects[:Aftershock]
       preTarget = battler.effects[:AftershockTarget]
       # Remove the stored move before executing it.
-      battler.effects[:Aftershock] = nil
-      battler.effects[:AftershockTarget] = -1
+      battler.disableEffect(:Aftershock)
+      battler.disableEffect(:AftershockTarget)
       battle.forceUseMove(battler, move_id, preTarget, moveUsageEffect: :AftershockAttack, ability: ability)
   }
 )
