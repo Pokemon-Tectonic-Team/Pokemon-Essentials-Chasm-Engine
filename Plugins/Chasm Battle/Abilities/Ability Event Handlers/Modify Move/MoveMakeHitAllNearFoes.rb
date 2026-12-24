@@ -33,3 +33,9 @@ BattleHandlers::MoveMakeHitAllNearFoesAbility.add(:LETEMHAVEIT,
       next move.pulseMove?
   }
 )
+
+BattleHandlers::MoveMakeHitAllNearFoesAbility.add(:WAVEBRINGER,
+  proc { |_ability, _user, move, _types, _battle|
+      next move.id == :TSUNAMI
+  }
+)

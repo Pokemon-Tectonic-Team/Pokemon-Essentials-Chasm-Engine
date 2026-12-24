@@ -553,6 +553,10 @@ class PokeBattle_Move
             if user.effectActive?(:Snorer)
                 multipliers[:final_damage_multiplier] *= 0.50
             end
+            # Aftershock
+            if user.effectActive?(:AftershockUsedFlag)
+                multipliers[:final_damage_multiplier] *= 0.50
+            end
         end
 
         # Mass Attack

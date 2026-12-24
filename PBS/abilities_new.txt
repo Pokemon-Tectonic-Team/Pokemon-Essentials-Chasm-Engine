@@ -39,6 +39,10 @@ Description = Protects this Pokémon from recoil damage. This Pokémon doesn't t
 Name = Afterimage
 Description = This Pokémon slips past all types of Spikes hazards. Deals 50% more damage to targets that switched in this turn.
 #-------------------------------
+[AFTERSHOCK]
+Name = Aftershock
+Description = This Pokemon's Ground-type attacks are repeated at the end of the turn at half power.
+#-------------------------------
 [AGGRAVATE]
 Name = Aggravate
 Description = HP-fraction-based damage effects deal 35% more damage to opponents.
@@ -2624,6 +2628,10 @@ Flags = EclipseSynergy
 Name = Waterfall Conditioning
 Description = Boosts this Pokémon's Speed by 50% in rainstorm. Can't miss during rainstorm.
 Flags = RainstormSynergy
+#-------------------------------
+[WAVEBRINGER]
+Name = Wave Bringer
+Description = Upon entry, this Pokémon uses Tsunami.
 #-------------------------------
 [WEATHERED]
 Name = Weathered

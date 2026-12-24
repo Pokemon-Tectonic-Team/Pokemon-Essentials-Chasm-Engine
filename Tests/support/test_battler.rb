@@ -3,7 +3,8 @@
 # takes the arguments of the game's method of that name, so callers reach it unchanged; most of
 # those methods aren't loaded by the harness, so keep each signature in step with the game's
 # source by hand. The ones that act on the
-# battle (aiLearnsItem, applyEffect) record their calls in order.
+# battle (aiLearnsItem, applyEffect) record their calls in order. The effect methods not
+# overridden here, such as disableEffect, are the game's, and need the effect to be registered.
 class TestBattler < PokeBattle_Battler
     attr_reader :learned_items, :applied_effects
 
@@ -31,6 +32,7 @@ class TestBattler < PokeBattle_Battler
         @damageState = PokeBattle_DamageState.new
         @learned_items = []
         @applied_effects = []
+        pbInitProcs
     end
 
     def pbSpeed(_aiCheck = false, _step = nil, afterSwitching: false, move: nil) # rubocop:disable Lint/UnusedMethodArgument -- keyword names match the game's signature
