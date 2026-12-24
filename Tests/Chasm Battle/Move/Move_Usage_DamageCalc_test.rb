@@ -56,10 +56,10 @@ class MoveUsageDamageCalcTest < Minitest::Test
     # Aftershock
 
     def test_an_aftershock_attack_deals_half_damage
-        assert_in_delta final_multiplier({}) * 0.5, final_multiplier({ AftershockAttack: true })
+        assert_in_delta final_multiplier({}) * 0.5, final_multiplier({ AftershockUsedFlag: true })
     end
 
     def test_a_move_stored_for_aftershock_deals_full_damage
-        assert_in_delta final_multiplier({}), final_multiplier({ Aftershock: :EARTHQUAKE })
+        assert_in_delta final_multiplier({}), final_multiplier({ AftershockMoveId: :EARTHQUAKE })
     end
 end

@@ -62,7 +62,7 @@ class EOREffectAbilitiesTest < Minitest::Test
         def pbRandom(_max) = 0
 
         def forceUseMove(user, move, target = -1, **options)
-            @forced_moves << [user, move, target, options, user.effects[:Aftershock]]
+            @forced_moves << [user, move, target, options, user.effects[:AftershockMoveId]]
         end
     end
 
@@ -166,17 +166,17 @@ class EOREffectAbilitiesTest < Minitest::Test
     # The stored move is cleared first, so the forced use can't find it still waiting.
     def test_aftershock_clears_the_stored_move_then_uses_it_on_its_target
         create_move(id: :EARTHQUAKE)
-        battle, holder = lone_battle(effects: { Aftershock: :EARTHQUAKE, AftershockTarget: 3 })
+        battle, holder = lone_battle(effects: { AftershockMoveId: :EARTHQUAKE, AftershockTarget: 3 })
         trigger(:AFTERSHOCK, holder, battle)
 
-        options = { moveUsageEffect: :AftershockAttack, ability: :AFTERSHOCK }
+        options = { moveUsageEffect: :AftershockUsedFlag, ability: :AFTERSHOCK }
 
         assert_equal [[holder, :EARTHQUAKE, 3, options, nil]], battle.forced_moves
-        assert_equal({ Aftershock: nil, AftershockTarget: -1 }, holder.effects)
+        assert_equal({ AftershockMoveId: nil, AftershockTarget: -1 }, holder.effects)
     end
 
     def test_aftershock_does_nothing_with_no_stored_move
-        battle, holder = lone_battle(effects: { Aftershock: nil, AftershockTarget: -1 })
+        battle, holder = lone_battle(effects: { AftershockMoveId: nil, AftershockTarget: -1 })
         trigger(:AFTERSHOCK, holder, battle)
 
         assert_empty battle.forced_moves

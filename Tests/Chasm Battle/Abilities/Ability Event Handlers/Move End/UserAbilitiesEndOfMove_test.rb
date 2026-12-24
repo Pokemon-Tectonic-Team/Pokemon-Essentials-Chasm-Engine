@@ -20,11 +20,11 @@ class UserAbilitiesEndOfMoveTest < Minitest::Test
     end
 
     def test_aftershock_stores_a_damaging_ground_move_and_its_first_target
-        assert_equal({ Aftershock: :EARTHQUAKE, AftershockTarget: 3 }, effects_after_earthquake)
+        assert_equal({ AftershockMoveId: :EARTHQUAKE, AftershockTarget: 3 }, effects_after_earthquake)
     end
 
     def test_aftershock_stores_a_move_whose_second_type_is_ground
-        assert_equal :EARTHQUAKE, effects_after_earthquake(types: %i[FIRE GROUND])[:Aftershock]
+        assert_equal :EARTHQUAKE, effects_after_earthquake(types: %i[FIRE GROUND])[:AftershockMoveId]
     end
 
     def test_aftershock_does_not_store_a_move_of_another_type
@@ -36,7 +36,7 @@ class UserAbilitiesEndOfMoveTest < Minitest::Test
     end
 
     def test_an_aftershock_attack_does_not_store_another
-        assert_equal({ AftershockAttack: true }, effects_after_earthquake(effects: { AftershockAttack: true }))
+        assert_equal({ AftershockUsedFlag: true }, effects_after_earthquake(effects: { AftershockUsedFlag: true }))
     end
 
     def test_aftershock_stores_nothing_for_a_dummy_user
