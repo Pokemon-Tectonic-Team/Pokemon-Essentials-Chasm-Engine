@@ -331,11 +331,10 @@ def pbSaveRuleset(builder, save_as)
     end
     filename = builder.filename
     if save_as || !filename
-        suggested = builder.name.gsub(/[^A-Za-z0-9 _-]/, "").strip.gsub(/\s+/, "_")
-        suggested = "ruleset" if suggested.empty?
+        suggested = pbRulesetFileStem(builder.name)
         typed = pbEnterText(_INTL("File name (without .rules)"), 0, 32, suggested)
         return false if typed.empty?
-        filename = "#{typed}.rules"
+        filename = "#{pbRulesetFileStem(typed.sub(/\.rules\z/i, ''))}.rules"
         full_path = "#{CableClub::FOLDER_FOR_BATTLE_PRESETS}/#{filename}"
         return false if File.exist?(full_path) && !pbConfirmMessage(_INTL("{1} already exists. Overwrite?", filename))
     elsif !pbConfirmMessage(_INTL("Overwrite {1}?", filename))
@@ -351,4 +350,10 @@ def pbSaveRuleset(builder, save_as)
     builder.mark_saved!
     pbMessage(_INTL("Ruleset saved."))
     return true
+end
+
+# Dropping dots and slashes keeps the file inside LocalPresets/.
+def pbRulesetFileStem(text)
+    stem = text.gsub(/[^A-Za-z0-9 _-]/, "").strip.gsub(/\s+/, "_")
+    return stem.empty? ? "ruleset" : stem
 end

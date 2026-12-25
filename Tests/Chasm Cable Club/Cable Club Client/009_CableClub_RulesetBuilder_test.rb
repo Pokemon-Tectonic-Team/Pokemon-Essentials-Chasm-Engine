@@ -157,4 +157,18 @@ class CableClubRulesetBuilderTest < Minitest::Test
 
         assert_equal [false, ["Taken"]], [saved, CableClub.load_local_rules.map(&:first)]
     end
+
+    def test_a_typed_file_name_is_cleaned_before_saving
+        typed = ["cup.rules", "Big.RULES", "../out", "big cup", "..", "?!"]
+        saved = typed.map do |name|
+            @answers = [name, true]
+            builder = RulesetBuilder.new("Cup", "x", rules_with)
+            pbSaveRuleset(builder, true)
+            builder.filename
+        end
+
+        assert_equal ["cup.rules", "Big.rules", "out.rules", "big_cup.rules", "ruleset.rules", "ruleset.rules"], saved
+        assert_equal ["Big.rules", "big_cup.rules", "cup.rules", "out.rules", "ruleset.rules"], Dir.children(FOLDER).sort
+        assert_equal [FOLDER], Dir.children(".")
+    end
 end
