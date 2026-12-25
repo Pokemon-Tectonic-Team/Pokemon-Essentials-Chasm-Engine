@@ -794,3 +794,265 @@ class TrainerBattleLister
     @pkmnList.y = Graphics.height - @pkmnList.height
   end
 end
+
+#===============================================================================
+# List all members of a class
+#===============================================================================
+# Displays a list of all Pokémon species, and returns the ID of the species
+# selected (or nil if the selection was canceled). "default", if specified, is
+# the ID of the species to initially select. Pressing Input::ACTION will toggle
+# the list sorting between numerical and alphabetical.
+def pbChooseSpeciesList(default = nil)
+  commands = []
+  GameData::Species.each { |s| commands.push([s.id_number, s.real_name, s.id]) if s.form == 0 }
+  return pbChooseList(commands, default, nil, -1)
+end
+
+def pbChooseSpeciesFormList(default = nil)
+  commands = []
+  GameData::Species.each do |s|
+    name = (s.form == 0) ? s.real_name : sprintf("%s_%d", s.real_name, s.form)
+    commands.push([s.id_number, name, s.id])
+  end
+  return pbChooseList(commands, default, nil, -1)
+end
+
+# Displays a list of all moves, and returns the ID of the move selected (or nil
+# if the selection was canceled). "default", if specified, is the ID of the move
+# to initially select. Pressing Input::ACTION will toggle the list sorting
+# between numerical and alphabetical.
+def pbChooseMoveList(default = nil)
+  commands = []
+  GameData::Move.each { |i| commands.push([i.id_number, i.real_name, i.id]) }
+  return pbChooseList(commands, default, nil, -1)
+end
+
+def pbChooseMoveListForSpecies(species, defaultMoveID = nil, onlyLegalMoves = false)
+  commands = []
+  # Get all legal moves
+  legalMoves = GameData::Species.get(species).learnable_moves
+  legalMoves.each do |move|
+    move_data = GameData::Move.get(move)
+    commands.push([move_data.id_number, move_data.name, move_data.id])
+  end
+  commands.sort! { |a, b| a[1] <=> b[1] }
+  moveDefault = 0
+  if defaultMoveID
+    commands.each_with_index do |_item, i|
+      moveDefault = i if moveDefault == 0 && i[2] == defaultMoveID
+    end
+  end
+  unless onlyLegalMoves
+    # Get all moves
+    commands2 = []
+    GameData::Move.each do |move_data|
+      commands2.push([move_data.id_number, move_data.name, move_data.id])
+    end
+    commands2.sort! { |a, b| a[1] <=> b[1] }
+    if defaultMoveID
+      commands2.each_with_index do |_item, i|
+        moveDefault = i if moveDefault == 0 && i[2] == defaultMoveID
+      end
+    end
+    # Choose from all moves
+    commands.concat(commands2)
+  end
+  return pbChooseList(commands, moveDefault, nil)
+end
+
+# Displays a list of all types, and returns the ID of the type selected (or nil
+# if the selection was canceled). "default", if specified, is the ID of the type
+# to initially select. Pressing Input::ACTION will toggle the list sorting
+# between numerical and alphabetical.
+def pbChooseTypeList(default = nil)
+  commands = []
+  GameData::Type.each { |t| commands.push([t.id_number, t.name, t.id]) if !t.pseudo_type }
+  return pbChooseList(commands, default, nil, -1)
+end
+
+# Displays a list of all items, and returns the ID of the item selected (or nil
+# if the selection was canceled). "default", if specified, is the ID of the item
+# to initially select. Pressing Input::ACTION will toggle the list sorting
+# between numerical and alphabetical.
+def pbChooseItemList(default = nil)
+  commands = []
+  GameData::Item.each { |i| commands.push([i.id_number, i.name, i.id]) }
+  return pbChooseList(commands, default, nil, -1)
+end
+
+# Displays a list of all abilities, and returns the ID of the ability selected
+# (or nil if the selection was canceled). "default", if specified, is the ID of
+# the ability to initially select. Pressing Input::ACTION will toggle the list
+# sorting between numerical and alphabetical.
+def pbChooseAbilityList(default = nil)
+  commands = []
+  GameData::Ability.each { |a| commands.push([a.id_number, a.name, a.id]) }
+  return pbChooseList(commands, default, nil, -1)
+end
+
+def pbChooseBallList(defaultMoveID = nil)
+  cmdwin = pbListWindow([], 200)
+  commands = []
+  moveDefault = 0
+  for key in $BallTypes.keys
+    item = GameData::Item.try_get($BallTypes[key])
+    commands.push([$BallTypes[key], item.name]) if item
+  end
+  commands.sort! { |a, b| a[1] <=> b[1] }
+  if defaultMoveID
+    for i in 0...commands.length
+      moveDefault = i if commands[i][0] == defaultMoveID
+    end
+  end
+  realcommands = []
+  for i in commands
+    realcommands.push(i[1])
+  end
+  ret = pbCommands2(cmdwin, realcommands, -1, moveDefault, true)
+  cmdwin.dispose
+  return (ret >= 0) ? commands[ret][0] : defaultMoveID
+end
+
+#===============================================================================
+# General list methods
+#===============================================================================
+def pbCommands2(cmdwindow,commands,cmdIfCancel,defaultindex=-1,noresize=false)
+  cmdwindow.commands = commands
+  cmdwindow.index    = defaultindex if defaultindex>=0
+  cmdwindow.x        = 0
+  cmdwindow.y        = 0
+  if noresize
+    cmdwindow.height = Graphics.height
+  else
+    cmdwindow.width  = Graphics.width/2
+  end
+  cmdwindow.height   = Graphics.height if cmdwindow.height>Graphics.height
+  cmdwindow.z        = 99999
+  cmdwindow.visible  = true
+  cmdwindow.active   = true
+  command = 0
+  loop do
+    Graphics.update
+    Input.update
+    cmdwindow.update
+    if Input.trigger?(Input::BACK)
+      if cmdIfCancel>0
+        command = cmdIfCancel-1
+        break
+      elsif cmdIfCancel<0
+        command = cmdIfCancel
+        break
+      end
+    elsif Input.trigger?(Input::USE)
+      command = cmdwindow.index
+      break
+    end
+  end
+  ret = command
+  cmdwindow.active = false
+  return ret
+end
+
+def pbChooseList(commands, default = 0, cancelValue = -1, sortType = 1)
+  cmdwin = pbListWindow([])
+  itemID = default
+  itemIndex = 0
+  sortMode = (sortType >= 0) ? sortType : 0   # 0=ID, 1=alphabetical
+
+  shouldSort = true
+  loop do
+    if shouldSort
+      if sortMode == 0
+        commands.sort! { |a, b| a[0] <=> b[0] }
+      elsif sortMode == 1
+        commands.sort! { |a, b| a[1] <=> b[1] }
+      end
+      if itemID.is_a?(Symbol)
+        commands.each_with_index { |command, i| itemIndex = i if command[2] == itemID }
+      elsif itemID && itemID > 0
+        commands.each_with_index { |command, i| itemIndex = i if command[0] == itemID }
+      end
+      shouldSort = false
+    end
+
+    realcommands = []
+    for command in commands
+      if sortType <= 0
+        realcommands.push(sprintf("%03d: %s", command[0], command[1]))
+      else
+        realcommands.push(command[1])
+      end
+    end
+
+    cmd = pbCommandsSortable(cmdwin, realcommands, -1, itemIndex, (sortType < 0))
+    if cmd[0] == 0   # Chose an option or cancelled
+      itemID = (cmd[1] < 0) ? cancelValue : (commands[cmd[1]][2] || commands[cmd[1]][0])
+      break
+    elsif cmd[0] == 1   # Toggle sorting
+      itemID = commands[cmd[1]][2] || commands[cmd[1]][0]
+      sortMode = (sortMode + 1) % 2
+      shouldSort = true
+    elsif cmd[0] == 2   # Go to first matching
+      newItemIndex = searchListWindow(cmdwin) || cmd[1]
+      if newItemIndex && newItemIndex >= 0
+        itemIndex = newItemIndex
+        itemID = commands[itemIndex][2] || commands[itemIndex][0]
+        shouldSort = true
+      end
+    end
+  end
+  cmdwin.dispose
+  return itemID
+end
+
+def pbCommandsSortable(cmdwindow,commands,cmdIfCancel,defaultindex=-1,sortable=false)
+  cmdwindow.commands = commands
+  cmdwindow.index    = defaultindex if defaultindex >= 0
+  cmdwindow.x        = 0
+  cmdwindow.y        = 0
+  cmdwindow.width    = Graphics.width / 2 if cmdwindow.width < Graphics.width / 2
+  cmdwindow.height   = Graphics.height
+  cmdwindow.z        = 99999
+  cmdwindow.active   = true
+  command = 0
+  loop do
+    Graphics.update
+    Input.update
+    cmdwindow.update
+    if Input.trigger?(Input::ACTION) && sortable
+      command = [1,cmdwindow.index]
+      break
+    elsif Input.trigger?(Input::BACK)
+      command = [0,(cmdIfCancel>0) ? cmdIfCancel-1 : cmdIfCancel]
+      break
+    elsif Input.trigger?(Input::USE)
+      command = [0,cmdwindow.index]
+      break
+    elsif Input.trigger?(Input::SPECIAL)
+      command = [2,cmdwindow.index]
+      break
+    end
+  end
+  ret = command
+  cmdwindow.active = false
+  return ret
+end
+
+def searchListWindow(cmdwin)
+  text = pbEnterText(_INTL("Enter selection."),0,30).downcase
+  return if text.blank?
+  newIndex = -1
+  cmdwin.commands.each_with_index { |command, i|
+    next if i == cmdwin.index
+    if command.downcase.include?(text)
+      newIndex = i
+      break
+    end
+  }
+  if newIndex < 0
+    pbMessage(_INTL("Could not find a command entry matching that input."))
+  else
+    cmdwin.index = newIndex
+  end
+  return newIndex
+end
