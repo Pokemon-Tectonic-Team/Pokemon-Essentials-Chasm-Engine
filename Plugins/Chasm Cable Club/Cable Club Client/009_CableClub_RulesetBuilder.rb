@@ -43,11 +43,13 @@ def pbTruncateForMenu(text, max_length = 20)
     return "#{text[0, max_length - 3]}..."
 end
 
-# Unreadable files are reported once, on entry; the console has the reasons.
+# Unreadable files are reported once, on entry; the console has the reasons. Rules
+# this build lacks are warned of on opening their ruleset, since saving drops them.
 def pbManageCustomRulesets
     command = 0
     unreadable = []
-    local_rules = CableClub.load_local_rules(unreadable)
+    unknown = {}
+    local_rules = CableClub.load_local_rules(unreadable, unknown)
     if !unreadable.empty?
         pbMessage(_INTL("{1} ruleset file(s) couldn't be read and were skipped: {2}",
                         unreadable.length, unreadable.join(", ")))
@@ -67,11 +69,18 @@ def pbManageCustomRulesets
             pbEditRuleset(RulesetBuilder.new)
         elsif cmdEdit >= 0 && command == cmdEdit
             entry = pbPickExistingRuleset(local_rules)
-            pbEditRuleset(RulesetBuilder.new(*entry)) if entry
+            if entry
+                if unknown[entry[3]]
+                    pbMessage(_INTL("This game doesn't have some of this ruleset's rules, so saving will remove them: {1}",
+                                    unknown[entry[3]].join(", ")))
+                end
+                pbEditRuleset(RulesetBuilder.new(*entry))
+            end
         else
             break
         end
-        local_rules = CableClub.load_local_rules
+        unknown.clear
+        local_rules = CableClub.load_local_rules([], unknown)
     end
 end
 

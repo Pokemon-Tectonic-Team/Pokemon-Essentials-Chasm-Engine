@@ -79,6 +79,17 @@ class CableClubRulesetBuilderTest < Minitest::Test
         assert_equal "1 ruleset file(s) couldn't be read and were skipped: bad.rules", @shown.first
     end
 
+    def test_opening_a_ruleset_warns_of_rules_this_game_lacks
+        File.write("#{FOLDER}/new.rules", "[New]\nDescription = x\nPartySize = 1,6\nPokemonRules = NoSuchRestriction\n")
+        write("old.rules", "Old")
+        manage("Edit Existing", "Old", "Back", "Edit Existing", "New", "Back", "Cancel")
+
+        warnings = @shown.grep(/doesn't have/)
+
+        assert_equal ["This game doesn't have some of this ruleset's rules, so saving will remove them: NoSuchRestriction"],
+            warnings
+    end
+
     def test_a_height_limit_keeps_its_decimal_once_saved
         edit(RulesetBuilder.new("Cup", "x"), "Pokémon Rules", "Add Clause", "Height Limit", "Add This", 15, "Back", "Save", "cup", "Back")
         _name, _desc, rules = CableClub.load_rule_file("#{FOLDER}/cup.rules")

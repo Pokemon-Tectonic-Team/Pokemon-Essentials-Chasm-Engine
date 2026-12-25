@@ -610,17 +610,21 @@ module CableClub
     end
 
     # Adds each clause through add_method (:addPokemonRule or :addTeamRule), skipping
-    # unknown rule classes.
-    def self.add_rule_clauses(rules, add_method, clauses)
+    # rule classes this build lacks and adding their names to unknown.
+    def self.add_rule_clauses(rules, add_method, clauses, unknown = [])
         clauses.each do |clause|
             class_name, args = parse_rule_clause(clause)
-            next if !Object.const_defined?(class_name)
-            rules.send(add_method, Kernel.const_get(class_name), *args)
+            if Object.const_defined?(class_name)
+                rules.send(add_method, Kernel.const_get(class_name), *args)
+            else
+                unknown.push(class_name)
+            end
         end
     end
 
-    # [name, desc, rules] from a rule file. Raises RuleFileError for bad content.
-    def self.load_rule_file(path)
+    # [name, desc, rules] from a rule file. Raises RuleFileError for bad content. Rule
+    # classes this build lacks are skipped, and their names added to unknown.
+    def self.load_rule_file(path, unknown = [])
         data = parse_rule_file(path)
         name = unescape_rule_text(data["Name"].first)
         desc = data["Description"].first
@@ -634,18 +638,21 @@ module CableClub
             level_adjustmentClass, level_adjustment_args = parse_rule_clause(data["LevelAdjustment"].first)
             if Object.const_defined?(level_adjustmentClass)
                 rules.setLevelAdjustment(Kernel.const_get(level_adjustmentClass), *level_adjustment_args)
+            else
+                unknown.push(level_adjustmentClass)
             end
         end
         rules.setBattleMode(data["BattleMode"].first.downcase) if !data["BattleMode"].empty?
-        add_rule_clauses(rules, :addPokemonRule, data["PokemonRules"])
-        add_rule_clauses(rules, :addTeamRule, data["TeamRules"])
+        add_rule_clauses(rules, :addPokemonRule, data["PokemonRules"], unknown)
+        add_rule_clauses(rules, :addTeamRule, data["TeamRules"], unknown)
         return [name, desc, rules]
     end
 
     # Each LocalPresets/*.rules file as [name, desc, rules, filename]; the ruleset builder
     # saves edits back to filename. A file that fails to load is skipped with a console
-    # warning, and its filename added to errors.
-    def self.load_local_rules(errors = [])
+    # warning, and its filename added to errors. A file with rule classes this build lacks
+    # loads without them, and unknown maps its filename to their names.
+    def self.load_local_rules(errors = [], unknown = {})
         files = []
         begin
             Dir.chdir("#{FOLDER_FOR_BATTLE_PRESETS}/") { Dir.glob("*.rules") { |f| files.push(f) } }
@@ -654,7 +661,9 @@ module CableClub
         end
         rules = []
         files.each do |f|
-            rules.push(load_rule_file("#{FOLDER_FOR_BATTLE_PRESETS}/#{f}") + [f])
+            skipped = []
+            rules.push(load_rule_file("#{FOLDER_FOR_BATTLE_PRESETS}/#{f}", skipped) + [f])
+            unknown[f] = skipped.uniq if !skipped.empty?
         rescue StandardError => e
             echoln(_INTL("WARNING: Skipping ruleset file {1}/{2} ({3})", FOLDER_FOR_BATTLE_PRESETS, f, e.message))
             errors.push(f)

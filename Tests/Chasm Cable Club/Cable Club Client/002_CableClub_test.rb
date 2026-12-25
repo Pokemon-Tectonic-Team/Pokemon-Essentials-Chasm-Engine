@@ -668,6 +668,26 @@ class CableClubRuleFilesTest < Minitest::Test
         assert_match(/bad\.rules.*invalid PartySize/, echoed.first)
     end
 
+    def test_loading_the_local_presets_names_each_file_s_unknown_rules
+        Dir.mkdir(CableClub::FOLDER_FOR_BATTLE_PRESETS)
+        File.write("#{CableClub::FOLDER_FOR_BATTLE_PRESETS}/known.rules", "[Known]\nDescription = x\nPartySize = 1,6\n")
+        File.write("#{CableClub::FOLDER_FOR_BATTLE_PRESETS}/new.rules", <<~RULE)
+            [New]
+            Description = x
+            PartySize = 1,6
+            LevelAdjustment = NoSuchAdjustment,50
+            PokemonRules = NoSuchRestriction
+            PokemonRules = MaximumLevelRestriction,50
+            TeamRules = NoSuchRestriction
+            TeamRules = NoSuchTeamRule
+        RULE
+        unknown = {}
+        rules = CableClub.load_local_rules([], unknown)
+
+        assert_equal [["Known", "New"], { "new.rules" => ["NoSuchAdjustment", "NoSuchRestriction", "NoSuchTeamRule"] }],
+            [rules.map(&:first).sort, unknown]
+    end
+
     def test_with_no_presets_folder_there_are_no_local_presets
         assert_empty CableClub.load_local_rules
     end
