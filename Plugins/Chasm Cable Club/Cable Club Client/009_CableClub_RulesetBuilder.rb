@@ -308,13 +308,14 @@ def pbPromptClauseArg(arg_type, label)
 end
 
 # Collects IDs from the picker block, showing those picked so far. Cancelling
-# the first pick returns nil; cancelling a later one keeps the picks.
+# the first pick returns nil; cancelling a later one keeps the picks. A repeat
+# pick is ignored.
 def pbPickMultiple(label, gamedata_class)
     picked = []
     loop do
         choice = yield
         break if choice.nil? && picked.empty?
-        picked.push(choice) if choice
+        picked.push(choice) if choice && !picked.include?(choice)
         names = picked.map { |id| gamedata_class.get(id).name }.join(", ")
         prompt = _INTL("{1}\nSo far: {2}", label, names)
         next_cmd = pbMessage(prompt, [_INTL("Add Another"), _INTL("Done"), _INTL("Cancel Clause")], 3)

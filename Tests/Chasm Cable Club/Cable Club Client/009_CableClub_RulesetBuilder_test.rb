@@ -137,6 +137,16 @@ class CableClubRulesetBuilderTest < Minitest::Test
         assert_equal %i[MEWTWO MEW], args
     end
 
+    def test_a_species_picked_twice_is_listed_once
+        create_species(id: :MEW)
+        create_species(id: :MEWTWO)
+        picks = %i[MEW MEWTWO MEW]
+        @answers = ["Add Another", "Add Another", "Done"]
+        args = stub(:pbChooseSpeciesList, -> { picks.shift }) { pbPromptClauseArgs(BannedSpeciesRestriction) }
+
+        assert_equal [%i[MEW MEWTWO], "So far: Mew, Mewtwo"], [args, @shown.last.lines.last]
+    end
+
     def test_cancelling_the_first_pick_adds_no_rule
         rules = rules_with
         @answers = ["Species Ban-List", "Add This", "Back"]
