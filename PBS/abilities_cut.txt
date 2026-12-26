@@ -203,6 +203,10 @@ Description = Changes the Pokémon's type to the foe's move.
 Name = Compound Eyes
 Description = The Pokémon's accuracy is boosted.
 #-------------------------------
+[CONTRARY]
+Name = Contrary
+Description = Makes this Pokémon's stat changes have an opposite effect.
+#-------------------------------
 [CONVICTION]
 Name = Conviction
 Description = Upon entry, uses the move Endure on itself.
