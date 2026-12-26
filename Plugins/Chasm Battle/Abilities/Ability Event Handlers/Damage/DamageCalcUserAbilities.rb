@@ -900,7 +900,7 @@ BattleHandlers::DamageCalcUserAbility.add(:ACTIONSTAR,
       next unless user.effectActive?(:ActionStar)
       next unless move.damagingMove?
       next unless types.include?(:NORMAL)
-      mults[:base_damage_multiplier] *= 13 / 10.0
+      mults[:base_damage_multiplier] *= 15 / 10.0
       user.aiLearnsAbility(ability) unless aiCheck
   }
 )

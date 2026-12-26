@@ -16,7 +16,7 @@ Flags = RainstormSynergy
 #-------------------------------
 [ACTIONSTAR]
 Name = Action Star
-Description = After landing a super-effective or hyper-effective hit, deals 30% more damage on its next Normal-type move.
+Description = After landing a super-effective or hyper-effective hit, deals 50% more damage on its next Normal-type move.
 #-------------------------------
 [ADAPTED]
 Name = Adapted
