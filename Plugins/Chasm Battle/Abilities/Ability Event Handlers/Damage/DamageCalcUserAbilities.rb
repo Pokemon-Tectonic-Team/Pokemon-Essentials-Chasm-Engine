@@ -900,7 +900,7 @@ BattleHandlers::DamageCalcUserAbility.add(:ACTIONSTAR,
       next unless user.effectActive?(:ActionStar)
       next unless move.damagingMove?
       next unless types.include?(:NORMAL)
-      mults[:base_damage_multiplier] *= 15 / 10.0
+      mults[:base_damage_multiplier] *= 3 / 2.0
       user.aiLearnsAbility(ability) unless aiCheck
   }
 )
@@ -961,20 +961,20 @@ BattleHandlers::DamageCalcUserAbility.add(:FUELHUNGRY,
 )
 
 BattleHandlers::DamageCalcUserAbility.add(:BARRENBLOOD,
-  proc { |ability, user, target, move, mults, _baseDmg, type, aiCheck|
-    if user.battle.sandy?
-      mults[:base_damage_multiplier] *= 3 / 2.0
-      user.aiLearnsAbility(ability) unless aiCheck
-    end
+  proc { |ability, user, _target, _move, mults, _baseDmg, _type, aiCheck|
+      if user.battle.sandy?
+          mults[:base_damage_multiplier] *= 3 / 2.0
+          user.aiLearnsAbility(ability) unless aiCheck
+      end
   }
 )
 
 BattleHandlers::DamageCalcUserAbility.add(:DEBRISFIELD,
-  proc { |ability, user, target, move, mults, _baseDmg, type, aiCheck|
-    if user.battle.sandy? && type == :ROCK
-      mults[:base_damage_multiplier] *= 3 / 2.0
-      user.aiLearnsAbility(ability) unless aiCheck
-    end
+  proc { |ability, user, _target, _move, mults, _baseDmg, type, aiCheck|
+      if user.battle.sandy? && type == :ROCK
+          mults[:base_damage_multiplier] *= 3 / 2.0
+          user.aiLearnsAbility(ability) unless aiCheck
+      end
   }
 )
 
