@@ -1454,6 +1454,8 @@ class PokeBattle_ForetoldMove < PokeBattle_Move
             @battle.pbDisplay(_INTL("{1} knows when {2}'s time will run out!", user.pbThis, target.pbThis(true)))
         when :LOOMINGWINTER
             @battle.pbDisplay(_INTL("{1} feels a chill on the air... winter is coming!", user.pbThis))
+        when :TSUNAMI
+            @battle.pbDisplay(_INTL("{1} senses a great wave approaching!", user.pbThis))
         else # Default, for Future Sight
             @battle.pbDisplay(_INTL("{1} foresaw an attack!", user.pbThis))
         end

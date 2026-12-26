@@ -58,10 +58,6 @@ Flags = Immutable
 Name = Competitive
 Description = Raises this Pokémon's Sp. Atk by four steps when a stat is lowered by a foe.
 #-------------------------------
-[CONTRARY]
-Name = Contrary
-Description = Makes this Pokémon's stat changes have an opposite effect.
-#-------------------------------
 [COTTONDOWN]
 Name = Cotton Down
 Description = Lowers everyone else's Speed by two steps when this Pokémon is hit by an attack.

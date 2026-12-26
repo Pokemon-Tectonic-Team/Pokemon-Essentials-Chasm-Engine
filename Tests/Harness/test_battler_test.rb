@@ -100,6 +100,14 @@ class TestBattlerTest < Minitest::Test
         assert_equal({ Count: 3, New: 1 }, battler.effects)
     end
 
+    def test_disabling_an_effect_puts_back_its_registered_default
+        GameData::BattleEffect.register_effect(:Battler, { id: :TestTarget, real_name: "Test Target", type: :Position })
+        battler = TestBattler.new(effects: { TestTarget: 3 })
+        battler.disableEffect(:TestTarget)
+
+        assert_equal({ TestTarget: -1 }, battler.effects)
+    end
+
     def test_has_item_answers_the_held_item_matching_one_or_a_list
         battler = TestBattler.new(items: %i[LEFTOVERS CHARCOAL])
 

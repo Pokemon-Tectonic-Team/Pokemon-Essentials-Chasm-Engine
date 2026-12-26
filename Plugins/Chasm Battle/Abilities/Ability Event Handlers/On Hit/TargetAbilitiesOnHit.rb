@@ -987,6 +987,7 @@ BattleHandlers::TargetAbilityOnHit.add(:COLORCOLLECTOR,
         next -10 if aiCheck
 
         type = move.calcType
+        next if type.nil?
 
         next if target.pbHasType?(type)
         if target.effectActive?(:ColorCollector)

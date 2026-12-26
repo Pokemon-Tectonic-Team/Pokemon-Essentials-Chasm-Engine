@@ -408,6 +408,24 @@ GameData::BattleEffect.register_effect(:Battler, {
 })
 
 GameData::BattleEffect.register_effect(:Battler, {
+    :id => :AftershockMoveId,
+    :real_name => "Aftershock Move ID",
+    :type => :Move,
+})
+
+GameData::BattleEffect.register_effect(:Battler, {
+  :id => :AftershockUsedFlag,
+  :real_name => "Aftershock Used",
+  :copied_move_marker => true,
+})
+
+GameData::BattleEffect.register_effect(:Battler, {
+    :id => :AftershockTarget,
+    :real_name => "Aftershock Target",
+    :type => :Position,
+})
+
+GameData::BattleEffect.register_effect(:Battler, {
     :id => :SprayAndPray,
     :real_name => "Spray and Pray",
     :copied_move_marker => true,

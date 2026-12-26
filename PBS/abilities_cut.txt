@@ -203,6 +203,10 @@ Description = Changes the Pokémon's type to the foe's move.
 Name = Compound Eyes
 Description = The Pokémon's accuracy is boosted.
 #-------------------------------
+[CONTRARY]
+Name = Contrary
+Description = Makes this Pokémon's stat changes have an opposite effect.
+#-------------------------------
 [CONVICTION]
 Name = Conviction
 Description = Upon entry, uses the move Endure on itself.
@@ -270,6 +274,10 @@ Description = It can avoid being knocked out by sacrificing its held item.
 [DISORIENTING]
 Name = Disorienting
 Description = Boosts Defense by 20%. When the Pokémon takes its second physical hit from a foe, they become dizzied.
+#-------------------------------
+[DOUBLECHECK]
+Name = Double Check
+Description = This Pokémon deals 50% more damage to targets who have already taken damage this turn.
 #-------------------------------
 [DRAGONSCALES]
 Name = Dragon Scales
