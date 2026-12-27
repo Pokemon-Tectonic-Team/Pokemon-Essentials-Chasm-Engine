@@ -62,6 +62,17 @@ class MiscMoveCodesTest < Minitest::Test
         assert_equal 100, lunatic_pulse_ai_damage(:Moonglow, unaware: true)
     end
 
+    def test_self_hit_moves_pass_the_hit_on_to_the_ai_damage_calculation
+        [PokeBattle_Move_TargetHitsSelfAdaptiveIfInMoonglow, PokeBattle_Move_RaiseTargetAtkSpAtk3TargetHitsSelfAdaptive].each_with_index do |move_class, i|
+            move = make_move(move_class, battle: WeatherTestBattle.new(weather: :Moonglow), id: :"TESTMOVE#{i}")
+            damage = move.stub(:calculateDamageForHit, ->(*args) { args.last == 2 ? 100 : 0 }) do
+                move.stub(:targetIsUnaware?, false) { move.calculateDamageForHitAI(TestBattler.new, TestBattler.new, [:DARK], 80, 1, nil, 2) }
+            end
+
+            assert_in_delta 175, damage, 0.001, move_class.name
+        end
+    end
+
     def test_self_hit_movedex_details_state_the_real_cap
         [PokeBattle_Move_TargetHitsSelfAdaptiveIfInMoonglow, PokeBattle_Move_RaiseTargetAtkSpAtk3TargetHitsSelfAdaptive].each_with_index do |move_class, i|
             details = make_move(move_class, id: :"TESTMOVE#{i}").getDetailsForMoveDex
