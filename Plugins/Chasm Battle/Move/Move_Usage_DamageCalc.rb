@@ -24,11 +24,11 @@ class PokeBattle_Move
         target.damageState.calcDamage = calculateDamageForHit(user, target, @calcTypes, baseDmg, numTargets)
     end
 
-    def calculateDamageForHitAI(user, target, types, baseDmg, numTargets, aiContext = nil)
-        calculateDamageForHit(user, target, types, baseDmg, numTargets, true, aiContext)
+    def calculateDamageForHitAI(user, target, types, baseDmg, numTargets, aiContext = nil, hitIndex = 1)
+        calculateDamageForHit(user, target, types, baseDmg, numTargets, true, aiContext, hitIndex)
     end
 
-    def calculateDamageForHit(user, target, types, baseDmg, numTargets, aiCheck = false, aiContext = nil)
+    def calculateDamageForHit(user, target, types, baseDmg, numTargets, aiCheck = false, aiContext = nil, hitIndex = 1)
         echoln("[DAMAGE CALC] Calcing damage based on given base power #{baseDmg} and types #{types}") if DAMAGE_CALC_DEBUG
 
         # Get the relevant attacking and defending stat values (after steps)
@@ -36,7 +36,7 @@ class PokeBattle_Move
 
         # Calculate all multiplier effects
         multipliers = initializeMultipliers
-        pbCalcDamageMultipliers(user, target, numTargets, types, baseDmg, multipliers, aiCheck, aiContext)
+        pbCalcDamageMultipliers(user, target, numTargets, types, baseDmg, multipliers, aiCheck, aiContext, hitIndex)
 
         # Main damage calculation
         finalCalculatedDamage = calcDamageWithMultipliers(baseDmg, attack, defense, user.level, multipliers)
@@ -482,7 +482,7 @@ class PokeBattle_Move
         end
     end
 
-    def pbCalcDamageMultipliers(user, target, numTargets, types, baseDmg, multipliers, aiCheck = false, aiContext = nil)
+    def pbCalcDamageMultipliers(user, target, numTargets, types, baseDmg, multipliers, aiCheck = false, aiContext = nil, hitIndex = 1)
         pbCalcAbilityDamageMultipliers(user, target, types, baseDmg, multipliers, aiCheck)
         pbCalcWeatherDamageMultipliers(user, target, types, multipliers, aiCheck)
         pbCalcStatusesDamageMultipliers(user, target, multipliers, aiCheck)
@@ -503,24 +503,16 @@ class PokeBattle_Move
             multipliers[:final_damage_multiplier] *= 1.5
         end
 
-        if aiCheck
-            # Parental Bond
-            if user.hasActiveAbility?(:PARENTALBOND) || (user.hasActiveAbility?(:STRIKETWICE) && @battle.rainy?)
-                multipliers[:base_damage_multiplier] *= 1.25
-            end
-            if user.hasActiveAbility?(:DIFFRACTION) && user.protectedByScreen?
-                multipliers[:base_damage_multiplier] *= (4.0 / 3.0)
-            end
+        # Second hit of Parental Bond, Strike Twice, Ring Work
+        if (aiCheck && hitIndex == 2 && canParentalBond?(user, target, true)) || (!aiCheck && user.effects[:ParentalBond] == 1)
+            multipliers[:base_damage_multiplier] *= (1.0 / 4.0)
+        end
+        # Second hit of Diffraction
+        if (aiCheck && hitIndex == 2 && canDiffract?(user, target, true)) || (!aiCheck && user.effects[:Diffraction] == 1)
+            multipliers[:base_damage_multiplier] *= (1.0 / 3.0)
+        end
 
-        else
-            # Parental Bond's second attack
-            if user.effects[:ParentalBond] == 1
-                multipliers[:base_damage_multiplier] *= 0.25
-            end
-            # Diffraction's second attack
-            if user.effects[:Diffraction] == 1
-                multipliers[:base_damage_multiplier] *= (1.0 / 3.0)
-            end
+        unless aiCheck
             # Me First
             if user.effectActive?(:MeFirst)
                 multipliers[:base_damage_multiplier] *= 1.5
@@ -529,7 +521,7 @@ class PokeBattle_Move
             if user.effectActive?(:HelpingHand) && !is_a?(PokeBattle_SelfHit)
                 multipliers[:base_damage_multiplier] *= 1.5
             end
-            # Helping Hand
+            # Spotting
             if user.effectActive?(:Spotting) && !is_a?(PokeBattle_SelfHit)
                 multipliers[:base_damage_multiplier] *= 1.5
             end
