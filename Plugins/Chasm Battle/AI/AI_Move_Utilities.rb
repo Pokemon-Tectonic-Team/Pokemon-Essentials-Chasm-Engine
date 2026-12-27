@@ -129,9 +129,6 @@ class PokeBattle_AI
 
         baseDmg = pbMoveBaseDamageAI(move, user, target)
 
-        # Calculate the damage for one hit
-        damage = move.calculateDamageForHitAI(user, target, types, baseDmg, numTargets, aiContext)
-
         # Estimate how many hits the move will do
         numHits = move.numberOfHits(user, [target], true)
 
@@ -140,12 +137,14 @@ class PokeBattle_AI
         subHP = 0
         subFaded = false
         subHP += target.effects[:Substitute] if target.substituted?
+        hitIndex = 0
         while numHits > 0
-            numHits -= 1
-            if numHits > 0 && numHits < 1 # for 4-5 hit moves
-                damage *= numHits += 1
-                numHits = 0
-            end
+            hitIndex += 1
+            # Calculate the damage for one hit
+            damage = move.calculateDamageForHitAI(user, target, types, baseDmg, numTargets, aiContext, hitIndex)
+            # Handle fractional hit counts
+            hitFraction = [numHits, 1.0].min
+            damage *= hitFraction
             if subHP > 0 && !move.ignoresSubstitute?(user)
                 totalDamage += [subHP, damage].min
                 subHP -= damage
@@ -153,6 +152,7 @@ class PokeBattle_AI
             else
                 totalDamage += damage
             end
+            numHits -= hitFraction
         end
 
         return totalDamage.floor, subFaded

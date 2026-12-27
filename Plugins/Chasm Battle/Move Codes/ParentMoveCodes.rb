@@ -523,7 +523,7 @@ class PokeBattle_FixedDamageMove < PokeBattle_Move
         end
     end
 
-    def calculateDamageForHit(user, target, types, baseDmg, numTargets, aiCheck = false, aiContext = nil)
+    def calculateDamageForHit(user, target, types, baseDmg, numTargets, aiCheck = false, aiContext = nil, hitIndex = 1)
         fixedDamage = pbFixedDamage(user, target)
         return fixedDamage if fixedDamage
         super
