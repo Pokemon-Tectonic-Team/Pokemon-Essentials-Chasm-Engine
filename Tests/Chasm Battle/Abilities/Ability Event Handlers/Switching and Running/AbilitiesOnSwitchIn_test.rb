@@ -45,20 +45,50 @@ class AbilitiesOnSwitchInTest < Minitest::Test
 
     # WAVEBRINGER
 
-    def test_wavebringer_uses_tsunami
-        battle = SwitchInBattle.new
-        kyogre = SwitchInBattler.new(battle: battle)
+    # A SwitchInBattle of one battler a side, whose foe's position has the effects given. Records
+    # each forced move's target too.
+    class WavebringerBattle < SwitchInBattle
+        Position = Struct.new(:effects) do
+            def effectActive?(effect) = effects.include?(effect)
+        end
+
+        attr_reader :battlers, :positions
+
+        def initialize(foe_position_effects: [])
+            super()
+            @battlers = [SwitchInBattler.new(battle: self), SwitchInBattler.new(battle: self, index: 1)]
+            @positions = [Position.new([]), Position.new(foe_position_effects)]
+        end
+
+        def pbGetOpposingIndicesInOrder(idxBattler) = [idxBattler ^ 1]
+
+        def forceUseMove(user, move, target, **options)
+            @forced_moves << [user, move, target, options]
+            40
+        end
+    end
+
+    def test_wavebringer_uses_tsunami_on_the_foe_opposite
+        battle = WavebringerBattle.new
+        kyogre = battle.battlers[0]
         trigger(:WAVEBRINGER, kyogre, battle)
 
-        assert_equal [[kyogre, :TSUNAMI, { ability: :WAVEBRINGER, aiCheck: false }]], battle.forced_moves
+        assert_equal [[kyogre, :TSUNAMI, 1, { ability: :WAVEBRINGER, aiCheck: false }]], battle.forced_moves
     end
 
     def test_wavebringer_scores_as_tsunami_for_the_ai
-        battle = SwitchInBattle.new
-        kyogre = SwitchInBattler.new(battle: battle)
+        battle = WavebringerBattle.new
+        kyogre = battle.battlers[0]
 
         assert_equal 40, trigger(:WAVEBRINGER, kyogre, battle, aiCheck: true)
-        assert_equal [[kyogre, :TSUNAMI, { ability: :WAVEBRINGER, aiCheck: true }]], battle.forced_moves
+        assert_equal [[kyogre, :TSUNAMI, 1, { ability: :WAVEBRINGER, aiCheck: true }]], battle.forced_moves
+    end
+
+    def test_wavebringer_does_nothing_while_a_foretold_move_awaits_the_foe
+        battle = WavebringerBattle.new(foe_position_effects: [:ForetoldMoveCounter])
+        trigger(:WAVEBRINGER, battle.battlers[0], battle)
+
+        assert_empty battle.forced_moves
     end
 
     # PRIMEVALIMPOSTER
