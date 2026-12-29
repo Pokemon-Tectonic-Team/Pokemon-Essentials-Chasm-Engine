@@ -115,12 +115,12 @@ Description = This Pokémon's Dragon-type moves deal 50% more damage.
 #-------------------------------
 [DRIZZLE]
 Name = Drizzle
-Description = Summons rainstorm for four turns upon entry.
+Description = This Pokémon summons rainstorm for four turns upon entry.
 Flags = RainstormSynergy
 #-------------------------------
 [DROUGHT]
 Name = Drought
-Description = Summons sunshine for four turns upon entry.
+Description = This Pokémon summons sunshine for four turns upon entry.
 Flags = SunshineSynergy
 #-------------------------------
 [DRYSKIN]
@@ -239,7 +239,7 @@ Flags = FlinchImmunity
 #-------------------------------
 [INTIMIDATE]
 Name = Intimidate
-Description = Upon entry, lowers each near foe's Attack by two steps.
+Description = Upon entry, this Pokémon lowers each near foe's Attack by two steps.
 #-------------------------------
 [IRONBARBS]
 Name = Iron Barbs
@@ -405,7 +405,7 @@ Flags = SandstormSynergy
 #-------------------------------
 [SANDSTREAM]
 Name = Sand Stream
-Description = Summons a sandstorm for four turns upon entry.
+Description = This Pokémon summons a sandstorm for four turns upon entry.
 Flags = SandstormSynergy
 #-------------------------------
 [SAPSIPPER]
@@ -466,7 +466,7 @@ Description = Doubles this Pokémon's critical hit chance of random crit moves. 
 #-------------------------------
 [SNOWWARNING]
 Name = Snow Warning
-Description = Summons hail for four turns upon entry.
+Description = This Pokémon summons hail for four turns upon entry.
 Flags = HailSynergy
 #-------------------------------
 [SOLARPOWER]

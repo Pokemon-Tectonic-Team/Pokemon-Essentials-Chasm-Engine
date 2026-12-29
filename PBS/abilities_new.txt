@@ -684,7 +684,7 @@ Description = Upon entry, this Pokémon gains your choice of Fighting-, Dark-, o
 #-------------------------------
 [FASCINATE]
 Name = Fascinate
-Description = Upon entry, lowers each near foe's Sp. Atk by two steps.
+Description = Upon entry, this Pokémon lowers each near foe's Sp. Atk by two steps.
 #-------------------------------
 [FASHIONABLE]
 Name = Fashionable
