@@ -124,7 +124,7 @@ Description = Attacks this Pokémon uses that don't share a type with it are boo
 #-------------------------------
 [AUTOPILOT]
 Name = Auto-Pilot
-Description = At the start of every 5th turn, it forcibly switches into battle. When it does, raises its highest stat by two steps.
+Description = This Pokémon switches into battle at the start of every 5th turn. When it does, raises its highest stat by two steps.
 #-------------------------------
 [AUTOSTRUCTURE]
 Name = Auto-Structure
@@ -684,7 +684,7 @@ Description = Upon entry, this Pokémon gains your choice of Fighting-, Dark-, o
 #-------------------------------
 [FASCINATE]
 Name = Fascinate
-Description = Upon entry, lowers each near foe's Sp. Atk by two steps.
+Description = Upon entry, this Pokémon lowers each near foe's Sp. Atk by two steps.
 #-------------------------------
 [FASHIONABLE]
 Name = Fashionable
@@ -768,7 +768,7 @@ Description = Boosts the power of this Pokémon's priority moves by 30%.
 #-------------------------------
 [FITTOSURVIVE]
 Name = Fit to Survive
-Description = Upon entry, summons Natural Protection for eight turns.
+Description = Upon entry, summons Natural Protection on this Pokémon's side for eight turns.
 #-------------------------------
 [FLASHFREEZE]
 Name = Flash Freeze
@@ -851,12 +851,12 @@ Flags = HailSynergy
 #-------------------------------
 [FROSTSCATTER]
 Name = Frost Scatter
-Description = Summons hail for four turns when hit by an attack.
+Description = This Pokémon summons hail for four turns when hit by an attack.
 Flags = HailSynergy
 #-------------------------------
 [FRUSTRATE]
 Name = Frustrate
-Description = Upon entry, lowers each near foe's Speed by two steps.
+Description = Upon entry, this Pokémon lowers each near foe's Speed by two steps.
 #-------------------------------
 [FUELHUNGRY]
 Name = Fuel Hungry
@@ -971,7 +971,7 @@ Description = This Pokémon deals 30% more damage with "two to five" multi-hit m
 #-------------------------------
 [HARBINGER]
 Name = Harbinger
-Description = Summons eclipse for four turns upon entry.
+Description = This Pokémon summons eclipse for four turns upon entry.
 Flags = EclipseSynergy
 #-------------------------------
 [HARDFALL]
@@ -1148,7 +1148,7 @@ Flags = Immutable
 #-------------------------------
 [INDESTRUCTIBLE]
 Name = Indestructible
-Description = After this Pokémon is being attacked, gains immunity to that move's type but loses other morphed immunities.
+Description = After this Pokémon is attacked, it gains immunity to that move's type, but loses other morphed immunities.
 #-------------------------------
 [INDUSTRIALIZE]
 Name = Industrialize
@@ -1172,7 +1172,7 @@ Description = Upon entry, blinds all foes.
 #-------------------------------
 [INNERHEAT]
 Name = Inner Heat
-Description = Summons sunshine for four turns when hit by an attack.
+Description = This Pokémon summons sunshine for four turns when hit by an attack.
 Flags = SunshineSynergy
 #-------------------------------
 [INSCRUTABLEORDERS]
@@ -1240,7 +1240,7 @@ Description = If an attack lowers this Pokémon's HP below half, the attacker be
 #-------------------------------
 [KARMICBALANCE]
 Name = Karmic Balance
-Description = After attacks, lower offensive- and raise defensive stats by two steps. After status moves, do the opposite.
+Description = Lower its offensive- and raise defensive stats by two steps after this Pokémon's attacks. Do the inverse for status moves.
 Flags = ForceSignature
 #-------------------------------
 [KELPLINK]
@@ -1349,7 +1349,7 @@ Description = Sets a Sanctuary for four turns upon entry.
 #-------------------------------
 [LUNARIOT]
 Name = Luna Riot
-Description = Summons moonglow for four turns when hit by an attack.
+Description = This Pokémon summons moonglow for four turns when hit by an attack.
 Flags = MoonglowSynergy
 #-------------------------------
 [LUNATIC]
@@ -1478,7 +1478,7 @@ Flags = MoonglowSynergy
 #-------------------------------
 [MOONGAZE]
 Name = Moon Gaze
-Description = Summons moonglow for four turns upon entry.
+Description = This Pokémon summons moonglow for four turns upon entry.
 Flags = MoonglowSynergy
 #-------------------------------
 [MOONPRISMPOWER]
@@ -1966,7 +1966,7 @@ Flags = SandstormSynergy
 #-------------------------------
 [SANDBURST]
 Name = Sand Burst
-Description = Summons a sandstorm for four turns when hit by an attack.
+Description = This Pokémon summons a sandstorm for four turns when hit by an attack.
 Flags = SandstormSynergy
 #-------------------------------
 [SANDRECONSTRUCTION]
@@ -2275,7 +2275,7 @@ Flags = ForceSignature,SandstormSynergy
 #-------------------------------
 [STORMBRINGER]
 Name = Stormbringer
-Description = Summons rainstorm for four turns when hit by an attack.
+Description = This Pokémon summons rainstorm for four turns when hit by an attack.
 Flags = RainstormSynergy
 #-------------------------------
 [STORMTOTEM]
@@ -2356,7 +2356,7 @@ Flags = SunshineSynergy
 #-------------------------------
 [SUNEATER]
 Name = Sun Eater
-Description = Summons eclipse for four turns when hit by an attack.
+Description = This Pokémon summons eclipse for four turns when hit by an attack.
 Flags = EclipseSynergy
 #-------------------------------
 [SUPERALLOY]
