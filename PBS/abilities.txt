@@ -37,7 +37,7 @@ Description = When this Pokémon eats a Berry, it restores 33% of its max health
 #-------------------------------
 [CHILLINGNEIGH]
 Name = Chilling Neigh
-Description = Raises this Pokémon's Attack after knocking out any Pokémon.
+Description = Raises this Pokémon's Attack by two steps after knocking out any Pokémon.
 #-------------------------------
 [CHLOROPHYLL]
 Name = Chlorophyll
@@ -194,7 +194,7 @@ Flags = ChoiceLocking
 #-------------------------------
 [GRIMNEIGH]
 Name = Grim Neigh
-Description = Raises this Pokémon's Sp. Atk after knocking out any Pokémon.
+Description = Raises this Pokémon's Sp. Atk by two steps after knocking out any Pokémon.
 #-------------------------------
 [HEAVYMETAL]
 Name = Heavy Metal
@@ -280,7 +280,7 @@ Description = This Pokémon is immune to Electric-type moves and boosts Speed in
 #-------------------------------
 [MOXIE]
 Name = Moxie
-Description = Raises this Pokémon's Attack after knocking out any Pokémon.
+Description = Raises this Pokémon's Attack by two steps after knocking out any Pokémon.
 #-------------------------------
 [MULTISCALE]
 Name = Multiscale

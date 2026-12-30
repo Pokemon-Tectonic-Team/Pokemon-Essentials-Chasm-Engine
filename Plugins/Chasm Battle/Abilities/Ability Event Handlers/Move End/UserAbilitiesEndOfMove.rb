@@ -8,7 +8,7 @@ BattleHandlers::UserAbilityEndOfMove.add(:MOXIE,
       numFainted = 0
       targets.each { |b| numFainted += 1 if b.damageState.fainted }
       next if numFainted == 0
-      user.tryRaiseStat(:ATTACK, user, increment: numFainted, ability: ability)
+      user.tryRaiseStat(:ATTACK, user, increment: numFainted * 2, ability: ability)
   }
 )
 
@@ -18,7 +18,7 @@ BattleHandlers::UserAbilityEndOfMove.add(:HUBRIS,
       numFainted = 0
       targets.each { |b| numFainted += 1 if b.damageState.fainted }
       next if numFainted == 0
-      user.tryRaiseStat(:SPECIAL_ATTACK, user, increment: numFainted, ability: ability)
+      user.tryRaiseStat(:SPECIAL_ATTACK, user, increment: numFainted * 2, ability: ability)
   }
 )
 

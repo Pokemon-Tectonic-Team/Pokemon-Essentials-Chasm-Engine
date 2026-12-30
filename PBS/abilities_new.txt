@@ -1077,7 +1077,7 @@ Description = This Pokémon's Normal-type attacks become spread and drain 33% HP
 #-------------------------------
 [HUBRIS]
 Name = Hubris
-Description = Raises this Pokémon's Sp. Atk after knocking out any Pokémon.
+Description = Raises this Pokémon's Sp. Atk by two steps after knocking out any Pokémon.
 #-------------------------------
 [HUGGABLE]
 Name = Huggable
