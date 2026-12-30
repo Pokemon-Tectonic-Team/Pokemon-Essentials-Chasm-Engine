@@ -6,6 +6,7 @@ import socket
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import cable_club_v19 as cc
@@ -234,13 +235,18 @@ class PartyValidationTest(unittest.TestCase):
         self.assertEqual(self.validate(self.party("RAICHU", 2)), ["RAICHU | Invalid form: 2"])
 
 
+def server_without_data():
+    """A server with empty PBS files and no rules."""
+    with tempfile.TemporaryDirectory() as pbs_dir:
+        for name in (*PartyValidationTest.PBS_FILES, "pokemon_server"):
+            with open(os.path.join(pbs_dir, f"{name}.txt"), "w", encoding="utf-8") as f:
+                f.write("")
+        return cc.Server("127.0.0.1", 0, pbs_dir, os.path.join(pbs_dir, "no_rules"))
+
+
 class ServerReceiveTest(unittest.TestCase):
     def setUp(self):
-        with tempfile.TemporaryDirectory() as pbs_dir:
-            for name in (*PartyValidationTest.PBS_FILES, "pokemon_server"):
-                with open(os.path.join(pbs_dir, f"{name}.txt"), "w", encoding="utf-8") as f:
-                    f.write("")
-            self.server = cc.Server("127.0.0.1", 0, pbs_dir, os.path.join(pbs_dir, "no_rules"))
+        self.server = server_without_data()
         self.messages = []
         self.server.handlers[cc.Connecting] = lambda _s, _st, message: self.messages.append(message)
         self.listener = socket.create_server(("127.0.0.1", 0))
@@ -264,6 +270,52 @@ class ServerReceiveTest(unittest.TestCase):
         self.assertEqual(self.messages, [b"one"])
         self.receive(b"o\n")
         self.assertEqual(self.messages, [b"one", b"two"])
+
+
+class PeerDisconnectTest(unittest.TestCase):
+    """One player's connection fails while their peer's is waiting in the same pass of the loop."""
+
+    def setUp(self):
+        self.server = server_without_data()
+        self.client, self.own = socket.socketpair()
+        self.peer_client, self.peer = socket.socketpair()
+        stream = cc.RandomStream(CountingRng())
+        for s, peer in ((self.own, self.peer), (self.peer, self.own)):
+            st = self.server.clients[s] = cc.State(("127.0.0.1", 0))
+            st.state = cc.Connected(peer, stream)
+            st.send_buffer = b"waiting\n"
+
+    def tearDown(self):
+        for s in (self.client, self.own, self.peer_client, self.peer):
+            s.close()
+
+    def loop_with(self, readable=(), writeable=(), errors=()):
+        """Run one pass of the loop, with select returning these sockets."""
+        with mock.patch.object(cc.select, "select", return_value=(readable, writeable, errors)):
+            self.server.loop(None)
+
+    def test_a_peer_waiting_to_be_read_is_skipped(self):
+        self.client.close()
+        self.loop_with(readable=[self.own, self.peer])
+        self.assertEqual(self.server.clients, {})
+
+    def test_a_peer_waiting_to_be_written_to_is_skipped(self):
+        self.own.shutdown(socket.SHUT_WR)  # makes the send fail
+        self.loop_with(writeable=[self.own, self.peer])
+        self.assertEqual(self.server.clients, {})
+
+    def test_a_peer_waiting_after_a_socket_error_is_skipped(self):
+        self.loop_with(readable=[self.peer], writeable=[self.peer], errors=[self.own])
+        self.assertEqual(self.server.clients, {})
+
+    def test_a_connection_that_times_out_is_disconnected_with_its_peer(self):
+        timed_out = mock.Mock()
+        timed_out.recv.side_effect = TimeoutError("timed out")
+        self.server.clients[timed_out] = self.server.clients.pop(self.own)
+        peer_st = self.server.clients[self.peer]
+        peer_st.state = peer_st.state._replace(peer=timed_out)
+        self.loop_with(readable=[timed_out])
+        self.assertEqual(self.server.clients, {})
 
 
 if __name__ == "__main__":

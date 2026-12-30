@@ -271,8 +271,12 @@ class Server:
             else:
                 self.disconnect(s)
 
+        # Disconnecting a client disconnects its peer too, so a socket select returned
+        # may no longer be a client by the time its turn comes.
         for s in writeable:
-            st = self.clients[s]
+            st = self.clients.get(s)
+            if st is None:
+                continue
             try:
                 n = s.send(st.send_buffer)
             except Exception as e:  # noqa: BLE001 - any failed send drops that client, not the server
@@ -289,11 +293,13 @@ class Server:
                 st = self.clients[s] = State(address)
                 log.info("%s: connect", st)
             else:
-                st = self.clients[s]
+                st = self.clients.get(s)
+                if st is None:
+                    continue
                 try:
                     recvd = s.recv(4096)
-                except ConnectionResetError:
-                    self.disconnect(s)
+                except OSError as e:
+                    self.disconnect(s, str(e))
                 else:
                     if recvd:
                         # The last piece has no newline yet; buffer it.
