@@ -242,11 +242,9 @@ class CableClubConnectingTest < Minitest::Test
     include RulesHelpers
     include CableClubSessionFakes
 
-    PokemonGlobal = Struct.new(:last_partner_id)
-
     def setup
         setup_party
-        $PokemonGlobal = PokemonGlobal.new
+        $PokemonGlobal = PokemonGlobalMetadata.allocate
         @scene = ScriptedScene.new
         @screen = HubScreen.new(@scene)
         @messages = []
@@ -270,6 +268,41 @@ class CableClubConnectingTest < Minitest::Test
 
         assert_equal [true, ["Thank you for using the Cable Club. We hope to see you again soon."], "54321"],
             [left, @scene.shown, $PokemonGlobal.last_partner_id]
+    end
+
+    # Tries to connect with two friends saved, picking the given entry and
+    # typing typed if asked for an ID.
+    # @return [Array] the IDs connected to
+    def connected_picking(entry, typed: nil)
+        friends = $PokemonGlobal.cable_club_friends_list
+        friends.add("11111", "Val")
+        friends.add("22222", "Yezera")
+        $PokemonGlobal.last_partner_id = "99999"
+        connected = []
+        @screen.stub(:pbMessage, ->(_text, commands, _cancel) { commands.index(entry) }) do
+            @screen.stub(:pbEnterText, typed) do
+                @screen.stub(:pbConnectServer, ->(id) { connected.push(id) }) { @screen.pbAttemptConnection }
+            end
+        end
+        connected
+    end
+
+    # The ID last connected to is the one offered as a friend after a battle.
+    def test_a_saved_friend_can_be_connected_to_by_name
+        assert_equal [["22222"], "22222"], [connected_picking("Yezera (22222)"), $PokemonGlobal.last_partner_id]
+    end
+
+    def test_an_id_can_still_be_typed_with_friends_saved
+        assert_equal [["54321"], "54321"], [connected_picking("Enter ID", typed: "54321"), $PokemonGlobal.last_partner_id]
+    end
+
+    def test_cancelling_the_choice_of_partner_connects_to_nobody
+        assert_equal [[], [], "99999"], [connected_picking("Cancel"), @scene.shown, $PokemonGlobal.last_partner_id]
+    end
+
+    def test_an_invalid_typed_id_connects_to_nobody
+        assert_equal [[], ["Please enter a valid trainer ID of 5 digits."], "99999"],
+            [connected_picking("Enter ID", typed: "123"), @scene.shown, $PokemonGlobal.last_partner_id]
     end
 
     def test_a_party_the_server_refuses_is_shown_with_its_issues
@@ -392,13 +425,17 @@ class CableClubBattleTest < Minitest::Test
     include RulesHelpers
     include CableClubSessionFakes
 
+    # The partner is already a friend, so no battle ends in an offer to save them.
     def setup
         setup_party
+        $PokemonGlobal = PokemonGlobalMetadata.allocate
+        $PokemonGlobal.last_partner_id = "54321"
+        $PokemonGlobal.cable_club_friends_list.add("54321", "Val")
         @scene = ScriptedScene.new
     end
 
     def teardown
-        $Trainer = $PokemonTemp = nil
+        $Trainer = $PokemonTemp = $PokemonGlobal = nil
     end
 
     def team_screen = HubScreen.new(@scene, battle_settings: [["Doubles", "Two at once", PokemonOnlineRules.new], 0])
@@ -478,6 +515,86 @@ class CableClubBattleTest < Minitest::Test
         end
 
         assert_equal [[$Trainer.party, %i[first second]], [:resync], []], [sides, resynced, screen.menus]
+    end
+end
+
+# Offering to save the partner to the Friends List after a battle.
+class CableClubSaveFriendTest < Minitest::Test
+    include RulesHelpers
+    include CableClubSessionFakes
+
+    def setup
+        setup_party
+        $PokemonGlobal = PokemonGlobalMetadata.allocate
+        $PokemonGlobal.last_partner_id = "54321"
+        @friends = $PokemonGlobal.cable_club_friends_list
+        @screen = HubScreen.new(ScriptedScene.new, partner_party: [])
+        @asked = []
+    end
+
+    def teardown
+        $Trainer = $PokemonTemp = $PokemonGlobal = nil
+    end
+
+    # Fights a battle, answering the offer with save and the name prompt with name.
+    def battle(save: true, name: "Val", desynced: false)
+        @screen.instance_variable_set(:@battle_settings, [["Doubles", "", PokemonOnlineRules.new], 0])
+        @screen.stub(:pbConfirmMessage, ->(text) { @asked.push(text) && save }) do
+            @screen.stub(:pbEnterText, name) do
+                @screen.stub(:pbMessage, nil) do
+                    @screen.stub(:pbResync, nil) do
+                        CableClub.stub(:do_battle, desynced) { @screen.do_battle(connection, nil, nil) }
+                    end
+                end
+            end
+        end
+    end
+
+    def test_the_partner_is_saved_under_the_name_given
+        battle(name: "Valerie")
+
+        assert_equal [["Save Val to your Friends List?"], ["Valerie (54321)"], [:choose_activity]],
+            [@asked, @friends.labels, @screen.menus]
+    end
+
+    def test_clearing_the_name_saves_the_partner_s_own
+        battle(name: "")
+
+        assert_equal ["Val (54321)"], @friends.labels
+    end
+
+    def test_declining_is_not_asked_again_after_a_rematch
+        2.times { battle(save: false) }
+
+        assert_equal [1, true], [@asked.length, @friends.empty?]
+    end
+
+    def test_a_listed_partner_is_not_offered
+        @friends.add("54321", "Valerie")
+        battle
+
+        assert_equal [[], ["Valerie (54321)"]], [@asked, @friends.labels]
+    end
+
+    def test_message_codes_in_the_partner_s_name_are_neither_shown_nor_saved
+        @screen.instance_variable_set(:@partner_name, "\\me[Val]")
+        battle(name: "")
+
+        assert_equal [["Save me[Val] to your Friends List?"], ["me[Val] (54321)"]], [@asked, @friends.labels]
+    end
+
+    # B still held from declining would otherwise ask to disconnect.
+    def test_the_activity_menu_waits_for_b_to_be_released
+        held = [true, true, false]
+        Input.stub(:press?, ->(_button) { held.shift }) { battle(save: false) }
+
+        assert_equal [[], [:choose_activity]], [held, @screen.menus]
+    end
+
+    def test_a_battle_that_desynced_offers_nothing
+        battle(desynced: true)
+
+        assert_empty @asked
     end
 end
 

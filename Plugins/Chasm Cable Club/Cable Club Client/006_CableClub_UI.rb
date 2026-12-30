@@ -243,6 +243,7 @@ class CableClubScreen
         @partner_chosen = nil
         @battle_settings = nil
         @local_rules = CableClub.load_local_rules
+        @offered_to_save_friend = false
     end
 
     def change_state(new_state)
@@ -334,15 +335,9 @@ class CableClubScreen
             return false
         end
         begin
-            msg = _ISPRINTF("Opponent's ID (Yours: {1:05d})", $Trainer.public_ID($Trainer.id))
-            partner_id = $PokemonGlobal.last_partner_id || ""
-            partner_id = pbEnterText(msg, 0, 5, partner_id)
-            if partner_id =~ /^[0-9]{5}$/
-                $PokemonGlobal.last_partner_id = partner_id
-            else
-                pbDisplay(_INTL("Please enter a valid trainer ID of 5 digits."))
-                return false
-            end
+            partner_id = pbChoosePartnerID
+            return false if !partner_id
+            $PokemonGlobal.last_partner_id = partner_id
             pbConnectServer(partner_id)
             raise Connection::Disconnected, "disconnected"
         rescue Connection::Disconnected => e
@@ -387,6 +382,25 @@ class CableClubScreen
         ensure
             pbHideMessageBox
         end
+    end
+
+    # The ID to connect to, or nil. With no friends saved, goes straight to typing one.
+    def pbChoosePartnerID
+        friends = $PokemonGlobal.cable_club_friends_list
+        return pbEnterPartnerID if friends.empty?
+        cmds = friends.labels + [_INTL("Enter ID"), _INTL("Cancel")]
+        msg = _ISPRINTF("Connect to whom? (Yours: {1:05d})", $Trainer.public_ID($Trainer.id))
+        command = pbMessage(msg, cmds, cmds.length)
+        return nil if command == cmds.length - 1
+        return friends.ids[command] || pbEnterPartnerID
+    end
+
+    def pbEnterPartnerID
+        msg = _ISPRINTF("Opponent's ID (Yours: {1:05d})", $Trainer.public_ID($Trainer.id))
+        partner_id = pbEnterText(msg, 0, 5, $PokemonGlobal.last_partner_id || "")
+        return partner_id if CableClubFriendsList.valid_id?(partner_id)
+        pbDisplay(_INTL("Please enter a valid trainer ID of 5 digits."))
+        return nil
     end
 
     def pbConnectServer(partner_id)
@@ -665,10 +679,34 @@ class CableClubScreen
             previewed_opponent_party: previewed_opponent_party, opponent_standby_party: @partner_party)
         @battle_settings = nil
         return pbResync(connection) if desynced
+        pbOfferSaveFriend
         if @client_id == 0
             choose_activity(connection)
         else
             await_choose_activity(connection)
+        end
+    end
+
+    # Offers to add an unlisted partner to the Friends List, once per connection. The name
+    # defaults to their trainer name, including if the player clears it.
+    def pbOfferSaveFriend
+        return if @offered_to_save_friend
+        @offered_to_save_friend = true
+        friends = $PokemonGlobal.cable_club_friends_list
+        partner_id = $PokemonGlobal.last_partner_id
+        return if friends.include?(partner_id)
+        pbHideMessageBox
+        partner_name = CableClubFriendsList.clean_name(@partner_name)
+        if pbConfirmMessage(_INTL("Save {1} to your Friends List?", partner_name))
+            name = pbEnterFriendName(partner_name)
+            name = partner_name if name.empty?
+            friends.add(partner_id, name)
+            pbMessage(_INTL("{1} was added to your Friends List.", name))
+        end
+        # Waiting for the partner's choice asks to disconnect if B is still held from here.
+        while Input.press?(Input::B)
+            Graphics.update
+            Input.update
         end
     end
 
