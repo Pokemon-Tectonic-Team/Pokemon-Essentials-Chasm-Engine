@@ -658,7 +658,11 @@ class CableClubScreen
         battle_rules = @battle_settings[0]
         party_player = team_order ? $Trainer.party.values_at(*team_order) : $Trainer.party
         party_partner = partner_order ? @partner_party.values_at(*partner_order) : @partner_party
-        desynced = CableClub.do_battle(connection, @client_id, battle_rules[2], party_player, partner, party_partner, opponent_standby_party: @partner_party)
+        # Team preview shows the partner's whole roster, so the Poké X-Ray's notes can list the
+        # Pokémon they then left out.
+        previewed_opponent_party = battle_rules[2].team_preview? ? @partner_party.clone : nil
+        desynced = CableClub.do_battle(connection, @client_id, battle_rules[2], party_player, partner, party_partner,
+            previewed_opponent_party: previewed_opponent_party, opponent_standby_party: @partner_party)
         @battle_settings = nil
         return pbResync(connection) if desynced
         if @client_id == 0

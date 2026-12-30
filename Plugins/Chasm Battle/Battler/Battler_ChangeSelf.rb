@@ -350,6 +350,7 @@ class PokeBattle_Battler
         pbShowFaintingMessage if showMessage
 
         unless @dummy
+            @battle.pbMarkShown(self) # The message above names it, ending any Illusion
             PBDebug.log("[Pokémon fainted] #{pbThis} (#{@index})") unless showMessage
             @battle.scene.pbFaintBattler(self) unless @battle.autoTesting
 

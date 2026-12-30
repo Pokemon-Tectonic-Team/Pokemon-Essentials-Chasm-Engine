@@ -86,12 +86,17 @@ class PokeBattle_CableClub < PokeBattle_Battle
 
     attr_reader :connection
     attr_reader :rngCalls
+    # The opponent's full team-preview roster (nil if team preview was off), so the Poké X-Ray's
+    # notes can list previewed Pokémon the opponent never sent out, marking them "Not Brought"
+    # once the pick cap is reached.
+    attr_reader :previewed_opponent_party
     # What a VS Recorder recording holds of the battle's decisions and rolls.
     attr_reader :recorded_choices, :recorded_switches, :recorded_options, :random
 
-    def initialize(connection, client_id, scene, player_party, opponent_party, opponent, opponent_standby_party: nil)
+    def initialize(connection, client_id, scene, player_party, opponent_party, opponent, previewed_opponent_party: nil, opponent_standby_party: nil)
         @connection = connection
         @client_id = client_id
+        @previewed_opponent_party = previewed_opponent_party
         # Disable custom backsprite feature because overriding the player Trainer messes with Tribes
         # online_back_check = GameData::TrainerType.player_back_sprite_filename($Trainer.online_trainer_type)
         # if online_back_check

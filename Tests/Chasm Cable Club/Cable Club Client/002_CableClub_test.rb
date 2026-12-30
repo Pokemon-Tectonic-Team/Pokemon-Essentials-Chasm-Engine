@@ -288,8 +288,9 @@ class CableClubDoBattleTest < Minitest::Test
     end
 
     # Runs do_battle over a battle whose start, after taking both Pokémon's items, runs outcome.
-    # The intro's style goes in @intro_styles, and the whole team the opponent was built with in
-    # @opponent_team. Building the battle sets the player's standby party, as the real one does.
+    # The intro's style goes in @intro_styles, and the opponent's previewed and whole teams that
+    # the battle was built with in @previewed_team and @opponent_team. Building the battle sets
+    # the player's standby party, as the real one does.
     def do_battle(outcome, single: true)
         battle = OnlineBattle.new(@log, lambda {
             [@mine, @theirs].each(&:removeItems)
@@ -310,14 +311,15 @@ class CableClubDoBattleTest < Minitest::Test
             :notify_desync => ->(_connection, error) { @log.push([:notified, error.message]) },
             :show_desync_report => ->(path) { @log.push([:report, path]) },
         }
-        build = lambda { |*, opponent_standby_party:|
+        build = lambda { |*, previewed_opponent_party:, opponent_standby_party:|
+            @previewed_team = previewed_opponent_party
             @opponent_team = opponent_standby_party
             $Trainer.standby_party = $Trainer.party
             battle
         }
         run = proc do
             CableClub.do_battle(:connection, 0, Rules.new(@log), [@mine], Partner.new("Win", "Lose"), [@theirs],
-                                opponent_standby_party: %i[picked benched])
+                                previewed_opponent_party: %i[previewed], opponent_standby_party: %i[picked benched])
         end
         stubbed = stubs.reduce(run) { |inner, (name, value)| proc { CableClub.stub(name, value, &inner) } }
         PokeBattle_CableClub.stub(:new, build, &stubbed)
@@ -342,10 +344,10 @@ class CableClubDoBattleTest < Minitest::Test
         assert_equal [true, expected], [desynced, @log]
     end
 
-    def test_the_battle_is_built_with_the_opponents_whole_team
+    def test_the_battle_is_built_with_the_opponents_previewed_and_whole_teams
         do_battle(-> {})
 
-        assert_equal %i[picked benched], @opponent_team
+        assert_equal [%i[previewed], %i[picked benched]], [@previewed_team, @opponent_team]
     end
 
     # Left set, it would be counted for tribes after the player's party is replaced.

@@ -140,6 +140,7 @@ class PokeBattle_Battle
         @luster            = [Array.new(@party1.length, false), Array.new(@party2.length, false)]
         @moveUsageCount    = [Array.new(@party1.length, {}), Array.new(@party2.length, {})]
         @usedInBattle      = [Array.new(@party1.length, false), Array.new(@party2.length, false)]
+        @shownPokemon      = {}.compare_by_identity # Keyed by each Pokémon shown (pbMarkShown)
         @successStates     = []
         @lastMoveUsed      = nil
         @lastMoveUser      = -1
@@ -235,7 +236,7 @@ class PokeBattle_Battle
         knownMovesArray = []
         @knownMoves[pokemon.personalID] = knownMovesArray
         pokemon.moves.each do |move|
-            next unless pokemon.boss? || aiAutoKnowsMove?(move, pokemon)
+            next unless pokemon.boss? || (!is_online? && aiAutoKnowsMove?(move, pokemon))
             knownMovesArray.push(move.id)
             unless is_online? # Prevent debug cheating online
                 echoln("Pokemon #{pokemon.name}'s move #{move.name} is known by the AI")

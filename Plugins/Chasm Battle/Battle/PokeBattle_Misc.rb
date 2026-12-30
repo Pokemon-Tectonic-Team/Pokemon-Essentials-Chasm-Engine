@@ -335,8 +335,19 @@ class PokeBattle_Battle
     end
 
     def pbSetSeen(battler)
-        return if !battler || !@internalBattle
+        return unless battler
+        pbMarkShown(battler)
+        return unless @internalBattle
         pbPlayer.pokedex.register(battler.displaySpecies, battler.displayGender, battler.displayForm)
+    end
+
+    # Unlike usedInBattle, counts a Pokémon disguised by Illusion as the one it looks like.
+    def pbMarkShown(battler)
+        @shownPokemon[battler.displayPokemon] = true
+    end
+
+    def pokemonShown?(pokemon)
+        return @shownPokemon.key?(pokemon)
     end
 
     def nextPickupUse
@@ -348,15 +359,27 @@ class PokeBattle_Battle
         return @commandPhasesThisRound.zero?
     end
 
+    # Normally only the player's reveals matter, since the AI uses this to react fairly to the
+    # human's hidden info and already has full knowledge of its own (NPC) side. Online,
+    # both sides are real players, so the opponent's reveals matter too, for the Poké X-Ray's
+    # note-taking display (PartyShowcaseRevealState.rb). Tracking them is safe, since no AI
+    # chooses for the opponent's side online: BattleDecisionSync::NetworkPeerBackend receives
+    # its choices. Reveals under an Illusion are left out online, as the notes would show them
+    # on the disguised Pokémon's own row and give it away.
+    def tracksRevealsOf?(battler)
+        return !battler.hiddenByIllusion? if is_online?
+        return battler.pbOwnedByPlayer?
+    end
+
     def aiLearnsAbility(battler, ability)
-        return unless battler.pbOwnedByPlayer?
+        return unless tracksRevealsOf?(battler)
         return if @knownAbilities[battler.pokemon.personalID].include?(ability)
         @knownAbilities[battler.pokemon.personalID].push(ability)
         echoln("[AI LEARNING] The AI is now aware of #{battler.pbThis(true)}'s ability #{ability}")
     end
 
     def aiLearnsPokemonAbility(pkmn, ownerIndex, ability)
-        return unless ownerIndex == 0
+        return unless ownerIndex == 0 || is_online?
         return if @knownAbilities[pkmn.personalID].include?(ability)
         @knownAbilities[pkmn.personalID].push(ability)
         echoln("[AI LEARNING] The AI is now aware of #{pkmn.name}'s ability #{ability}")
@@ -376,8 +399,13 @@ class PokeBattle_Battle
         end
     end
 
+    def aiKnownAbilities(pokemon)
+        initializeKnownAbilities(pokemon) unless @knownAbilities.include?(pokemon.personalID)
+        return @knownAbilities[pokemon.personalID]
+    end
+
     def aiLearnsItem(battler, item)
-        return unless battler.pbOwnedByPlayer?
+        return unless tracksRevealsOf?(battler)
         return if @knownItems[battler.pokemon.personalID].include?(item)
         @knownItems[battler.pokemon.personalID].push(item)
         echoln("[AI LEARNING] The AI is now aware of #{battler.pbThis(true)}'s item #{item}")
@@ -397,8 +425,13 @@ class PokeBattle_Battle
         end
     end
 
+    def aiKnownItems(pokemon)
+        initializeKnownItems(pokemon) unless @knownItems.include?(pokemon.personalID)
+        return @knownItems[pokemon.personalID]
+    end
+
     def aiSeesMove(battler, moveID)
-        return unless battler.pbOwnedByPlayer?
+        return unless tracksRevealsOf?(battler)
         return if battler.boss?
         moveID = moveID.id if moveID.is_a?(PokeBattle_Move)
         array = @knownMoves[battler.pokemon.personalID]

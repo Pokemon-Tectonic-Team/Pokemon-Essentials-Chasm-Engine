@@ -62,7 +62,7 @@ class PokeBattle_Battler
         # Caretaker bonus
         pbRecoverHP(@totalhp / 10.0, false, false, false) if hasTribeBonus?(:CARETAKER) && !fainted?
         # Reset form
-        @battle.peer.pbOnLeavingBattle(@battle, @pokemon, @battle.usedInBattle[idxOwnSide][@index / 2])
+        @battle.peer.pbOnLeavingBattle(@battle, @pokemon, @battle.usedInBattle[idxOwnSide][@pokemonIndex])
         # Treat self as fainted
         @hp = 0
         @fainted = true

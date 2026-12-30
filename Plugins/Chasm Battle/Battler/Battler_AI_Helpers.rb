@@ -93,7 +93,7 @@ class PokeBattle_Battler
     end
 
     def eachAIKnownMove
-        return if movesHiddenByIllusion?
+        return if hiddenByIllusion?
         knownMoveIDs = @battle.aiKnownMoves(@pokemon)
         getMoves.each do |move|
             next unless move
@@ -103,7 +103,7 @@ class PokeBattle_Battler
     end
 
     def eachAIKnownMoveWithIndex
-        return if movesHiddenByIllusion?
+        return if hiddenByIllusion?
         knownMoveIDs = @battle.aiKnownMoves(@pokemon)
         getMoves.each_with_index do |move, index|
             next unless move
@@ -112,8 +112,11 @@ class PokeBattle_Battler
         end
     end
 
-    def movesHiddenByIllusion?
+    # Whether its foe is still fooled about which Pokémon this is. The AI works it out from
+    # what it learns, but an online player only knows once the Illusion ends.
+    def hiddenByIllusion?
         return false unless effectActive?(:Illusion)
+        return true if @battle.is_online?
         return false unless pbOwnedByPlayer?
         return true unless aiKnowsIllusion?
         return false
@@ -355,7 +358,7 @@ class PokeBattle_Battler
             next if @battle.battleAI.aiPredictsFailure?(move, self, target)
             return move
         end
-        return nil
+        return false
     end
 
     def canChooseProtect?

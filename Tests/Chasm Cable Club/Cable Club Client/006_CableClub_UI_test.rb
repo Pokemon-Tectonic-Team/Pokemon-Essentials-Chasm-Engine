@@ -434,20 +434,39 @@ class CableClubBattleTest < Minitest::Test
 
     # The partner's whole team goes too, for counting tribes.
     def test_the_battle_is_fought_with_the_teams_in_their_chosen_orders
-        screen = HubScreen.new(@scene, partner_party: %i[first second third], battle_settings: [["Doubles", "", :rules], 0])
+        rules = PokemonOnlineRules.new
+        screen = HubScreen.new(@scene, partner_party: %i[first second third], battle_settings: [["Doubles", "", rules], 0])
         fought = nil
-        battle = lambda { |_connection, _client_id, rules, mine, partner, theirs, opponent_standby_party:|
-            fought = [rules, mine, partner.name, theirs, opponent_standby_party]
+        battle = lambda { |_connection, _client_id, battle_rules, mine, partner, theirs, opponent_standby_party:, **|
+            fought = [battle_rules, mine, partner.name, theirs, opponent_standby_party]
             false
         }
         CableClub.stub(:do_battle, battle) { screen.do_battle(connection, [0], [1, 0]) }
 
-        assert_equal [:rules, $Trainer.party, "Val", %i[second first], %i[first second third]], fought
+        assert_equal [rules, $Trainer.party, "Val", %i[second first], %i[first second third]], fought
         assert_equal [:choose_activity], screen.menus
     end
 
+    # For the Poké X-Ray, which may only list what the player has seen.
+    def test_the_battle_is_told_the_partners_whole_team_only_after_a_team_preview
+        previewed = [0, 30].map do |seconds|
+            rules = PokemonOnlineRules.new
+            rules.setTeamPreview(seconds)
+            screen = HubScreen.new(@scene, partner_party: %i[first second], battle_settings: [["Doubles", "", rules], 0])
+            seen = :not_fought
+            battle = lambda { |*, previewed_opponent_party:, **|
+                seen = previewed_opponent_party
+                false
+            }
+            CableClub.stub(:do_battle, battle) { screen.do_battle(connection, [0], [1]) }
+            seen
+        end
+
+        assert_equal [nil, %i[first second]], previewed
+    end
+
     def test_a_desync_in_battle_waits_for_the_partner_to_recover
-        screen = HubScreen.new(@scene, partner_party: %i[first second], battle_settings: [["Doubles", "", :rules], 0])
+        screen = HubScreen.new(@scene, partner_party: %i[first second], battle_settings: [["Doubles", "", PokemonOnlineRules.new], 0])
         sides = nil
         resynced = []
         battle = lambda { |_connection, _client_id, _rules, mine, _partner, theirs, **|
