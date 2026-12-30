@@ -242,24 +242,20 @@ class ItemClause
     def self.builder_args; []; end
 
     def isValid?(team)
-        items = []
-        team.each do |pkmn|
-            next if !pkmn || !pkmn.hasItem?
-            return false if items.include?(pkmn.firstItem)
-            items.push(pkmn.firstItem)
-        end
-        return true
+        return errorMessage(team).empty?
     end
 
     def errorMessage(team)
         errors = []
         seen = {}
         team.each do |pkmn|
-            next if !pkmn || !pkmn.hasItem?
-            if seen[pkmn.firstItem]
-                errors << _INTL("{1} and {2} can't both hold {3}.", seen[pkmn.firstItem].name, pkmn.name, GameData::Item.get(pkmn.firstItem).name)
-            else
-                seen[pkmn.firstItem] = pkmn
+            next if !pkmn
+            pkmn.items.uniq.each do |item|
+                if seen[item]
+                    errors << _INTL("{1} and {2} can't both hold {3}.", seen[item].name, pkmn.name, GameData::Item.get(item).name)
+                else
+                    seen[item] = pkmn
+                end
             end
         end
         return errors

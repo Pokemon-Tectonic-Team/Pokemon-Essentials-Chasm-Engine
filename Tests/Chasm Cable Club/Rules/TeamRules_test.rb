@@ -38,6 +38,21 @@ class TeamRulesTest < Minitest::Test
         assert_equal ["Sparky and Buzz can't both hold Soul Dew.", "X and Y can't both hold Leftovers."], ItemClause.new.errorMessage(team).sort
     end
 
+    def test_item_clause_finds_and_names_a_shared_second_item
+        create_item(id: :SITRUSBERRY)
+        team = [make_pokemon(:PIKACHU, name: "Sparky", item: :LEFTOVERS), make_pokemon(:CHARMANDER, name: "Buzz", item: :SITRUSBERRY)]
+        team.each { |pkmn| pkmn.giveItem(:SOULDEW) }
+
+        refute ItemClause.new.isValid?(team)
+        assert_equal ["Sparky and Buzz can't both hold Soul Dew."], ItemClause.new.errorMessage(team)
+    end
+
+    def test_item_clause_allows_different_items_empty_slots_and_no_items
+        team = [make_pokemon(:PIKACHU, item: :SOULDEW), nil, make_pokemon(:CHARMANDER, item: :LEFTOVERS), make_pokemon(:MEW), make_pokemon(:MEWTWO)]
+
+        assert ItemClause.new.isValid?(team)
+    end
+
     def test_species_clause_names_both_pokemon_and_the_species
         team = [make_pokemon(:PIKACHU, name: "Sparky"), make_pokemon(:PIKACHU, name: "Sparky2")]
 

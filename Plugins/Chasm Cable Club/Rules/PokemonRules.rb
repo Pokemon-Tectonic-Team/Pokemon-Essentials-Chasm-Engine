@@ -278,11 +278,12 @@ class BannedItemRestriction
     end
 
     def isValid?(pkmn)
-        return !pkmn.firstItem || !@itemlist.include?(pkmn.firstItem)
+        return !pkmn.items.intersect?(@itemlist)
     end
 
     def errorMessage(pkmn)
-        return [_INTL("{1} is holding {2}, which isn't allowed.", pkmn.name, GameData::Item.get(pkmn.firstItem).name)]
+        banned = pkmn.items & @itemlist
+        return banned.map { |item| _INTL("{1} is holding {2}, which isn't allowed.", pkmn.name, GameData::Item.get(item).name) }
     end
 end
 

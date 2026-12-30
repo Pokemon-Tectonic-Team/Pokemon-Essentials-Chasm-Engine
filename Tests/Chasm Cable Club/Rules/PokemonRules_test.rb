@@ -39,6 +39,23 @@ class PokemonRulesTest < Minitest::Test
         assert_equal ["Holder is holding Soul Dew, which isn't allowed."], BannedItemRestriction.new(:SOULDEW).errorMessage(holder)
     end
 
+    def test_banned_item_restriction_finds_and_names_a_banned_second_item
+        create_item(id: :LEFTOVERS)
+        holder = make_pokemon(:PIKACHU, name: "Holder", item: :LEFTOVERS)
+        holder.giveItem(:SOULDEW)
+        rule = BannedItemRestriction.new(:SOULDEW)
+
+        refute rule.isValid?(holder)
+        assert_equal ["Holder is holding Soul Dew, which isn't allowed."], rule.errorMessage(holder)
+    end
+
+    def test_banned_item_restriction_allows_other_items_and_none
+        create_item(id: :LEFTOVERS)
+        pokemon = [make_pokemon(:PIKACHU, item: :LEFTOVERS), make_pokemon(:PIKACHU)]
+
+        assert_equal([true, true], pokemon.map { |pkmn| BannedItemRestriction.new(:SOULDEW).isValid?(pkmn) })
+    end
+
     def test_maximum_level_restriction_shows_the_level
         tall = make_pokemon(:PIKACHU, name: "Tall", level: 65)
 
