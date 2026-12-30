@@ -827,7 +827,21 @@ class TeamPreviewTest < Minitest::Test
             @scene.pbPreviewTeam
         end
 
-        assert_equal "<ac>00:00", sprite("timer").text
+        assert_equal "00:00<r>Press ESC to skip", sprite("timer").text
+    end
+
+    def test_the_skip_hint_is_shown_beside_the_running_timer
+        @scene.pbStartScene(NPCTrainer.new("Luna", :PLAYER), @mine, NPCTrainer.new("Val", :PLAYER), @theirs, 90)
+        shown = nil
+        skip = lambda { |button|
+            shown = sprite("timer").text
+            button == Input::B
+        }
+        Time.stub(:now, @scene.instance_variable_get(:@start) + 20) do
+            Input.stub(:trigger?, skip) { @scene.pbPreviewTeam }
+        end
+
+        assert_equal "01:10<r>Press ESC to skip", shown
     end
 
     def test_the_battle_screen_shows_the_player_s_party_against_the_partner_s
