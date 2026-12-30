@@ -403,7 +403,7 @@ class PokeBattle_Battler
         @pokemon&.statusCount = 0
 
         # Reset form
-        @battle.peer.pbOnLeavingBattle(@battle, @pokemon, @battle.usedInBattle[idxOwnSide][@index / 2])
+        @battle.peer.pbOnLeavingBattle(@battle, @pokemon, @battle.usedInBattle[idxOwnSide][@pokemonIndex])
         @pokemon.makeUnmega if mega?
         @pokemon.makeUnprimal if primal?
 

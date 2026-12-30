@@ -384,7 +384,7 @@ class PokeBattle_Battle
         sendOuts.each do |b|
             @scene.pbResetMoveIndex(b[0])
             pbSetSeen(@battlers[b[0]])
-            @usedInBattle[b[0] & 1][b[0] / 2] = true
+            @usedInBattle[b[0] & 1][@battlers[b[0]].pokemonIndex] = true
         end
     end
 
