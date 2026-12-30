@@ -159,22 +159,18 @@ def pbDescribeLevelAdjustment(rules)
     return adjustment ? adjustment.class.builder_name : _INTL("None")
 end
 
+# Cancelling either prompt leaves both sizes as they were.
 def pbEditPartySize(rules)
-    params = ChooseNumberParams.new
-    params.setRange(1, Settings::MAX_PARTY_SIZE)
-    params.setInitialValue(rules.ruleset.minLength)
-    minValue = pbMessageChooseNumber(_INTL("Minimum party size"), params)
-    params.setRange(minValue, Settings::MAX_PARTY_SIZE)
-    params.setInitialValue([rules.ruleset.maxLength, minValue].max)
-    maxValue = pbMessageChooseNumber(_INTL("Maximum party size"), params)
+    minValue = pbPromptNumber(_INTL("Minimum party size"), 1, Settings::MAX_PARTY_SIZE, rules.ruleset.minLength)
+    return if !minValue
+    maxValue = pbPromptNumber(_INTL("Maximum party size"), minValue, Settings::MAX_PARTY_SIZE, rules.ruleset.maxLength)
+    return if !maxValue
     rules.setNumberRange(minValue, maxValue)
 end
 
 def pbEditTeamPreview(rules)
-    params = ChooseNumberParams.new
-    params.setRange(0, 999)
-    params.setInitialValue(rules.team_preview)
-    rules.setTeamPreview(pbMessageChooseNumber(_INTL("Team preview duration in seconds (0 to disable)"), params))
+    seconds = pbPromptNumber(_INTL("Team preview duration in seconds (0 to disable)"), 0, 999, rules.team_preview)
+    rules.setTeamPreview(seconds) if seconds
 end
 
 def pbEditBattleMode(rules)
@@ -286,18 +282,13 @@ end
 def pbPromptClauseArg(arg_type, label)
     case arg_type
     when :int
-        params = ChooseNumberParams.new
-        params.setRange(0, 9999)
-        return pbMessageChooseNumber(label, params)
+        return pbPromptNumber(label, 0, 9999)
     when :level
-        params = ChooseNumberParams.new
-        params.setRange(1, GameData::GrowthRate.max_level)
-        params.setInitialValue(GameData::GrowthRate.max_level)
-        return pbMessageChooseNumber(label, params)
+        max_level = GameData::GrowthRate.max_level
+        return pbPromptNumber(label, 1, max_level, max_level)
     when :tenths
-        params = ChooseNumberParams.new
-        params.setRange(1, 999)
-        return pbMessageChooseNumber(label, params) / 10.0
+        tenths = pbPromptNumber(label, 1, 999)
+        return tenths && (tenths / 10.0)
     when :species_list
         return pbPickMultiple(label, GameData::Species) { pbChooseSpeciesList }
     when :item_list
@@ -305,6 +296,16 @@ def pbPromptClauseArg(arg_type, label)
     when :move_list
         return pbPickMultiple(label, GameData::Move) { pbChooseMoveList }
     end
+end
+
+# Returns nil if cancelled. The range can't include negatives, as -1 marks a cancel.
+def pbPromptNumber(label, min, max, initial = min)
+    params = ChooseNumberParams.new
+    params.setRange(min, max)
+    params.setInitialValue(initial)
+    params.setCancelValue(-1)
+    number = pbMessageChooseNumber(label, params)
+    return number == -1 ? nil : number
 end
 
 # Collects IDs from the picker block, showing those picked so far. Cancelling

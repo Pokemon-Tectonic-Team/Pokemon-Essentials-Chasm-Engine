@@ -11,7 +11,7 @@ class CableClubRulesetBuilderTest < Minitest::Test
             Dir.chdir(dir) do
                 stub(:pbMessage, method(:answer_message)) do
                     stub(:pbConfirmMessage, ->(text) { @shown.push(text) && @answers.shift }) do
-                        stub(:pbMessageChooseNumber, ->(*) { @answers.shift }) do
+                        stub(:pbMessageChooseNumber, method(:answer_number)) do
                             stub(:pbEnterText, ->(*) { @answers.shift }) { super }
                         end
                     end
@@ -31,6 +31,12 @@ class CableClubRulesetBuilderTest < Minitest::Test
 
         wanted = @answers.shift
         commands.index { |command| command.start_with?(wanted) } || flunk("#{wanted} isn't in #{commands}")
+    end
+
+    # An answer of :cancelNumber gives what cancelling the number window returns, and :minNumber the lowest choice.
+    def answer_number(_text, params)
+        answer = @answers.shift
+        answer.is_a?(Symbol) ? params.public_send(answer) : answer
     end
 
     def edit(builder, *answers)
@@ -153,6 +159,40 @@ class CableClubRulesetBuilderTest < Minitest::Test
         stub(:pbChooseSpeciesList, nil) { pbAddClause(rules, :addPokemonRule, PokemonRuleMetadata.classes) }
 
         assert_empty rules.rules_hash[:pokemon]
+    end
+
+    def test_cancelling_a_number_prompt_backs_out_of_the_clause
+        @answers = [:cancelNumber] * 3
+        args = [TotalLevelRestriction, MaximumLevelRestriction, HeightRestriction].map { |klass| pbPromptClauseArgs(klass) }
+
+        assert_equal [nil, nil, nil], args
+    end
+
+    def test_cancelling_either_party_size_prompt_changes_neither_size
+        sizes = [[:cancelNumber], [3, :cancelNumber]].map do |answers|
+            rules = PokemonOnlineRules.new.setNumberRange(2, 4)
+            @answers = answers
+            pbEditPartySize(rules)
+            [rules.ruleset.minLength, rules.ruleset.maxLength, @answers]
+        end
+
+        assert_equal [[2, 4, []]] * 2, sizes
+    end
+
+    def test_cancelling_the_team_preview_prompt_keeps_its_length
+        rules = rules_with
+        rules.setTeamPreview(1200)
+        @answers = [:cancelNumber]
+        pbEditTeamPreview(rules)
+
+        assert_equal 1200, rules.team_preview
+    end
+
+    def test_the_lowest_number_of_a_prompt_can_be_chosen
+        @answers = [:minNumber] * 3
+        args = [TotalLevelRestriction, MaximumLevelRestriction, HeightRestriction].map { |klass| pbPromptClauseArgs(klass) }
+
+        assert_equal [[0], [1], [0.1]], args
     end
 
     def test_a_ruleset_missing_a_required_part_is_not_saved
