@@ -383,6 +383,13 @@ module CableClub
         return rules
     end
 
+    # The class called name in classes (a rule metadata module's list), or nil. Names come
+    # from files and other machines, so never look them up with const_get: that would let
+    # them build any class, such as File.
+    def self.find_rule_class(classes, name)
+        return classes.find { |klass| klass.name == name }
+    end
+
     def self.parse_battle_rule(record)
         name = record.str
         desc = record.str
@@ -393,11 +400,9 @@ module CableClub
         level_adjustment = record.nil_or(:str)
         if level_adjustment
             level_adjustment_data = level_adjustment.split(";")
-            level_adjustmentClass = level_adjustment_data.shift
+            level_adjustmentClass = find_rule_class(LevelAdjustmentMetadata.classes, level_adjustment_data.shift)
             level_adjustment_args = process_args_type_hint(*level_adjustment_data)
-            if Object.const_defined?(level_adjustmentClass)
-                rule.setLevelAdjustment(Kernel.const_get(level_adjustmentClass), *level_adjustment_args)
-            end
+            rule.setLevelAdjustment(level_adjustmentClass, *level_adjustment_args) if level_adjustmentClass
         end
         # battle mode
         battle_mode = record.nil_or(:str)
@@ -405,20 +410,16 @@ module CableClub
         # pokemon rules
         record.int.times do
             clause_data = record.str.split(";")
-            clauseClass = clause_data.shift
+            clauseClass = find_rule_class(PokemonRuleMetadata.classes, clause_data.shift)
             clause_args = process_args_type_hint(*clause_data)
-            if Object.const_defined?(clauseClass)
-                rule.addPokemonRule(Kernel.const_get(clauseClass), *clause_args)
-            end
+            rule.addPokemonRule(clauseClass, *clause_args) if clauseClass
         end
         # team rules
         record.int.times do
             clause_data = record.str.split(";")
-            clauseClass = clause_data.shift
+            clauseClass = find_rule_class(TeamRuleMetadata.classes, clause_data.shift)
             clause_args = process_args_type_hint(*clause_data)
-            if Object.const_defined?(clauseClass)
-                rule.addTeamRule(Kernel.const_get(clauseClass), *clause_args)
-            end
+            rule.addTeamRule(clauseClass, *clause_args) if clauseClass
         end
         return [name, desc, rule]
     end
@@ -611,12 +612,13 @@ module CableClub
     end
 
     # Adds each clause through add_method (:addPokemonRule or :addTeamRule), skipping
-    # rule classes this build lacks and adding their names to unknown.
-    def self.add_rule_clauses(rules, add_method, clauses, unknown = [])
+    # rule classes not in classes and adding their names to unknown.
+    def self.add_rule_clauses(rules, add_method, classes, clauses, unknown = [])
         clauses.each do |clause|
             class_name, args = parse_rule_clause(clause)
-            if Object.const_defined?(class_name)
-                rules.send(add_method, Kernel.const_get(class_name), *args)
+            klass = find_rule_class(classes, class_name)
+            if klass
+                rules.send(add_method, klass, *args)
             else
                 unknown.push(class_name)
             end
@@ -636,16 +638,17 @@ module CableClub
         rules.setTeamPreview((data["TeamPreview"].first || "0").to_i)
         rules.setNumberRange(*parse_party_size(data["PartySize"].first))
         if !data["LevelAdjustment"].empty?
-            level_adjustmentClass, level_adjustment_args = parse_rule_clause(data["LevelAdjustment"].first)
-            if Object.const_defined?(level_adjustmentClass)
-                rules.setLevelAdjustment(Kernel.const_get(level_adjustmentClass), *level_adjustment_args)
+            class_name, level_adjustment_args = parse_rule_clause(data["LevelAdjustment"].first)
+            level_adjustmentClass = find_rule_class(LevelAdjustmentMetadata.classes, class_name)
+            if level_adjustmentClass
+                rules.setLevelAdjustment(level_adjustmentClass, *level_adjustment_args)
             else
-                unknown.push(level_adjustmentClass)
+                unknown.push(class_name)
             end
         end
         rules.setBattleMode(data["BattleMode"].first.downcase) if !data["BattleMode"].empty?
-        add_rule_clauses(rules, :addPokemonRule, data["PokemonRules"], unknown)
-        add_rule_clauses(rules, :addTeamRule, data["TeamRules"], unknown)
+        add_rule_clauses(rules, :addPokemonRule, PokemonRuleMetadata.classes, data["PokemonRules"], unknown)
+        add_rule_clauses(rules, :addTeamRule, TeamRuleMetadata.classes, data["TeamRules"], unknown)
         return [name, desc, rules]
     end
 

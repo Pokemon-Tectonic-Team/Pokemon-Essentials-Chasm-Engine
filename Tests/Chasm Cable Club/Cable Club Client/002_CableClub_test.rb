@@ -459,6 +459,18 @@ class CableClubRulesetWireTest < Minitest::Test
 
         assert_equal rules.rules_hash, sent.rules_hash
     end
+
+    def test_a_sent_ruleset_builds_only_rule_classes
+        Dir.mktmpdir do |dir|
+            path = "#{dir}/made"
+            file_clause = [File, *CableClub.apply_args_type_hint(path, "w")]
+            rules = PokemonOnlineRules.new
+            rules.rules_hash.merge!(level_adjust: file_clause, pokemon: [file_clause], team: [file_clause])
+            _name, _desc, sent = CableClub.parse_battle_rule(RecordParser.new(wire_line(["Bad", "x", rules])))
+
+            assert_equal [PokemonOnlineRules.new.rules_hash, false], [sent.rules_hash, File.exist?(path)]
+        end
+    end
 end
 
 # The trade, party and summary screens a session opens, each behind a fade.
@@ -598,6 +610,24 @@ class CableClubRuleFilesTest < Minitest::Test
         RULE
 
         assert_equal [MaximumLevelRestriction, BannedSpeciesRestriction], rules.rules_hash[:pokemon].map(&:first)
+    end
+
+    def test_a_file_builds_only_rule_classes_of_each_key_s_kind
+        File.write("cup.rules", <<~RULE)
+            [Bad Cup]
+            Description = x
+            PartySize = 1,6
+            LevelAdjustment = File,"made","w"
+            PokemonRules = File,"made","w"
+            PokemonRules = SpeciesClause
+            TeamRules = File,"made","w"
+            TeamRules = NoLegendaryRestriction
+        RULE
+        unknown = []
+        _name, _desc, rules = CableClub.load_rule_file("cup.rules", unknown)
+
+        assert_equal [PokemonOnlineRules.new.rules_hash, %w[File File SpeciesClause File NoLegendaryRestriction], false],
+            [rules.rules_hash, unknown, File.exist?("made")]
     end
 
     def test_a_file_is_read_as_utf_8_with_or_without_a_byte_order_mark

@@ -23,7 +23,8 @@
 # :species_list/:item_list/:move_list are picked via the Debug menu's
 # species/item/move pickers, looped to build up a list. Extending
 # PokemonRuleMetadata registers the class into PokemonRuleMetadata.classes
-# automatically, so that list never needs to be maintained by hand.
+# automatically, so that list never needs to be maintained by hand. A
+# .rules file or a ruleset sent over the network can only name classes in it.
 
 # Classes extend this to automatically register themselves into
 # PokemonRuleMetadata.classes - see the file header above.

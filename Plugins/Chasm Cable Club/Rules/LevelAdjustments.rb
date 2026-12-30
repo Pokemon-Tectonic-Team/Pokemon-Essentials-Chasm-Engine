@@ -17,7 +17,8 @@
 # (009_CableClub_RulesetBuilder.rb) - see PokemonRules.rb's header comment
 # for what these mean. Extending LevelAdjustmentMetadata registers the class
 # into LevelAdjustmentMetadata.classes automatically, so that list never needs
-# to be maintained by hand.
+# to be maintained by hand. A .rules file or a ruleset sent over the network
+# can only name classes in it.
 class LevelAdjustment
     # level is the level a subclass adjusts to, clamped to the game's range, or
     # nil for one that takes none.

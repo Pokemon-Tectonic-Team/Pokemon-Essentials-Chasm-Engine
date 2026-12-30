@@ -7,7 +7,6 @@
 # thing about that Pokemon which violates the rule, same contract as Cable
 # Club's PokemonRules.rb.
 
-# PokemonRules = StandardRestriction
 # Bans Pokemon with a base stat total of 600 or more, and Wynaut/Wobbuffet
 # specifically, but always allows Truant/Slow Start abilities and
 # Dragonite/Salamence/Tyranitar by name despite their BST. Matches the
@@ -41,7 +40,6 @@ class StandardRestriction
   end
 end
 
-# PokemonRules = LittleCupRestriction
 # Bans a few items/moves/species that would otherwise undermine a Little
 # Cup-style baby-Pokemon format: Berry Juice, Deep Sea Tooth, Sonic Boom,
 # Dragon Rage, and species whose evolution doesn't depend on level (so it

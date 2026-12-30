@@ -25,7 +25,8 @@
 # (009_CableClub_RulesetBuilder.rb) - see PokemonRules.rb's header comment
 # for what these mean. Extending TeamRuleMetadata registers the class into
 # TeamRuleMetadata.classes automatically, so that list never needs to be
-# maintained by hand.
+# maintained by hand. A .rules file or a ruleset sent over the network can
+# only name classes in it.
 
 # Classes extend this to automatically register themselves into
 # TeamRuleMetadata.classes - see the file header above.
