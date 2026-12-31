@@ -496,7 +496,8 @@ def getMultiStatUpEffectScore(statUpArray, user, target, fakeStepModifier: 0, ev
             end
         end
         score += totalIncrease.round
-        echoln("\t\t[EFFECT SCORING] The change to #{statSymbol} by #{debugStatIncreaseAmount} at step #{debugStep} #{totalIncrease < 0 ? "decreases" : "increases"} the score by #{totalIncrease.round}")
+        direction = totalIncrease < 0 ? "decreases" : "increases"
+        echoln("\t\t[EFFECT SCORING] The change to #{statSymbol} by #{debugStatIncreaseAmount} at step #{debugStep} #{direction} the score by #{totalIncrease.round}")
     end
 
     # Stat ups tend to be stronger on the first turn
@@ -618,7 +619,7 @@ def getMultiStatDownEffectScore(statDownArray, user, target, fakeStepModifier: 0
 
         score += scoreIncrease
 
-        echoln("\t\t[EFFECT SCORING] The change to #{statSymbol} by #{statDecreaseAmount} at step #{step} #{scoreIncrease < 0 ? "decreases" : "increases"} the score by #{scoreIncrease}")
+        echoln("\t\t[EFFECT SCORING] The change to #{statSymbol} by #{statDecreaseAmount} at step #{step} #{scoreIncrease < 0 ? 'decreases' : 'increases'} the score by #{scoreIncrease}")
     end
 
     score = stepAgnosticStatReductionScoreMods(target, score)
@@ -1182,6 +1183,51 @@ def getDisableEffectScore(target, duration)
     score = 15 * duration
     score *= 1.5 if target.trapped?
     return score
+end
+
+def getTauntEffectScore(user, target, duration = DEFAULT_TAUNT_DURATION)
+    return 0 if target.mentalBlockActiveAI?
+    unkownHate = target.unknownMovesCountAI
+    return 0 unless target.hasStatusMove? || unkownHate == 4
+    firstTurnScore = 0
+    lastingScore = 0
+
+    # AI taunts if it has no idea what target is doing
+    if unkownHate == 4
+        firstTurnScore = 50
+        lastingScore += 30
+    end
+
+    # Setup
+    if target.hasSetupStatusMove? && [-1, 2].include?(target.lastRoundMoveCategory) # No point stopping setup that already happened
+        firstTurnScore = 50
+        lastingScore += 30
+    end
+
+    # Hazard
+    if target.hasUseableStatusHazardMove?
+        firstTurnScore = 50
+        lastingScore += 30
+    end
+
+    # Recovery
+    if target.hasRecoveryMove?
+        if target.hp <= target.totalhp * 0.7
+            firstTurnScore = 50
+            lastingScore += 30
+        else
+            lastingScore += 25
+        end
+    end
+
+    if @battle.battleAI.userMovesFirst?(self, user, target)
+        firstTurnScore *= 2
+        firstTurnScore *= 1.3 if user.firstTurn? # Prevent hazards over setting them on lead
+    end
+
+    lastingScore *= (applyEffectDurationModifiers(getTauntTurns(target, duration), user) - 1)
+    # AI shouldnt taunt over kills
+    return [firstTurnScore + lastingScore, 220].min
 end
 
 def randomMovesEffectScore(user, move)

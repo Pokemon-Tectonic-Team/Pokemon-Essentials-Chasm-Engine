@@ -8,7 +8,7 @@ BattleHandlers::UserAbilityEndOfMove.add(:MOXIE,
       numFainted = 0
       targets.each { |b| numFainted += 1 if b.damageState.fainted }
       next if numFainted == 0
-      user.tryRaiseStat(:ATTACK, user, increment: numFainted, ability: ability)
+      user.tryRaiseStat(:ATTACK, user, increment: numFainted * 2, ability: ability)
   }
 )
 
@@ -18,7 +18,7 @@ BattleHandlers::UserAbilityEndOfMove.add(:HUBRIS,
       numFainted = 0
       targets.each { |b| numFainted += 1 if b.damageState.fainted }
       next if numFainted == 0
-      user.tryRaiseStat(:SPECIAL_ATTACK, user, increment: numFainted, ability: ability)
+      user.tryRaiseStat(:SPECIAL_ATTACK, user, increment: numFainted * 2, ability: ability)
   }
 )
 
@@ -418,6 +418,17 @@ BattleHandlers::UserAbilityEndOfMove.add(:HORDETACTICS,
       # AI learns ability if move spreads or drain happens
       user.aiLearnsAbility(ability) if !aiCheck && (targets.size > 1 || user.hp != user.totalhp)
       user.pbRecoverHPFromMultiDrain(targets, 0.33, user: user, ability: ability)
+  }
+)
+
+BattleHandlers::UserAbilityEndOfMove.add(:AFTERSHOCK,
+  proc { |_ability, user, targets, move, _battle, _switchedBattlers, _aiCheck|
+      next if user.dummy
+      next if user.effectActive?(:AftershockUsedFlag)
+      next unless move.damagingMove?
+      next unless move.calcTypes.include?(:GROUND)
+      user.effects[:AftershockMoveId] = move.id
+      user.effects[:AftershockTarget] = targets[0].index
   }
 )
 

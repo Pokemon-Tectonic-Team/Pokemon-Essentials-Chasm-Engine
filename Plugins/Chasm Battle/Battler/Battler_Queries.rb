@@ -835,7 +835,7 @@ class PokeBattle_Battler
     def pbDirectOpposing(unfaintedOnly = false)
         @battle.pbGetOpposingIndicesInOrder(@index).each do |i|
             next unless @battle.battlers[i]
-            break if unfaintedOnly && @battle.battlers[i].fainted?
+            next if unfaintedOnly && @battle.battlers[i].fainted?
             return @battle.battlers[i]
         end
         # Wanted an unfainted battler but couldn't find one; make do with a fainted
@@ -1060,7 +1060,8 @@ class PokeBattle_Battler
     end
 
     def mentalBlockActiveAI?
-        return hasActiveAbility?(GameData::Ability.getByFlag("MentalBlocking"))
+        return true if hasActiveAbilityAI?(:REJUVENATE) # Heals all mental effects at end of turn
+        return hasActiveAbilityAI?(GameData::Ability.getByFlag("MentalBlocking"))
     end
 
     def hasMentalEffect?

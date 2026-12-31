@@ -37,7 +37,7 @@ Description = When this Pokémon eats a Berry, it restores 33% of its max health
 #-------------------------------
 [CHILLINGNEIGH]
 Name = Chilling Neigh
-Description = Raises this Pokémon's Attack after knocking out any Pokémon.
+Description = Raises this Pokémon's Attack by two steps after knocking out any Pokémon.
 #-------------------------------
 [CHLOROPHYLL]
 Name = Chlorophyll
@@ -57,10 +57,6 @@ Flags = Immutable
 [COMPETITIVE]
 Name = Competitive
 Description = Raises this Pokémon's Sp. Atk by four steps when a stat is lowered by a foe.
-#-------------------------------
-[CONTRARY]
-Name = Contrary
-Description = Makes this Pokémon's stat changes have an opposite effect.
 #-------------------------------
 [COTTONDOWN]
 Name = Cotton Down
@@ -115,12 +111,12 @@ Description = This Pokémon's Dragon-type moves deal 50% more damage.
 #-------------------------------
 [DRIZZLE]
 Name = Drizzle
-Description = Summons rainstorm for four turns upon entry.
+Description = This Pokémon summons rainstorm for four turns upon entry.
 Flags = RainstormSynergy
 #-------------------------------
 [DROUGHT]
 Name = Drought
-Description = Summons sunshine for four turns upon entry.
+Description = This Pokémon summons sunshine for four turns upon entry.
 Flags = SunshineSynergy
 #-------------------------------
 [DRYSKIN]
@@ -198,7 +194,7 @@ Flags = ChoiceLocking
 #-------------------------------
 [GRIMNEIGH]
 Name = Grim Neigh
-Description = Raises this Pokémon's Sp. Atk after knocking out any Pokémon.
+Description = Raises this Pokémon's Sp. Atk by two steps after knocking out any Pokémon.
 #-------------------------------
 [HEAVYMETAL]
 Name = Heavy Metal
@@ -239,7 +235,7 @@ Flags = FlinchImmunity
 #-------------------------------
 [INTIMIDATE]
 Name = Intimidate
-Description = Upon entry, lowers each near foe's Attack by two steps.
+Description = Upon entry, this Pokémon lowers each near foe's Attack by two steps.
 #-------------------------------
 [IRONBARBS]
 Name = Iron Barbs
@@ -284,7 +280,7 @@ Description = This Pokémon is immune to Electric-type moves and boosts Speed in
 #-------------------------------
 [MOXIE]
 Name = Moxie
-Description = Raises this Pokémon's Attack after knocking out any Pokémon.
+Description = Raises this Pokémon's Attack by two steps after knocking out any Pokémon.
 #-------------------------------
 [MULTISCALE]
 Name = Multiscale
@@ -405,7 +401,7 @@ Flags = SandstormSynergy
 #-------------------------------
 [SANDSTREAM]
 Name = Sand Stream
-Description = Summons a sandstorm for four turns upon entry.
+Description = This Pokémon summons a sandstorm for four turns upon entry.
 Flags = SandstormSynergy
 #-------------------------------
 [SAPSIPPER]
@@ -466,7 +462,7 @@ Description = Doubles this Pokémon's critical hit chance of random crit moves. 
 #-------------------------------
 [SNOWWARNING]
 Name = Snow Warning
-Description = Summons hail for four turns upon entry.
+Description = This Pokémon summons hail for four turns upon entry.
 Flags = HailSynergy
 #-------------------------------
 [SOLARPOWER]

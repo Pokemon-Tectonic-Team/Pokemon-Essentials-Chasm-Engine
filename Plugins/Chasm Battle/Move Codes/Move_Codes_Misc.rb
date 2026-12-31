@@ -556,8 +556,8 @@ class PokeBattle_Move_RaiseTargetAtkSpAtk3TargetHitsSelfAdaptive < PokeBattle_Mo
         return score
     end
 
-    def calculateDamageForHitAI(user, target, types, baseDmg, numTargets, aiContext = nil)
-        damage = calculateDamageForHit(user, target, types, baseDmg, numTargets, true, aiContext)
+    def calculateDamageForHitAI(user, target, types, baseDmg, numTargets, aiContext = nil, hitIndex = 1)
+        damage = calculateDamageForHit(user, target, types, baseDmg, numTargets, true, aiContext, hitIndex)
         damage *= 1.75 unless targetIsUnaware?(target, aiCheck: true)
         return damage
     end
@@ -578,8 +578,8 @@ class PokeBattle_Move_TargetHitsSelfAdaptiveIfInMoonglow < PokeBattle_Move
         target.pbConfusionDamage(_INTL("{1} hurt itself in lunacy!", target.pbThis), false, selfHitBasePower(target.level))
     end
 
-    def calculateDamageForHitAI(user, target, types, baseDmg, numTargets, aiContext = nil)
-        damage = calculateDamageForHit(user, target, types, baseDmg, numTargets, true, aiContext)
+    def calculateDamageForHitAI(user, target, types, baseDmg, numTargets, aiContext = nil, hitIndex = 1)
+        damage = calculateDamageForHit(user, target, types, baseDmg, numTargets, true, aiContext, hitIndex)
         damage *= 1.75 if @battle.moonGlowing? && !targetIsUnaware?(target, aiCheck: true)
         return damage
     end

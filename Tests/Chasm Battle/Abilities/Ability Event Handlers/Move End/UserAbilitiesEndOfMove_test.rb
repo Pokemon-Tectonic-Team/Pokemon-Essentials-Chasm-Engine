@@ -1,10 +1,46 @@
 require_relative "../../../../support/test_helper"
 
-# Covers the handlers this file's Latias/Latios rework added or changed: EONASSIST and
-# PROBEWEAKNESS's splash.
+# Covers the handlers the Latias/Latios and Kyogre/Groudon reworks added or changed: EONASSIST,
+# PROBEWEAKNESS's splash and AFTERSHOCK.
 class UserAbilitiesEndOfMoveTest < Minitest::Test
     def trigger(ability, user, targets, move, battle)
         BattleHandlers.triggerUserAbilityEndOfMove(ability, user, targets, move, battle, [])
+    end
+
+    # AFTERSHOCK
+
+    # The effects of a user with the given keywords after it hits the battlers at indexes 3 and 1
+    # with Earthquake of the calculated types and category given.
+    def effects_after_earthquake(types: [:GROUND], category: 0, **user)
+        user = TestBattler.new(index: 0, **user)
+        targets = [3, 1].map { |index| TestBattler.new(index: index) }
+        move = make_move(id: :EARTHQUAKE, category: category)
+        move.stub(:calcTypes, types) { trigger(:AFTERSHOCK, user, targets, move, nil) }
+        user.effects
+    end
+
+    def test_aftershock_stores_a_damaging_ground_move_and_its_first_target
+        assert_equal({ AftershockMoveId: :EARTHQUAKE, AftershockTarget: 3 }, effects_after_earthquake)
+    end
+
+    def test_aftershock_stores_a_move_whose_second_type_is_ground
+        assert_equal :EARTHQUAKE, effects_after_earthquake(types: %i[FIRE GROUND])[:AftershockMoveId]
+    end
+
+    def test_aftershock_does_not_store_a_move_of_another_type
+        assert_empty effects_after_earthquake(types: [:FIRE])
+    end
+
+    def test_aftershock_does_not_store_a_status_move
+        assert_empty effects_after_earthquake(category: 2)
+    end
+
+    def test_an_aftershock_attack_does_not_store_another
+        assert_equal({ AftershockUsedFlag: true }, effects_after_earthquake(effects: { AftershockUsedFlag: true }))
+    end
+
+    def test_aftershock_stores_nothing_for_a_dummy_user
+        assert_empty effects_after_earthquake(dummy: true)
     end
 
     # EONASSIST
