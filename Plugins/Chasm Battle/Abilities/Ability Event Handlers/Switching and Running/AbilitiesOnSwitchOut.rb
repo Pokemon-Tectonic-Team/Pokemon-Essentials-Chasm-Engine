@@ -17,7 +17,8 @@ BattleHandlers::AbilityOnSwitchOut.add(:NATURALCURE,
 BattleHandlers::AbilityOnSwitchOut.add(:FLYBY,
   proc { |ability, battler, battle, _endOfBattle|
       next if battle.pbAllFainted?(battler.idxOpposingSide)
-      battle.forceUseMove(battler, :GUST, ability: ability)
+      target = battler.pbDirectOpposing(true)
+      battle.forceUseMove(battler, :GUST, target.index, ability: ability)
   }
 )
 
@@ -64,7 +65,8 @@ BattleHandlers::AbilityOnSwitchOut.add(:MAGMATRAIL,
 BattleHandlers::AbilityOnSwitchOut.add(:INSECTCOLLECTOR,
   proc { |ability, battler, battle, _endOfBattle|
       next if battle.pbAllFainted?(battler.idxOpposingSide)
-      battle.forceUseMove(battler, :COVET, ability: ability)
+      target = battler.pbDirectOpposing(true)
+      battle.forceUseMove(battler, :COVET, target.index, ability: ability)
   }
 )
 

@@ -1799,6 +1799,18 @@ Flags = CanProtect
 Description = The user attacks while balled up. This counts as a usage of Fury Cutter, Rock Roll, or Snowball.
 Animation = ROCKROLL
 #-------------------------------
+[PRECIPICEBLADES]
+Name = Precipice Blades
+Type = GROUND
+Category = Physical
+Power = 140
+Accuracy = 80
+TotalPP = 10
+Target = AllNearFoes
+FunctionCode = Invalid
+Flags = CanProtect,Slice
+Description = The user attacks its foes by manifesting the power of the land in fearsome blades of stone.
+#-------------------------------
 [ROTOTILLER]
 Name = Rototiller
 Type = GROUND
@@ -2815,6 +2827,18 @@ FunctionCode = Invalid
 Flags = CanProtect
 EffectChance = 50
 Description = The user attacks by spraying ink in the foe's face or eyes. It has a 50% chance to lower accuracy.
+#-------------------------------
+[ORIGINPULSE]
+Name = Origin Pulse
+Type = WATER
+Category = Special
+Power = 140
+Accuracy = 80
+TotalPP = 10
+Target = AllNearFoes
+FunctionCode = Invalid
+Flags = CanProtect,Pulse
+Description = The user attacks opposing Pokémon with a pulse of water which glows a deep and brilliant blue.
 #-------------------------------
 [RAIN]
 Name = rain
@@ -4348,6 +4372,18 @@ TotalPP = 10
 Target = NearFoe
 FunctionCode = Invalid
 Description = This attack deals 50 percent more damage if the target has any raised or lowered stat steps.
+#-------------------------------
+[DARKESTLARIAT]
+Name = Darkest Lariat
+Type = DARK
+Category = Physical
+Power = 85
+Accuracy = 100
+TotalPP = 10
+Target = NearOther
+FunctionCode = Invalid
+Flags = CanProtect
+Description = The user swings both arms and hits the target. Ignores the target's stat step changes.
 #-------------------------------
 [DARKVOID]
 Name = Dark Void

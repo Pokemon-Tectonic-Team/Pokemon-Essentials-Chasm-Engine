@@ -2026,18 +2026,6 @@ Flags = CanProtect
 EffectChance = 100
 Description = The user attacks by shooting a beam of mud at the target. It also lowers the target's Speed by two steps.
 #-------------------------------
-[PRECIPICEBLADES]
-Name = Precipice Blades
-Type = GROUND
-Category = Physical
-Power = 140
-Accuracy = 80
-TotalPP = 10
-Target = AllNearFoes
-FunctionCode = Basic
-Flags = CanProtect,Slice
-Description = The user attacks its foes by manifesting the power of the land in fearsome blades of stone.
-#-------------------------------
 [SANDSEARSTORM]
 Name = Sandsear Storm
 Type = GROUND
@@ -3653,18 +3641,6 @@ FunctionCode = LowerTargetDef1
 Flags = CanProtect
 EffectChance = 20
 Description = Slams into the target using an aquatic blast with a 20% chance to lower Defense.
-#-------------------------------
-[ORIGINPULSE]
-Name = Origin Pulse
-Type = WATER
-Category = Special
-Power = 140
-Accuracy = 80
-TotalPP = 10
-Target = AllNearFoes
-FunctionCode = Basic
-Flags = CanProtect,Pulse
-Description = The user attacks opposing Pokémon with a pulse of water which glows a deep and brilliant blue.
 #-------------------------------
 [RAZORSHELL]
 Name = Razor Shell
@@ -5314,18 +5290,6 @@ FunctionCode = LowerTargetDef1
 Flags = CanProtect,Biting
 EffectChance = 20
 Description = The user crunches up the target with sharp fangs. This has a 20% chance to lower Defense.
-#-------------------------------
-[DARKESTLARIAT]
-Name = Darkest Lariat
-Type = DARK
-Category = Physical
-Power = 85
-Accuracy = 100
-TotalPP = 10
-Target = NearOther
-FunctionCode = IgnoreTargetDefSpDefEvaStatStages
-Flags = CanProtect
-Description = The user swings both arms and hits the target. Ignores the target's stat step changes.
 #-------------------------------
 [DARKPULSE]
 Name = Dark Pulse

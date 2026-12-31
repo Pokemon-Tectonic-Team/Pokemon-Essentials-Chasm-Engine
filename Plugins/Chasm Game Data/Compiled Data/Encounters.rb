@@ -55,7 +55,8 @@ module GameData
         self.each do |data|
           yield data if data.version == version
           if version > 0
-            yield data if data.version == 0 && !self::DATA.has_key?([data.map, version])
+            trial_key = sprintf("%s_%d", data.map, version).to_sym
+            yield data if data.version == 0 && !self::DATA.has_key?(trial_key)
           end
         end
       end
