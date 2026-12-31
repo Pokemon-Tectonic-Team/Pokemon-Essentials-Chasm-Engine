@@ -31,7 +31,7 @@ class CableClubFriendsListTest < Minitest::Test
         list = list_of("11111" => "Val", "22222" => "Yezera")
         list.update_id("11111", "22222")
 
-        assert_equal ["Yezera (22222)"], list.labels
+        assert_equal ["Val (22222)"], list.labels
     end
 
     def test_the_list_is_kept_in_the_save
