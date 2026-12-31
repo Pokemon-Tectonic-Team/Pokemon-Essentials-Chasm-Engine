@@ -5,97 +5,97 @@ class StandardRules < PokemonRuleSet
     attr_reader :number
 
     def initialize(number, level = nil)
-      super(number)
-      addPokemonRule(StandardRestriction.new)
-      addTeamRule(SpeciesClause.new)
-      addTeamRule(ItemClause.new)
-      addPokemonRule(MaximumLevelRestriction.new(level)) if level
+        super(number)
+        addPokemonRule(StandardRestriction.new)
+        addTeamRule(SpeciesClause.new)
+        addTeamRule(ItemClause.new)
+        addPokemonRule(MaximumLevelRestriction.new(level)) if level
     end
-  end
+end
 
-  ###########################################
-  #  Generation IV Cups
-  ###########################################
-  #===============================================================================
-  #
-  #===============================================================================
-  class StandardCup < StandardRules
+###########################################
+#  Generation IV Cups
+###########################################
+#===============================================================================
+#
+#===============================================================================
+class StandardCup < StandardRules
     def initialize
-      super(3, 50)
+        super(3, 50)
     end
 
     def name
-      return _INTL("Standard Cup")
+        return _INTL("Standard Cup")
     end
-  end
+end
 
-  #===============================================================================
-  #
-  #===============================================================================
-  class DoubleCup < StandardRules
+#===============================================================================
+#
+#===============================================================================
+class DoubleCup < StandardRules
     def initialize
-      super(4, 50)
+        super(4, 50)
     end
 
     def name
-      return _INTL("Double Cup")
+        return _INTL("Double Cup")
     end
-  end
+end
 
-  #===============================================================================
-  #
-  #===============================================================================
-  class FancyCup < PokemonRuleSet
+#===============================================================================
+#
+#===============================================================================
+class FancyCup < PokemonRuleSet
     def initialize
-      super(3)
-      addPokemonRule(StandardRestriction.new)
-      addPokemonRule(MaximumLevelRestriction.new(30))
-      addTeamRule(TotalLevelRestriction.new(80))
-      addPokemonRule(HeightRestriction.new(2))
-      addPokemonRule(WeightRestriction.new(20))
-      addPokemonRule(BabyRestriction.new)
-      addTeamRule(SpeciesClause.new)
-      addTeamRule(ItemClause.new)
+        super(3)
+        addPokemonRule(StandardRestriction.new)
+        addPokemonRule(MaximumLevelRestriction.new(30))
+        addTeamRule(TotalLevelRestriction.new(80))
+        addPokemonRule(HeightRestriction.new(2))
+        addPokemonRule(WeightRestriction.new(20))
+        addPokemonRule(BabyRestriction.new)
+        addTeamRule(SpeciesClause.new)
+        addTeamRule(ItemClause.new)
     end
 
     def name
-      return _INTL("Fancy Cup")
+        return _INTL("Fancy Cup")
     end
-  end
+end
 
-  #===============================================================================
-  #
-  #===============================================================================
-  class LittleCup < PokemonRuleSet
+#===============================================================================
+#
+#===============================================================================
+class LittleCup < PokemonRuleSet
     def initialize
-      super(3)
-      addPokemonRule(StandardRestriction.new)
-      addPokemonRule(MaximumLevelRestriction.new(5))
-      addPokemonRule(BabyRestriction.new)
-      addTeamRule(SpeciesClause.new)
-      addTeamRule(ItemClause.new)
+        super(3)
+        addPokemonRule(StandardRestriction.new)
+        addPokemonRule(MaximumLevelRestriction.new(5))
+        addPokemonRule(BabyRestriction.new)
+        addTeamRule(SpeciesClause.new)
+        addTeamRule(ItemClause.new)
     end
 
     def name
-      return _INTL("Little Cup")
+        return _INTL("Little Cup")
     end
-  end
+end
 
-  #===============================================================================
-  #
-  #===============================================================================
-  class LightCup < PokemonRuleSet
+#===============================================================================
+#
+#===============================================================================
+class LightCup < PokemonRuleSet
     def initialize
-      super(3)
-      addPokemonRule(StandardRestriction.new)
-      addPokemonRule(MaximumLevelRestriction.new(50))
-      addPokemonRule(WeightRestriction.new(99))
-      addPokemonRule(BabyRestriction.new)
-      addTeamRule(SpeciesClause.new)
-      addTeamRule(ItemClause.new)
+        super(3)
+        addPokemonRule(StandardRestriction.new)
+        addPokemonRule(MaximumLevelRestriction.new(50))
+        addPokemonRule(WeightRestriction.new(99))
+        addPokemonRule(BabyRestriction.new)
+        addTeamRule(SpeciesClause.new)
+        addTeamRule(ItemClause.new)
     end
 
     def name
-      return _INTL("Light Cup")
+        return _INTL("Light Cup")
     end
-  end
+end

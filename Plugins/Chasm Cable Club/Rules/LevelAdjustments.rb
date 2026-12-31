@@ -1,24 +1,10 @@
-# Base class for the "LevelAdjustment" key in a .rules file, e.g.
-# "LevelAdjustment = FixedLevelAdjustment,70". Applied once at battle start to
-# temporarily override both trainers' Pokemon levels identically (restored
-# afterwards), so a ruleset can host battles at a level its participants
-# don't actually have. Not meant to be referenced directly in a .rules file -
-# use one of the concrete subclasses below instead.
+# Base class for a .rules file's "LevelAdjustment" key, which changes Pokemon's
+# levels for the length of a battle. A .rules file names one of the subclasses
+# below, not this. PokemonRules.rb's header explains their builder_* methods.
 #
-# Cable Club is always a fair PvP battle between two real trainers - there's
-# no fixed "enemy" side, both players see the other as the enemy, and
-# adjusting one side differently from the other would be unfair. So unlike
-# Battle Frontier's asymmetric, enemy-only version of this class (see
-# Rules/LevelAdjustments.rb there), this one has no concept of which side to
-# apply to - getAdjustment is always applied to both teams the same way.
-#
-# Concrete subclasses below also declare self.builder_name/self.builder_desc/
-# self.builder_args for the in-game ruleset builder
-# (009_CableClub_RulesetBuilder.rb) - see PokemonRules.rb's header comment
-# for what these mean. Extending LevelAdjustmentMetadata registers the class
-# into LevelAdjustmentMetadata.classes automatically, so that list never needs
-# to be maintained by hand. A .rules file or a ruleset sent over the network
-# can only name classes in it.
+# Both teams are always adjusted the same way, since both are real players and
+# anything else would be unfair. Battle Frontier's Rules/LevelAdjustments.rb has
+# a version that adjusts only the enemy trainer's team.
 class LevelAdjustment
     # level is the level a subclass adjusts to, clamped to the game's range, or
     # nil for one that takes none.
@@ -68,13 +54,9 @@ class LevelAdjustment
     end
 end
 
-# Classes extend this to automatically register themselves into
-# LevelAdjustmentMetadata.classes - see the file header comment above.
-#
-# Cable Club's own (always-symmetric) classes only - Battle Frontier's
-# asymmetric, enemy-only ones aren't usable from a Cable Club ruleset at all
-# (see the header comment on LevelAdjustment above), so they never extend
-# LevelAdjustmentMetadata and never end up in this list.
+# Extending this registers a class in LevelAdjustmentMetadata.classes. A .rules
+# file or a ruleset sent over the network can only name classes in that list, so
+# Battle Frontier's enemy-only classes must not extend this.
 module LevelAdjustmentMetadata
     @classes = []
 

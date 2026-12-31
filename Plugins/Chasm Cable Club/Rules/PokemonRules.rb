@@ -1,33 +1,19 @@
-# Classes referenced by name from a .rules file's "PokemonRules" key, e.g.
-# "PokemonRules = NoLegendaryRestriction". Each is checked once per Pokemon
-# entered, via isValid?(pkmn); see TeamRules.rb for the classes checked
-# against the team instead.
+# Classes for a .rules file's "PokemonRules" key, each checked against one
+# Pokemon at a time. TeamRules.rb has the ones checked against a team as a whole.
 #
-# errorMessage takes the same pkmn isValid? was just called with (the one it
-# failed on), and returns an Array of every distinct thing about that
-# Pokemon which violates the rule (e.g. one entry per banned move it knows,
-# not just the first) - PokemonRuleSet#pokemonInvalidReasons concatenates
-# these across every failing rule so a player can see everything wrong with
-# a Pokemon at once. The generic "{name} is not allowed" fallback
-# (Rulesets.rb) already names the Pokemon, so errorMessage only needs to
-# add the "why".
+# errorMessage returns an Array with every violation, not just the first (e.g.
+# one entry per banned move), so the player sees everything wrong at once.
 #
-# Every class below also declares self.builder_name/self.builder_desc/
-# self.builder_args, describing it for the in-game ruleset builder
-# (009_CableClub_RulesetBuilder.rb): a display name, a one-line description
-# shown while picking it, and its constructor's argument list in order.
-# Each arg is [:type, label]; :int/:level are whole numbers (the latter
-# clamped to 1..GameData::GrowthRate.max_level), :tenths is a decimal
-# entered as tenths and divided by 10 before being passed to .new (matching
-# HeightRestriction/WeightRestriction's own internal convention), and
-# :species_list/:item_list/:move_list are picked via the Debug menu's
-# species/item/move pickers, looped to build up a list. Extending
-# PokemonRuleMetadata registers the class into PokemonRuleMetadata.classes
-# automatically, so that list never needs to be maintained by hand. A
-# .rules file or a ruleset sent over the network can only name classes in it.
+# The builder_* methods describe a class to the in-game ruleset builder
+# (009_CableClub_RulesetBuilder.rb). builder_args lists the constructor's
+# arguments in order, each as [:type, label]:
+#   :int                                 whole number
+#   :level                               whole number, from 1 to the max level
+#   :tenths                              decimal with one decimal place
+#   :species_list/:item_list/:move_list  any number of picks
 
-# Classes extend this to automatically register themselves into
-# PokemonRuleMetadata.classes - see the file header above.
+# Extending this registers a class in PokemonRuleMetadata.classes. A .rules file
+# or a ruleset sent over the network can only name classes in that list.
 module PokemonRuleMetadata
     @classes = []
 
@@ -152,7 +138,7 @@ class UnevolvedFormRestriction
         end
         return false if pkmn.species != $babySpeciesData[pkmn.species]
         if $canEvolve[pkmn.species].nil?
-            $canEvolve[pkmn.species] = (!pkmn.species_data.get_evolutions.empty?)
+            $canEvolve[pkmn.species] = !pkmn.species_data.get_evolutions.empty?
         end
         return $canEvolve[pkmn.species]
     end

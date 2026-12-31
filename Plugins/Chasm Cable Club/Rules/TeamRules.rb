@@ -1,35 +1,16 @@
-# Classes referenced by name from a .rules file's "TeamRules" key, e.g.
-# "TeamRules = SpeciesClause" or "TeamRules = TotalLevelRestriction,80". Each
-# is checked via isValid?(team) against any combination, sized anywhere from
-# minTeamLength to maxTeamLength, of the entered team (PokemonRuleSet#isValid?/
-# hasValidTeam?, Rulesets.rb) - passes if at least one such combination
-# satisfies every TeamRules entry. See PokemonRules.rb for the separate
-# per-Pokemon checks instead.
+# Classes for a .rules file's "TeamRules" key, each checked against a team as a
+# whole. PokemonRules.rb has the ones checked against one Pokemon at a time, and
+# its header explains the builder_* methods.
 #
-# There used to be a separate "SubsetRules" key with its own (never actually
-# working - see git history) semantics for "must hold for some subset, not
-# necessarily the whole team." That distinction was removed: it never had a
-# working implementation to begin with, and is redundant anyway whenever
-# PartySize's min equals its max (the common case), since the team itself is
-# then the only combination of the right size. "TeamRules" now means what
-# "SubsetRules" was always meant to.
+# A party can enter if any combination of its Pokemon, of an allowed size, passes
+# every rule (PokemonRuleSet#hasValidTeam?). The team then chosen must pass them
+# all itself.
 #
-# errorMessage takes the same team isValid? was just called with (the one it
-# failed on), and returns an Array of every distinct violation of that rule
-# within the team (e.g. one entry per duplicate-item pair, not just the
-# first) - PokemonRuleSet#validityErrors concatenates these across every
-# failing rule so a player can see everything wrong with their team at once.
-#
-# Every class below also declares self.builder_name/self.builder_desc/
-# self.builder_args for the in-game ruleset builder
-# (009_CableClub_RulesetBuilder.rb) - see PokemonRules.rb's header comment
-# for what these mean. Extending TeamRuleMetadata registers the class into
-# TeamRuleMetadata.classes automatically, so that list never needs to be
-# maintained by hand. A .rules file or a ruleset sent over the network can
-# only name classes in it.
+# errorMessage returns an Array with every violation, not just the first (e.g.
+# one entry per duplicate-item pair), so the player sees everything wrong at once.
 
-# Classes extend this to automatically register themselves into
-# TeamRuleMetadata.classes - see the file header above.
+# Extending this registers a class in TeamRuleMetadata.classes. A .rules file or
+# a ruleset sent over the network can only name classes in that list.
 module TeamRuleMetadata
     @classes = []
 
