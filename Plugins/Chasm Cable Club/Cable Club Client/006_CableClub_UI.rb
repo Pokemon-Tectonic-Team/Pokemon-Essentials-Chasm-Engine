@@ -129,46 +129,54 @@ class CableClub_Scene
         @viewport.dispose
     end
 
+    # Shows msg, then why no team from party fits ruleset, listed the same way as
+    # the server's own complaints about a party.
+    def pbDisplayTeamIssues(msg, ruleset, party)
+        pbDisplay(msg)
+        pbMessageIssues(ruleset.registrationErrors(party))
+    end
+
     def pbSelectBattleSettings(partner_party, local_rules, server_rules)
         ret = nil
         type = 0
         commands = []
         cmdLocalRule     = -1
         cmdServerRule    = -1
-        commands[cmdSingleBattle = commands.length]  = _INTL("Single Battle")
-        commands[cmdDoubleBattle = commands.length]  = _INTL("Double Battle")
-        commands[cmdTripleBattle = commands.length]  = _INTL("Triple Battle")
-        commands[cmdLocalRule = commands.length]     = _INTL("Load Local Rule") if local_rules && !local_rules.empty?
-        commands[cmdServerRule = commands.length]    = _INTL("Load Server Rule") if server_rules && !server_rules.empty?
+        commands[cmdFreeForAll = commands.length]    = _INTL("Free For All")
+        commands[cmdServerRule = commands.length]    = _INTL("Official Rules") if server_rules && !server_rules.empty?
+        commands[cmdLocalRule = commands.length]     = _INTL("Custom Rules") if local_rules && !local_rules.empty?
         loop do
             break if ret
             cmd = pbShowCommands(_INTL("Select Battle Ruleset"), commands, -1)
-            if cmd == cmdSingleBattle || cmd == cmdDoubleBattle || cmd == cmdTripleBattle
-                rules = PokemonOnlineRules.new
-                rules.setTeamPreview(30)
-                rules.setNumberRange(1, 6)
-                rules.addPokemonRule(NonEggRestriction)
-                if cmd == cmdDoubleBattle # double battle
-                    rules.setNumberRange(2, 6)
-                    rules.addBattleRule(DoubleBattle)
-                elsif cmd == cmdTripleBattle
-                    rules.setNumberRange(3, 6)
-                    rules.addBattleRule(TripleBattle)
-                end
-                if !rules.ruleset.hasRegistrableTeam?($Trainer.party)
-                    pbDisplay(_INTL("I'm sorry, you do not have a valid Pokémon team with these rules."))
-                elsif !rules.ruleset.hasRegistrableTeam?(partner_party)
-                    pbDisplay(_INTL("I'm sorry, your partner does not have a valid Pokémon team with these rules."))
-                else
-                    bracket_cmds = [_INTL("FFA"), _INTL("Lv. 70")]
-                    bracket = pbShowCommands(_INTL("Choose a bracket."), bracket_cmds, -1)
-                    if bracket >= 0
-                        case bracket
-                        when 1 then rules.setLevelAdjustment(FixedLevelAdjustment, 70)
+            if cmd == cmdFreeForAll
+                battle_cmds = [_INTL("Single Battle"), _INTL("Double Battle"), _INTL("Triple Battle")]
+                battle_cmd = pbShowCommands(_INTL("Free For All"), battle_cmds, -1)
+                if battle_cmd >= 0
+                    rules = PokemonOnlineRules.new
+                    rules.setTeamPreview(30)
+                    rules.setNumberRange(1, 6)
+                    if battle_cmd == 1 # double battle
+                        rules.setNumberRange(2, 6)
+                        rules.setBattleMode("double")
+                    elsif battle_cmd == 2 # triple battle
+                        rules.setNumberRange(3, 6)
+                        rules.setBattleMode("triple")
+                    end
+                    if !rules.ruleset.hasValidTeam?($Trainer.party)
+                        pbDisplayTeamIssues(_INTL("I'm sorry, you do not have a valid Pokémon team with these rules."), rules.ruleset, $Trainer.party)
+                    elsif !rules.ruleset.hasValidTeam?(partner_party)
+                        pbDisplayTeamIssues(_INTL("I'm sorry, your partner does not have a valid Pokémon team with these rules."), rules.ruleset, partner_party)
+                    else
+                        bracket_cmds = [_INTL("FFA"), _INTL("Lv. 70")]
+                        bracket = pbShowCommands(_INTL("Choose a bracket."), bracket_cmds, -1)
+                        if bracket >= 0
+                            case bracket
+                            when 1 then rules.setLevelAdjustment(FixedLevelAdjustment, 70)
+                            end
+                            desc = _INTL("{1} ({2})", battle_cmds[battle_cmd], bracket_cmds[bracket])
+                            ret = [desc, desc, rules]
+                            break
                         end
-                        desc = _INTL("{1} ({2})", commands[cmd], bracket_cmds[bracket])
-                        ret = [desc, desc, rules]
-                        break
                     end
                 end
             elsif (cmdLocalRule >= 0 && cmd == cmdLocalRule) ||
@@ -188,10 +196,10 @@ class CableClub_Scene
                             pbDisplay(rule_array[r_cmd][1])
                         when 1
                             rules = rule_array[r_cmd][2]
-                            if !rules.ruleset.hasRegistrableTeam?($Trainer.party)
-                                pbDisplay(_INTL("I'm sorry, you do not have a valid Pokémon team with these rules."))
-                            elsif !rules.ruleset.hasRegistrableTeam?(partner_party)
-                                pbDisplay(_INTL("I'm sorry, your partner does not have a valid Pokémon team with these rules."))
+                            if !rules.ruleset.hasValidTeam?($Trainer.party)
+                                pbDisplayTeamIssues(_INTL("I'm sorry, you do not have a valid Pokémon team with these rules."), rules.ruleset, $Trainer.party)
+                            elsif !rules.ruleset.hasValidTeam?(partner_party)
+                                pbDisplayTeamIssues(_INTL("I'm sorry, your partner does not have a valid Pokémon team with these rules."), rules.ruleset, partner_party)
                             else
                                 ret = rule_array[r_cmd]
                                 type = ((cmd == cmdLocalRule) ? 1 : 2)
@@ -234,89 +242,8 @@ class CableClubScreen
         @chosen_pokemon = nil
         @partner_chosen = nil
         @battle_settings = nil
-        load_local_rules
-    end
-
-    def load_local_rule(filename)
-        begin
-            name = nil
-            desc = nil
-            rules = PokemonOnlineRules.new
-            lineno = 0
-            category = 0
-            targetno = -1
-            File.foreach("#{CableClub::FOLDER_FOR_BATTLE_PRESETS}/#{filename}") do |line|
-                line = line.chomp
-                case lineno
-                when 0
-                    raise "comma found \"#{line}\", aborting load" if line.index(",")
-                    name = line
-                when 1
-                    raise "comma found \"#{line}\", aborting load" if line.index(",")
-                    desc = line
-                when 2 then rules.setTeamPreview(line.to_i)
-                when 3
-                    line[/(\d+),(\d+)/]
-                    minValue = $~[1].to_i
-                    maxValue = $~[2].to_i
-                    rules.setNumberRange(minValue, maxValue)
-                when 4
-                    if !line.empty?
-                        level_adjustment_data = line.split(";")
-                        level_adjustmentClass = level_adjustment_data.shift
-                        level_adjustment_args = CableClub.process_args_type_hint(*level_adjustment_data)
-                        if Object.const_defined?(level_adjustmentClass)
-                            rules.setLevelAdjustment(Kernel.const_get(level_adjustmentClass), *level_adjustment_args)
-                        end
-                    end
-                else
-                    if targetno < 0
-                        targetno = lineno + line.to_i
-                    else
-                        clause_data = line.split(";")
-                        clauseClass = clause_data.shift
-                        clause_args = CableClub.process_args_type_hint(*clause_data)
-                        if Object.const_defined?(clauseClass)
-                            case category
-                            when 0 # battle
-                                rules.addBattleRule(Kernel.const_get(clauseClass), *clause_args)
-                            when 1 # pokemon
-                                rules.addPokemonRule(Kernel.const_get(clauseClass), *clause_args)
-                            when 2 # subset
-                                rules.addSubsetRule(Kernel.const_get(clauseClass), *clause_args)
-                            when 3 # team
-                                rules.addTeamRule(Kernel.const_get(clauseClass), *clause_args)
-                            end
-                        end
-                    end
-                    if lineno == targetno
-                        category += 1
-                        targetno = -1
-                    end
-                end
-                lineno += 1
-            end
-        rescue StandardError
-            return nil
-        end
-        return [name, desc, rules]
-    end
-
-    def load_local_rules
-        begin
-            files = []
-            Dir.chdir("#{CableClub::FOLDER_FOR_BATTLE_PRESETS}/") do
-                Dir.glob("*.rules") { |f| files.push(f) }
-            end
-        rescue StandardError
-            return
-        end
-        rules = []
-        files.each do |f|
-            r = load_local_rule(f)
-            rules.push(r) if r
-        end
-        @local_rules = rules
+        @local_rules = CableClub.load_local_rules
+        @offered_to_save_friend = false
     end
 
     def change_state(new_state)
@@ -408,15 +335,9 @@ class CableClubScreen
             return false
         end
         begin
-            msg = _ISPRINTF("Opponent's ID (Yours: {1:05d})", $Trainer.public_ID($Trainer.id))
-            partner_id = $PokemonGlobal.last_partner_id || ""
-            partner_id = pbEnterText(msg, 0, 5, partner_id)
-            if partner_id =~ /^[0-9]{5}$/
-                $PokemonGlobal.last_partner_id = partner_id
-            else
-                pbDisplay(_INTL("Please enter a valid trainer ID of 5 digits."))
-                return false
-            end
+            partner_id = pbChoosePartnerID
+            return false if !partner_id
+            $PokemonGlobal.last_partner_id = partner_id
             pbConnectServer(partner_id)
             raise Connection::Disconnected, "disconnected"
         rescue Connection::Disconnected => e
@@ -425,12 +346,10 @@ class CableClubScreen
                 pbDisplay(_INTL("Thank you for using the Cable Club. We hope to see you again soon."))
                 return true
             when /\Ainvalid party/
-                msg = _INTL("I'm sorry, your party contains Pokémon not allowed in the Cable Club.")
-                details = e.message.split("\n")[1..]
-                issues = details.map { |d| "- #{d}" }.join("\n")
-                pbDisplay(msg)
-                # cable club's own pbDisplay override doesn't support multiple lines
-                pbMessage("Issues:\n#{issues}") unless details.empty?
+                pbDisplayRefusal(_INTL("I'm sorry, your party contains Pokémon not allowed in the Cable Club."), e)
+                return false
+            when /\Adifferent plugins/
+                pbDisplayRefusal(_INTL("I'm sorry, you and the other trainer must have the same plugins installed."), e)
                 return false
             when "peer disconnected"
                 pbDisplay(_INTL("I'm sorry, the other trainer has disconnected."))
@@ -465,6 +384,31 @@ class CableClubScreen
         end
     end
 
+    # Shows msg, then the details the server gave on the lines after its reason.
+    def pbDisplayRefusal(msg, error)
+        pbDisplay(msg)
+        pbMessageIssues(error.message.split("\n")[1..]) # pbDisplay here doesn't support multiple lines
+    end
+
+    # The ID to connect to, or nil. With no friends saved, goes straight to typing one.
+    def pbChoosePartnerID
+        friends = $PokemonGlobal.cable_club_friends_list
+        return pbEnterPartnerID if friends.empty?
+        cmds = friends.labels + [_INTL("Enter ID"), _INTL("Cancel")]
+        msg = _ISPRINTF("Connect to whom? (Yours: {1:05d})", $Trainer.public_ID($Trainer.id))
+        command = pbMessage(msg, cmds, cmds.length)
+        return nil if command == cmds.length - 1
+        return friends.ids[command] || pbEnterPartnerID
+    end
+
+    def pbEnterPartnerID
+        msg = _ISPRINTF("Opponent's ID (Yours: {1:05d})", $Trainer.public_ID($Trainer.id))
+        partner_id = pbEnterText(msg, 0, 5, $PokemonGlobal.last_partner_id || "")
+        return partner_id if CableClubFriendsList.valid_id?(partner_id)
+        pbDisplay(_INTL("Please enter a valid trainer ID of 5 digits."))
+        return nil
+    end
+
     def pbConnectServer(partner_id)
         host, port = CableClub.get_server_info
         Connection.open(host, port) do |connection|
@@ -485,6 +429,7 @@ class CableClubScreen
                 connection.send do |writer|
                     writer.sym(:find)
                     writer.str(Settings::GAME_VERSION)
+                    CableClub.write_plugins(writer)
                     writer.int(partner_id)
                     writer.str($Trainer.name)
                     writer.int($Trainer.id)
@@ -734,13 +679,41 @@ class CableClubScreen
         battle_rules = @battle_settings[0]
         party_player = team_order ? $Trainer.party.values_at(*team_order) : $Trainer.party
         party_partner = partner_order ? @partner_party.values_at(*partner_order) : @partner_party
-        desynced = CableClub.do_battle(connection, @client_id, battle_rules[2], party_player, partner, party_partner)
+        # Team preview shows the partner's whole roster, so the Poké X-Ray's notes can list the
+        # Pokémon they then left out.
+        previewed_opponent_party = battle_rules[2].team_preview? ? @partner_party.clone : nil
+        desynced = CableClub.do_battle(connection, @client_id, battle_rules[2], party_player, partner, party_partner,
+            previewed_opponent_party: previewed_opponent_party, opponent_standby_party: @partner_party)
         @battle_settings = nil
         return pbResync(connection) if desynced
+        pbOfferSaveFriend
         if @client_id == 0
             choose_activity(connection)
         else
             await_choose_activity(connection)
+        end
+    end
+
+    # Offers to add an unlisted partner to the Friends List, once per connection. The name
+    # defaults to their trainer name, including if the player clears it.
+    def pbOfferSaveFriend
+        return if @offered_to_save_friend
+        @offered_to_save_friend = true
+        friends = $PokemonGlobal.cable_club_friends_list
+        partner_id = $PokemonGlobal.last_partner_id
+        return if friends.include?(partner_id)
+        pbHideMessageBox
+        partner_name = CableClubFriendsList.clean_name(@partner_name)
+        if pbConfirmMessage(_INTL("Save {1} to your Friends List?", partner_name))
+            name = pbEnterFriendName(partner_name)
+            name = partner_name if name.empty?
+            friends.add(partner_id, name)
+            pbMessage(_INTL("{1} was added to your Friends List.", name))
+        end
+        # Waiting for the partner's choice asks to disconnect if B is still held from here.
+        while Input.press?(Input::B)
+            Graphics.update
+            Input.update
         end
     end
 
@@ -954,7 +927,7 @@ class TeamPreview_Scene
                 # Make a string for displaying the timer
                 min = @total_sec / 60
                 sec = @total_sec % 60
-                @sprites["timer"].text = _ISPRINTF("<ac>{1:02d}:{2:02d}", min, sec)
+                @sprites["timer"].text = "#{_ISPRINTF('{1:02d}:{2:02d}', min, sec)}<r>#{_INTL('Press ESC to skip')}"
             end
         end
     end
@@ -1036,7 +1009,7 @@ class TeamPreview_Scene
             update
             next unless Input.trigger?(Input::B) || @total_sec <= 0
             @enable_timer = false
-            @sprites["timer"].text = _ISPRINTF("<ac>00:00")
+            @sprites["timer"].text = "00:00<r>#{_INTL('Press ESC to skip')}"
             break
         end
     end

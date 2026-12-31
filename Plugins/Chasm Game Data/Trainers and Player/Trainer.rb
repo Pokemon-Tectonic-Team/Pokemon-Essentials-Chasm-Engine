@@ -8,6 +8,11 @@ class Trainer
     attr_accessor :id
     attr_accessor :language
     attr_accessor :party
+    # Optional override of the roster Tribe membership is counted against (TribalBonus#updateTribeCount).
+    # Lets an online battle where only some of a trainer's brought Pokemon are actually fighting (e.g. Pick 4
+    # formats) still count tribes against everyone they brought, not just whoever's in the battle itself.
+    # nil except on the two trainers of an online battle (set by PokeBattle_CableClub#initialize).
+    attr_accessor :standby_party
     attr_reader   :name_for_hashing
     attr_accessor :policies
     attr_accessor :tribalBonus
@@ -235,6 +240,7 @@ class Trainer
           :id                 => @id,
           :language           => @language,
           :party              => @party.map { |pkmn| pkmn&.to_record },
+          :standby_party      => @standby_party&.map { |pkmn| pkmn&.to_record },
           :policies           => @policies.clone,
         }
     end
@@ -257,6 +263,7 @@ class Trainer
         @id                 = record[:id]
         @language           = record[:language]
         @party              = record[:party].map { |pkmn| pkmn && Pokemon.from_record(pkmn) }
+        @standby_party      = record[:standby_party]&.map { |pkmn| pkmn && Pokemon.from_record(pkmn) }
         @policies           = record[:policies].clone
     end
 end

@@ -237,71 +237,14 @@ module CableClubSessionFakes
     end
 end
 
-# The battle presets read from LocalPresets.
-class CableClubLocalPresetsTest < Minitest::Test
-    include CableClubSessionFakes
-
-    DOUBLES = <<~RULES.freeze
-        Restricted Doubles
-        Double battle at Lv 70
-        30
-        2,6
-        FixedLevelAdjustment;int;70
-        1
-        DoubleBattle
-        1
-        NonEggRestriction
-        0
-        0
-    RULES
-
-    def run(...) = Dir.mktmpdir { |dir| Dir.chdir(dir) { super } }
-
-    def write_preset(filename, text)
-        FileUtils.mkdir_p(CableClub::FOLDER_FOR_BATTLE_PRESETS)
-        File.write("#{CableClub::FOLDER_FOR_BATTLE_PRESETS}/#{filename}", text)
-    end
-
-    def test_a_preset_is_read_into_a_named_ruleset
-        write_preset("doubles.rules", DOUBLES)
-        name, desc, rules = HubScreen.new(ScriptedScene.new).load_local_rule("doubles.rules")
-        expected = { battle: [[DoubleBattle]], pokemon: [[NonEggRestriction]], subset: [], team: [],
-                     level_adjust: [FixedLevelAdjustment, [:int, 70]] }
-
-        assert_equal ["Restricted Doubles", "Double battle at Lv 70", 30, [2, 6], expected],
-            [name, desc, rules.team_preview, [rules.ruleset.minLength, rules.ruleset.maxLength], rules.rules_hash]
-    end
-
-    # A comma would split the name or description when the preset is sent.
-    def test_a_preset_with_a_comma_in_its_name_or_description_is_not_read
-        write_preset("name.rules", "Doubles, restricted\nTwo at once\n")
-        write_preset("desc.rules", "Doubles\nTwo, at once\n")
-        screen = HubScreen.new(ScriptedScene.new)
-
-        assert_equal [nil, nil], [screen.load_local_rule("name.rules"), screen.load_local_rule("desc.rules")]
-    end
-
-    def test_the_presets_read_are_offered_when_choosing_a_battle
-        write_preset("doubles.rules", DOUBLES)
-        write_preset("broken.rules", "Doubles, restricted\n")
-        scene = ScriptedScene.new
-        screen = HubScreen.new(scene)
-        screen.choose_battle_settings(nil)
-
-        assert_equal [["Restricted Doubles"], [:choose_activity]], [scene.settings_offered[1].map(&:first), screen.menus]
-    end
-end
-
 # Connecting to the server and finding the partner.
 class CableClubConnectingTest < Minitest::Test
     include RulesHelpers
     include CableClubSessionFakes
 
-    PokemonGlobal = Struct.new(:last_partner_id)
-
     def setup
         setup_party
-        $PokemonGlobal = PokemonGlobal.new
+        $PokemonGlobal = PokemonGlobalMetadata.allocate
         @scene = ScriptedScene.new
         @screen = HubScreen.new(@scene)
         @messages = []
@@ -327,6 +270,41 @@ class CableClubConnectingTest < Minitest::Test
             [left, @scene.shown, $PokemonGlobal.last_partner_id]
     end
 
+    # Tries to connect with two friends saved, picking the given entry and
+    # typing typed if asked for an ID.
+    # @return [Array] the IDs connected to
+    def connected_picking(entry, typed: nil)
+        friends = $PokemonGlobal.cable_club_friends_list
+        friends.add("11111", "Val")
+        friends.add("22222", "Yezera")
+        $PokemonGlobal.last_partner_id = "99999"
+        connected = []
+        @screen.stub(:pbMessage, ->(_text, commands, _cancel) { commands.index(entry) }) do
+            @screen.stub(:pbEnterText, typed) do
+                @screen.stub(:pbConnectServer, ->(id) { connected.push(id) }) { @screen.pbAttemptConnection }
+            end
+        end
+        connected
+    end
+
+    # The ID last connected to is the one offered as a friend after a battle.
+    def test_a_saved_friend_can_be_connected_to_by_name
+        assert_equal [["22222"], "22222"], [connected_picking("Yezera (22222)"), $PokemonGlobal.last_partner_id]
+    end
+
+    def test_an_id_can_still_be_typed_with_friends_saved
+        assert_equal [["54321"], "54321"], [connected_picking("Enter ID", typed: "54321"), $PokemonGlobal.last_partner_id]
+    end
+
+    def test_cancelling_the_choice_of_partner_connects_to_nobody
+        assert_equal [[], [], "99999"], [connected_picking("Cancel"), @scene.shown, $PokemonGlobal.last_partner_id]
+    end
+
+    def test_an_invalid_typed_id_connects_to_nobody
+        assert_equal [[], ["Please enter a valid trainer ID of 5 digits."], "99999"],
+            [connected_picking("Enter ID", typed: "123"), @scene.shown, $PokemonGlobal.last_partner_id]
+    end
+
     def test_a_party_the_server_refuses_is_shown_with_its_issues
         refused = ->(_partner_id) { raise Connection::Disconnected, "invalid party\nEevee is banned\nLevel too high" }
         left = attempt(refused)
@@ -339,6 +317,14 @@ class CableClubConnectingTest < Minitest::Test
         attempt(->(_partner_id) { raise Connection::Disconnected, "invalid party" })
 
         assert_empty @messages
+    end
+
+    def test_a_partner_with_different_plugins_is_refused_with_the_differences
+        refused = ->(_partner_id) { raise Connection::Disconnected, "different plugins\nOnly you have Cheats" }
+        left = attempt(refused)
+
+        assert_equal [false, ["I'm sorry, you and the other trainer must have the same plugins installed."],
+                      ["Issues:\n- Only you have Cheats"]], [left, @scene.shown, @messages]
     end
 
     def test_a_desync_with_no_state_to_recover_ends_the_session_with_a_report
@@ -369,10 +355,19 @@ class CableClubConnectingTest < Minitest::Test
         assert_equal [["host", 9999], ["desync,Unknown message: ok"]], [opened, socket.written]
     end
 
-    def test_the_party_is_sent_then_the_partner_is_met
+    # A plugin whose meta.txt gives no version is sent with an empty one.
+    def test_the_plugins_and_party_are_sent_then_the_partner_is_met
         connection = connection("found,1,Val,PLAYER,2,3,0,0")
-        CableClub.stub(:write_pkmn, ->(writer, pkmn) { writer.str(pkmn.name) }) { @screen.await_server(connection, "54321") }
-        find = "find,#{Settings::GAME_VERSION},54321,Luna,#{$Trainer.id},PLAYER,0,0,1,#{$Trainer.party[0].name}"
+        versions = { "Chasm Battle" => nil, "A Mod" => "1.2" }
+        PluginManager.stub(:plugins, versions.keys) do
+            PluginManager.stub(:version, ->(name) { versions[name] }) do
+                CableClub.stub(:write_pkmn, ->(writer, pkmn) { writer.str(pkmn.name) }) do
+                    @screen.await_server(connection, "54321")
+                end
+            end
+        end
+        find = "find,#{Settings::GAME_VERSION},2,Chasm Battle,,A Mod,1.2,54321,Luna,#{$Trainer.id},PLAYER,0,0,1," \
+               "#{$Trainer.party[0].name}"
 
         assert_equal [[find], ["Val connected!"], [:await_choose_activity]], [@socket.written, @scene.shown, @screen.menus]
     end
@@ -388,7 +383,7 @@ end
 class CableClubActivityTest < Minitest::Test
     include CableClubSessionFakes
 
-    DOUBLES_RECORD = "Doubles,Two at once,0,2,6,,0,0,0,0".freeze
+    DOUBLES_RECORD = "Doubles,Two at once,0,2,6,,,0,0".freeze
 
     def test_the_partner_accepting_starts_the_activity
         screen = HubScreen.new(ScriptedScene.new)
@@ -447,13 +442,17 @@ class CableClubBattleTest < Minitest::Test
     include RulesHelpers
     include CableClubSessionFakes
 
+    # The partner is already a friend, so no battle ends in an offer to save them.
     def setup
         setup_party
+        $PokemonGlobal = PokemonGlobalMetadata.allocate
+        $PokemonGlobal.last_partner_id = "54321"
+        $PokemonGlobal.cable_club_friends_list.add("54321", "Val")
         @scene = ScriptedScene.new
     end
 
     def teardown
-        $Trainer = $PokemonTemp = nil
+        $Trainer = $PokemonTemp = $PokemonGlobal = nil
     end
 
     def team_screen = HubScreen.new(@scene, battle_settings: [["Doubles", "Two at once", PokemonOnlineRules.new], 0])
@@ -487,23 +486,44 @@ class CableClubBattleTest < Minitest::Test
         assert_equal ["Unknown message: battle"], @recovered
     end
 
+    # The partner's whole team goes too, for counting tribes.
     def test_the_battle_is_fought_with_the_teams_in_their_chosen_orders
-        screen = HubScreen.new(@scene, partner_party: %i[first second], battle_settings: [["Doubles", "", :rules], 0])
+        rules = PokemonOnlineRules.new
+        screen = HubScreen.new(@scene, partner_party: %i[first second third], battle_settings: [["Doubles", "", rules], 0])
         fought = nil
-        battle = lambda { |_connection, _client_id, rules, mine, partner, theirs|
-            fought = [rules, mine, partner.name, theirs]
+        battle = lambda { |_connection, _client_id, battle_rules, mine, partner, theirs, opponent_standby_party:, **|
+            fought = [battle_rules, mine, partner.name, theirs, opponent_standby_party]
             false
         }
         CableClub.stub(:do_battle, battle) { screen.do_battle(connection, [0], [1, 0]) }
 
-        assert_equal [[:rules, $Trainer.party, "Val", %i[second first]], [:choose_activity]], [fought, screen.menus]
+        assert_equal [rules, $Trainer.party, "Val", %i[second first], %i[first second third]], fought
+        assert_equal [:choose_activity], screen.menus
+    end
+
+    # For the Poké X-Ray, which may only list what the player has seen.
+    def test_the_battle_is_told_the_partners_whole_team_only_after_a_team_preview
+        previewed = [0, 30].map do |seconds|
+            rules = PokemonOnlineRules.new
+            rules.setTeamPreview(seconds)
+            screen = HubScreen.new(@scene, partner_party: %i[first second], battle_settings: [["Doubles", "", rules], 0])
+            seen = :not_fought
+            battle = lambda { |*, previewed_opponent_party:, **|
+                seen = previewed_opponent_party
+                false
+            }
+            CableClub.stub(:do_battle, battle) { screen.do_battle(connection, [0], [1]) }
+            seen
+        end
+
+        assert_equal [nil, %i[first second]], previewed
     end
 
     def test_a_desync_in_battle_waits_for_the_partner_to_recover
-        screen = HubScreen.new(@scene, partner_party: %i[first second], battle_settings: [["Doubles", "", :rules], 0])
+        screen = HubScreen.new(@scene, partner_party: %i[first second], battle_settings: [["Doubles", "", PokemonOnlineRules.new], 0])
         sides = nil
         resynced = []
-        battle = lambda { |_connection, _client_id, _rules, mine, _partner, theirs|
+        battle = lambda { |_connection, _client_id, _rules, mine, _partner, theirs, **|
             sides = [mine, theirs]
             true
         }
@@ -512,6 +532,86 @@ class CableClubBattleTest < Minitest::Test
         end
 
         assert_equal [[$Trainer.party, %i[first second]], [:resync], []], [sides, resynced, screen.menus]
+    end
+end
+
+# Offering to save the partner to the Friends List after a battle.
+class CableClubSaveFriendTest < Minitest::Test
+    include RulesHelpers
+    include CableClubSessionFakes
+
+    def setup
+        setup_party
+        $PokemonGlobal = PokemonGlobalMetadata.allocate
+        $PokemonGlobal.last_partner_id = "54321"
+        @friends = $PokemonGlobal.cable_club_friends_list
+        @screen = HubScreen.new(ScriptedScene.new, partner_party: [])
+        @asked = []
+    end
+
+    def teardown
+        $Trainer = $PokemonTemp = $PokemonGlobal = nil
+    end
+
+    # Fights a battle, answering the offer with save and the name prompt with name.
+    def battle(save: true, name: "Val", desynced: false)
+        @screen.instance_variable_set(:@battle_settings, [["Doubles", "", PokemonOnlineRules.new], 0])
+        @screen.stub(:pbConfirmMessage, ->(text) { @asked.push(text) && save }) do
+            @screen.stub(:pbEnterText, name) do
+                @screen.stub(:pbMessage, nil) do
+                    @screen.stub(:pbResync, nil) do
+                        CableClub.stub(:do_battle, desynced) { @screen.do_battle(connection, nil, nil) }
+                    end
+                end
+            end
+        end
+    end
+
+    def test_the_partner_is_saved_under_the_name_given
+        battle(name: "Valerie")
+
+        assert_equal [["Save Val to your Friends List?"], ["Valerie (54321)"], [:choose_activity]],
+            [@asked, @friends.labels, @screen.menus]
+    end
+
+    def test_clearing_the_name_saves_the_partner_s_own
+        battle(name: "")
+
+        assert_equal ["Val (54321)"], @friends.labels
+    end
+
+    def test_declining_is_not_asked_again_after_a_rematch
+        2.times { battle(save: false) }
+
+        assert_equal [1, true], [@asked.length, @friends.empty?]
+    end
+
+    def test_a_listed_partner_is_not_offered
+        @friends.add("54321", "Valerie")
+        battle
+
+        assert_equal [[], ["Valerie (54321)"]], [@asked, @friends.labels]
+    end
+
+    def test_message_codes_in_the_partner_s_name_are_neither_shown_nor_saved
+        @screen.instance_variable_set(:@partner_name, "\\me[Val]")
+        battle(name: "")
+
+        assert_equal [["Save me[Val] to your Friends List?"], ["me[Val] (54321)"]], [@asked, @friends.labels]
+    end
+
+    # B still held from declining would otherwise ask to disconnect.
+    def test_the_activity_menu_waits_for_b_to_be_released
+        held = [true, true, false]
+        Input.stub(:press?, ->(_button) { held.shift }) { battle(save: false) }
+
+        assert_equal [[], [:choose_activity]], [held, @screen.menus]
+    end
+
+    def test_a_battle_that_desynced_offers_nothing
+        battle(desynced: true)
+
+        assert_empty @asked
     end
 end
 
@@ -724,31 +824,78 @@ class CableClubBattleSettingsTest < Minitest::Test
     def select(answers, partner_party, local_rules = nil, server_rules = nil)
         @scene.stub(:pbShowCommands, ->(*) { answers.shift }) do
             @scene.stub(:pbDisplay, ->(text) { @shown.push(text) }) do
-                @scene.pbSelectBattleSettings(partner_party, local_rules, server_rules)
+                @scene.stub(:pbMessage, ->(text, *) { @shown.push(text) }) do
+                    @scene.pbSelectBattleSettings(partner_party, local_rules, server_rules)
+                end
             end
         end
     end
 
     def test_a_standard_battle_is_named_for_its_bracket
-        (desc, _, rules), type = select([0, 1], [@pidgey])
+        (desc, _, rules), type = select([0, 0, 1], [@pidgey])
 
         assert_equal ["Single Battle (Lv. 70)", FixedLevelAdjustment, 0], [desc, rules.rules_hash[:level_adjust][0], type]
     end
 
-    def test_a_ruleset_either_side_cannot_meet_is_refused
+    def test_a_ruleset_either_side_cannot_meet_is_refused_with_the_reasons
         $Trainer.party.push(make_pokemon(:EEVEE))
-        chosen = select([1, 2, -1], [@pidgey])
+        chosen = select([0, 1, 0, 2, -1], [@pidgey])
 
         assert_equal [[nil, 0], ["I'm sorry, your partner does not have a valid Pokémon team with these rules.",
-                                 "I'm sorry, you do not have a valid Pokémon team with these rules."]],
+                                 "Issues:\n- 2 Pokémon are needed.",
+                                 "I'm sorry, you do not have a valid Pokémon team with these rules.",
+                                 "Issues:\n- 3 Pokémon are needed."]],
             [chosen, @shown]
+    end
+
+    def test_a_preset_either_side_cannot_meet_is_refused_with_the_reasons
+        preset = ["Doubles", "Two at a time", PokemonOnlineRules.new.setNumberRange(2, 6)]
+        select([1, 0, 1, 2, -1], [@pidgey], [preset])
+        $Trainer.party.push(make_pokemon(:EEVEE))
+        select([1, 0, 1, 2, -1], [@pidgey], [preset])
+
+        assert_equal ["I'm sorry, you do not have a valid Pokémon team with these rules.",
+                      "Issues:\n- 2 Pokémon are needed.",
+                      "I'm sorry, your partner does not have a valid Pokémon team with these rules.",
+                      "Issues:\n- 2 Pokémon are needed."], @shown
     end
 
     def test_a_preset_s_details_can_be_read_before_choosing_it
         preset = ["Singles", "One at a time", PokemonOnlineRules.new.setNumberRange(1, 6)]
-        chosen = select([3, 0, 0, 1], [@pidgey], [preset])
+        chosen = select([1, 0, 0, 1], [@pidgey], [preset])
 
         assert_equal [[preset, 1], ["One at a time"]], [chosen, @shown]
+    end
+
+    def test_backing_out_of_free_for_all_returns_to_the_ruleset_menu
+        preset = ["Singles", "One at a time", PokemonOnlineRules.new.setNumberRange(1, 6)]
+
+        assert_equal [preset, 1], select([0, -1, 1, 0, 1], [@pidgey], [preset])
+    end
+
+    def test_official_rules_are_offered_before_custom_rules
+        custom = ["Custom", "x", PokemonOnlineRules.new.setNumberRange(1, 6)]
+        official = ["Official", "x", PokemonOnlineRules.new.setNumberRange(1, 6)]
+        chosen = [1, 2].map { |position| select([position, 0, 1], [@pidgey], [custom], [official]) }
+
+        assert_equal [[official, 2], [custom, 1]], chosen
+    end
+end
+
+# The battle presets read from LocalPresets.
+class CableClubLocalPresetsTest < Minitest::Test
+    include CableClubSessionFakes
+
+    def run(...) = Dir.mktmpdir { |dir| Dir.chdir(dir) { super } }
+
+    def test_the_presets_read_are_offered_when_choosing_a_battle
+        Dir.mkdir(CableClub::FOLDER_FOR_BATTLE_PRESETS)
+        File.write("#{CableClub::FOLDER_FOR_BATTLE_PRESETS}/cup.rules", "[Light Cup]\nDescription = x\nPartySize = 3,3\n")
+        scene = ScriptedScene.new
+        screen = HubScreen.new(scene)
+        screen.choose_battle_settings(nil)
+
+        assert_equal [["Light Cup"], [:choose_activity]], [scene.settings_offered[1].map(&:first), screen.menus]
     end
 end
 
@@ -818,7 +965,21 @@ class TeamPreviewTest < Minitest::Test
             @scene.pbPreviewTeam
         end
 
-        assert_equal "<ac>00:00", sprite("timer").text
+        assert_equal "00:00<r>Press ESC to skip", sprite("timer").text
+    end
+
+    def test_the_skip_hint_is_shown_beside_the_running_timer
+        @scene.pbStartScene(NPCTrainer.new("Luna", :PLAYER), @mine, NPCTrainer.new("Val", :PLAYER), @theirs, 90)
+        shown = nil
+        skip = lambda { |button|
+            shown = sprite("timer").text
+            button == Input::B
+        }
+        Time.stub(:now, @scene.instance_variable_get(:@start) + 20) do
+            Input.stub(:trigger?, skip) { @scene.pbPreviewTeam }
+        end
+
+        assert_equal "01:10<r>Press ESC to skip", shown
     end
 
     def test_the_battle_screen_shows_the_player_s_party_against_the_partner_s

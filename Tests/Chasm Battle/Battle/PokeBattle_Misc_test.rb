@@ -150,3 +150,143 @@ class PokeBattleMiscTest < Minitest::Test
         assert_equal :c, OptionBattle.new(source(options, battle: offline)).choose(partner)
     end
 end
+
+# What a battle records of a Pokémon disguised by Illusion as the last of its team, for the AI
+# and for the Poké X-Ray's notes online.
+class IllusionRevealsTest < Minitest::Test
+    include RulesHelpers
+
+    PokemonTemp = Struct.new(:regionalDexes)
+
+    class RevealBattle < PokeBattle_Battle
+        attr_writer :online
+
+        def is_online? = @online
+        def pbDisplay(_message); end
+    end
+
+    def setup
+        create_type(id: :NORMAL)
+        create_ability(id: :RUNAWAY)
+        create_ability(id: :ILLUSION)
+        create_item(id: :LEFTOVERS)
+        create_move(id: :TACKLE)
+        create_species(id: :EEVEE, abilities: [:RUNAWAY], happiness: 0, gender_ratio: :Genderless)
+        # Two abilities, so having Illusion isn't known from its species.
+        create_species(id: :ZORUA, abilities: %i[ILLUSION RUNAWAY], happiness: 0, gender_ratio: :Genderless)
+        $PokemonTemp = PokemonTemp.new([])
+        $Trainer = Player.new("Luna", :PLAYER)
+        $Trainer.party = team
+        @opponent = NPCTrainer.new("Blue", :RIVAL)
+        @opponent.party = team
+    end
+
+    def teardown
+        $Trainer = $PokemonTemp = nil
+    end
+
+    def team
+        zorua = make_pokemon(:ZORUA)
+        zorua.ability_index = 0
+        [zorua, make_pokemon(:EEVEE)]
+    end
+
+    # The disguised Pokémon at the battler index, just sent out.
+    def disguised(battler_index, online:)
+        @battle = RevealBattle.new(nil, $Trainer.party, @opponent.party, $Trainer, @opponent)
+        @battle.online = online
+        @battle.internalBattle = false
+        battler = @battle.battlers[battler_index] = PokeBattle_Battler.new(@battle, battler_index)
+        battler.pbInitialize(@battle.pbParty(battler_index)[0], 0)
+        @battle.pbSetSeen(battler)
+        battler
+    end
+
+    def reveal_all(battler)
+        battler.aiSeesMove(:TACKLE)
+        battler.aiLearnsItem(:LEFTOVERS)
+        battler.aiLearnsAbility(:ILLUSION)
+    end
+
+    def known(pokemon) = [@battle.aiKnownMoves(pokemon), @battle.aiKnownItems(pokemon), @battle.aiKnownAbilities(pokemon)]
+
+    def shown = @opponent.party.map { |pokemon| @battle.pokemonShown?(pokemon) }
+
+    def test_online_a_disguised_pokemon_shows_only_its_disguise
+        disguised(1, online: true)
+
+        assert_equal [false, true], shown
+    end
+
+    # The disguise can't do what the disguised Pokémon does, and noting it on either tells them apart.
+    def test_online_nothing_a_disguised_pokemon_reveals_is_noted
+        reveal_all(disguised(1, online: true))
+
+        zorua, eevee = @opponent.party
+
+        assert_equal [[[], [], []], [[], [], [:RUNAWAY]]], [known(zorua), known(eevee)]
+    end
+
+    def test_online_reveals_are_noted_once_the_illusion_ends
+        battler = disguised(1, online: true)
+        battler.disableEffect(:Illusion)
+        @battle.pbSetSeen(battler)
+        reveal_all(battler)
+
+        assert_equal [true, true], shown
+        assert_equal [[:TACKLE], [:LEFTOVERS], [:ILLUSION]], known(@opponent.party[0])
+    end
+
+    # The message that it fainted uses its own name.
+    def test_a_fainted_pokemon_is_shown_as_itself
+        battler = disguised(1, online: true)
+        battler.hp = 0
+        @battle.pbMarkShown(battler)
+
+        assert_equal [true, true], shown
+    end
+
+    def test_seeing_an_empty_position_shows_nobody
+        disguised(1, online: true)
+        @battle.pbSetSeen(nil)
+
+        assert_equal [false, true], shown
+    end
+
+    def test_a_disguised_pokemon_is_registered_in_the_pokedex_as_its_disguise
+        battler = disguised(1, online: false)
+        @battle.internalBattle = true
+        @battle.pbSetSeen(battler)
+
+        assert_equal([false, true], %i[ZORUA EEVEE].map { |species| $Trainer.pokedex.seen?(species) })
+    end
+
+    # pbShowAbilitySplash's note for a Pokémon that isn't a battler.
+    def test_an_opponent_s_shown_ability_is_noted_only_online
+        noted = [[0, false], [1, false], [1, true]].map do |side, online|
+            disguised(1, online: online)
+            zorua = @battle.pbParty(side)[0]
+            @battle.aiLearnsPokemonAbility(zorua, side, :ILLUSION)
+            @battle.aiKnownAbilities(zorua)
+        end
+
+        assert_equal [[:ILLUSION], [], [:ILLUSION]], noted
+    end
+
+    def test_a_pokemon_new_to_the_battle_starts_with_only_what_its_species_gives_away
+        disguised(1, online: true)
+        newcomer = make_pokemon(:EEVEE)
+
+        assert_equal [[:RUNAWAY], []], [@battle.aiKnownAbilities(newcomer), @battle.aiKnownItems(newcomer)]
+    end
+
+    # The AI ignores the moves until it learns of the Illusion.
+    def test_offline_the_ai_still_records_what_a_disguised_pokemon_reveals
+        battler = disguised(0, online: false)
+        fooled = battler.hiddenByIllusion?
+        reveal_all(battler)
+
+        assert_equal [true, false], [fooled, battler.hiddenByIllusion?]
+        assert_equal [[:TACKLE], [:LEFTOVERS], [:ILLUSION]], known($Trainer.party[0])
+    end
+end

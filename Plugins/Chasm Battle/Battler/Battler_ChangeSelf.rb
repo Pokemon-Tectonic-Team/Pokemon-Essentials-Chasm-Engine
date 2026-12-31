@@ -350,6 +350,7 @@ class PokeBattle_Battler
         pbShowFaintingMessage if showMessage
 
         unless @dummy
+            @battle.pbMarkShown(self) # The message above names it, ending any Illusion
             PBDebug.log("[Pokémon fainted] #{pbThis} (#{@index})") unless showMessage
             @battle.scene.pbFaintBattler(self) unless @battle.autoTesting
 
@@ -403,7 +404,7 @@ class PokeBattle_Battler
         @pokemon&.statusCount = 0
 
         # Reset form
-        @battle.peer.pbOnLeavingBattle(@battle, @pokemon, @battle.usedInBattle[idxOwnSide][@index / 2])
+        @battle.peer.pbOnLeavingBattle(@battle, @pokemon, @battle.usedInBattle[idxOwnSide][@pokemonIndex])
         @pokemon.makeUnmega if mega?
         @pokemon.makeUnprimal if primal?
 
