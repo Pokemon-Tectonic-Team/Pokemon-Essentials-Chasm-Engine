@@ -69,9 +69,10 @@ class PokeBattle_Move_SleepUserSetupSanctuary8 < PokeBattle_Move
 
     def getEffectScore(user, target)
         score = 0
-        score += getSanctuaryEffectScore(user, nil, self)
+        score += getSanctuaryEffectScore(user, 8, self)
         score -= getSleepEffectScore(nil, user) * 0.45
         score += 25 if user.hasStatusNoSleep?
+        score += 45 if user.hasSleepAttack?
         return score
     end
 end
@@ -138,12 +139,6 @@ class PokeBattle_Move_StartWeaken100PowerOrHigherDamageAgainstUserSide5 < PokeBa
     end
 
     def getEffectScore(user, _target)
-        score = 0
-        user.eachOpposing do |b|
-            score += 40 if b.hasDamagingAttack?
-        end
-        score += 15 * user.getScreenDuration(aiCheck: true)
-        score = (score * 1.3).ceil if user.fullHealth?
-        return score
+        return getScreenEffectScore(user, :RepulsionField, nil, self)
     end
 end

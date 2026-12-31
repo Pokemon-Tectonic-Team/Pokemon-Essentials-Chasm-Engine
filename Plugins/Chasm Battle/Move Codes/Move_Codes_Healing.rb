@@ -219,6 +219,7 @@ class PokeBattle_Move_HealUserFullyAndFallAsleep < PokeBattle_HealingMove
         score = super
         score -= getSleepEffectScore(nil, target) * 0.45
         score += 45 if user.hasStatusNoSleep?
+        score += 45 if user.hasSleepAttack?
         return score
     end
 end
@@ -728,13 +729,15 @@ class PokeBattle_Move_ForceUserAndTargetToRest < PokeBattle_Move
             score += user.applyFractionalHealing(1.0, user: user, aiCheck: true)
             score -= getSleepEffectScore(nil, user) * 0.45
             score += 45 if user.hasStatusNoSleep?
+            score += 45 if user.hasSleepAttack?
         end
         unless target.healthCapped?
             score -= target.applyFractionalHealing(1.0, user: user, aiCheck: true)
             score += getSleepEffectScore(nil, target)
             score -= 45 if target.hasStatusNoSleep?
+            score -= 45 if user.hasSleepAttack?
         end
-        return score
+        return [score, 200].min
     end
 end
 

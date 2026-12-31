@@ -206,7 +206,7 @@ def getSleepEffectScore(user, target, _policies = [])
     score -= 100 if target.hasSleepAttack?
     # Dream Absorb/Possession
     score += STATUS_PUNISHMENT_BONUS if user && (user.hasStatusPunishMove? || user.pbHasMoveFunction?("HealUserByHalfOfDamageDoneDoubleDamageIfTargetAsleep", "DoubleDamageIfTargetAsleep"))
-    score -= 60 if target.hasActiveAbilityAI?(%i[LOUDSLEEPER SNOOZEFEST])
+    score -= 60 if target.hasActiveAbilityAI?(%i[LOUDSLEEPER SNORER SNOOZEFEST])
     if target.hasActiveAbilityAI?(:DREAMWEAVER)
         score -= getMultiStatUpEffectScore([:SPECIAL_ATTACK, 2], target, target)
     end
@@ -1064,12 +1064,17 @@ def getScreenEffectScore(user, effect, baseDuration = nil, move = nil)
     unless user.pbOwnSide.effectActive?(effect)
         user.eachOpposing do |b|
             next if b.ignoreScreens?(true)
-            next if effect == :Reflect && !b.hasSpecialAttack?
+            next if effect == :Reflect && !b.hasPhysicalAttack?
             next if effect == :LightScreen && !b.hasSpecialAttack?
             next if effect == :AuroraVeil && !b.hasDamagingAttack?
             next if effect == :Sanctuary && !b.hasDamagingAttack?
+            next if effect == :RepulsionField && !b.hasStrongAttack?
 
-            score += 60 if !move || user.battle.battleAI.userMovesFirst?(move, user, b)
+            if !move || user.battle.battleAI.userMovesFirst?(move, user, b)
+                score += 60
+            else
+                score += 30
+            end
         end
     end
     foeCanBreak = false
@@ -1088,10 +1093,28 @@ def getScreenEffectScore(user, effect, baseDuration = nil, move = nil)
     unless foeCanBreak
         duration = baseDuration ? user.getScreenDuration(baseDuration, aiCheck: true) : user.getScreenDuration(aiCheck: true)
         duration -= user.pbOwnSide.countEffect(effect) if user.pbOwnSide.effectActive?(effect)
-        if effect == :AuroraVeil
-            score += 15 * duration
-        else
-            score += 10 * duration
+        hasRelevantAttack = false
+        user.eachOpposing do |b|
+            case effect
+            when :Reflect
+                hasRelevantAttack = true if b.hasPhysicalAttack?
+            when :LightScreen
+                hasRelevantAttack = true if b.hasSpecialAttack?
+            when :AuroraVeil, :Sanctuary
+                hasRelevantAttack = true if b.hasDamagingAttack?
+            when :RepulsionField
+                hasRelevantAttack = true if b.hasStrongAttack?
+            end
+        end
+        if hasRelevantAttack
+            case effect
+            when :AuroraVeil, :RepulsionField
+                score += 15 * duration
+            when :Sanctuary
+                score += 8 * duration
+            else
+                score += 10 * duration
+            end
         end
         score = (score * 1.3).ceil if user.fullHealth?
     end

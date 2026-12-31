@@ -147,6 +147,14 @@ class PokeBattle_Battler
         return false
     end
 
+    def hasStrongAttack?
+        eachAIKnownMove do |m|
+            next unless m.damagingMove?(true)
+            return true if m.baseDamage >= 100
+        end
+        return false
+    end
+
     def hasStatusMove?
         eachAIKnownMove do |m|
             next unless m.statusMove?
