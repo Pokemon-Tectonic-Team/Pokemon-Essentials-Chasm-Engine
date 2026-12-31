@@ -17,6 +17,20 @@ class TutorialsTest < Minitest::Test
         played
     end
 
+    # typeChartChangesTutorialized
+
+    def test_the_type_chart_tutorial_is_unseen_on_a_save_with_daycare_steps
+        $PokemonGlobal.instance_variable_set(:@daycareEggSteps, 0)
+
+        assert_equal false, $PokemonGlobal.typeChartChangesTutorialized # rubocop:disable Minitest/RefuteFalse -- nil would also pass refute
+    end
+
+    def test_the_type_chart_tutorial_stays_seen
+        $PokemonGlobal.typeChartChangesTutorialized = true
+
+        assert $PokemonGlobal.typeChartChangesTutorialized
+    end
+
     # playFlexMovesTutorial
 
     def test_the_flex_moves_tutorial_is_unseen_on_an_old_save

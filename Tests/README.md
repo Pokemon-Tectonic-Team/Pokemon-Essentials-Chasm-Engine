@@ -104,6 +104,15 @@ messages = []
 stub(:pbMessage, ->(text, *) { messages.push(text) }) { codeThatShowsMessages }
 ```
 
+To test a different value of a `Settings` constant, such as `DEV_VERSION`, use
+`with_setting`. The original value comes back once the block ends. A plugin's
+own settings module is passed as `owner:`, as in
+`with_setting(:ENABLE_RECORD_MIXER, true, owner: CableClub) { }`.
+
+```ruby
+with_setting(:DEV_VERSION, false) { assert_equal 0, team_code_game_version & VERSION_DEV_MASK }
+```
+
 Tests don't read the game's PBS data. Each test registers the records it needs,
 types included, with the helpers in `Tests/support/record_factories.rb`:
 

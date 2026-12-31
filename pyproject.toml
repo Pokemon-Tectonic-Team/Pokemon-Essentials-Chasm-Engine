@@ -1,0 +1,16 @@
+# Tool settings for the Cable Club server, cable_club_v19.py. The game itself is
+# Ruby; this is not an installable Python package.
+
+[tool.ruff]
+line-length = 120
+# The live server runs Python 3.10.
+target-version = "py310"
+
+[tool.ruff.lint]
+preview = true
+extend-select = ["PLC2701"]
+
+[tool.basedpyright]
+include = ["cable_club_v19.py"]
+pythonVersion = "3.10"
+typeCheckingMode = "recommended"

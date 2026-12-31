@@ -149,26 +149,24 @@ class PokeBattle_Battle
     #=============================================================================
     # Turn order calculation (priority)
     #=============================================================================
-    def pbCalculatePriority(fullCalc = false, indexArray = nil, infoScreen = false)
+    # The battler indices, up to maxBattlerIndex, in the order to go through them.
+    def pbSyncedBattlerIndices
+        return (0..maxBattlerIndex).to_a
+    end
+
+    def pbCalculatePriority(fullCalc = false, indexArray = nil)
         needRearranging = false
         if fullCalc
             @priorityTrickstersDomain = @field.effectActive?(:TrickstersDomain)
             # Recalculate everything from scratch
             randomOrder = Array.new(maxBattlerIndex + 1) { |i| i }
-            # don't do extra random calls if recalculating for info screen, to ensure cable club sync
-            unless infoScreen
-                (randomOrder.length - 1).times do |i| # Can't use shuffle! here
-                    r = i + pbRandom(randomOrder.length - i)
-                    randomOrder[i], randomOrder[r] = randomOrder[r], randomOrder[i]
-                end
+            (randomOrder.length - 1).times do |i| # Can't use shuffle! here
+                r = i + pbRandom(randomOrder.length - i)
+                randomOrder[i], randomOrder[r] = randomOrder[r], randomOrder[i]
             end
             @priority.clear
-            (0..maxBattlerIndex).each do |i|
-                b = @battlers[i]
-                next unless b
-            end
-            (0..maxBattlerIndex).each do |i|
-                b = @battlers[i]
+            pbSyncedBattlerIndices.each_with_index do |battlerIndex, i|
+                b = @battlers[battlerIndex]
                 next unless b
                 # [battler, speed, sub-priority, priority, tie-breaker order]
                 bArray = [b, b.pbSpeed, 0, 0, randomOrder[i]]
@@ -176,13 +174,8 @@ class PokeBattle_Battle
                     # Calculate move's priority
                     if @choices[b.index][0] == :UseMove
                         move = @choices[b.index][2]
-                        target_index = @choices[b.index][3]
-                        if @client_id == 1
-                            target_index = CableClub.pokemon_target_order(@client_id)[target_index]
-                        end
-                        targets = b.pbFindTargets(target_index, move, b)
-                        # if we're on the info screen, flag aiCheck to disable active effects like Tremorsense
-                        pri = getMovePriority(move, b, targets, infoScreen)
+                        targets = b.pbFindTargets(@choices[b.index][3], move, b)
+                        pri = getMovePriority(move, b, targets)
                         bArray[3] = pri
                         @choices[b.index][4] = pri
                     end
@@ -292,16 +285,13 @@ class PokeBattle_Battle
     # Returns a hash assigning each unfainted battler a number which explains in what order the battlers
     # are expected to move this turn, accounting for only speed and trickster's domain
     # Pokemon with speed ties are assigned the same number
+    # Reads speeds only and leaves the round's priority untouched: the info screen opens mid-command
+    # phase, and any roll here would differ between Cable Club clients and from a replay
     def pbTurnOrderDisplayed
-        # don't do extra random calls if recalculating for info screen, to ensure cable club sync
-        pbCalculatePriority(true, nil, true)
-
         speedHash = {}
 
-        @priority.each do |pArray|
-            battler = pArray[0]
-            next if battler.fainted?
-            speed = pArray[1]
+        eachBattler do |battler|
+            speed = battler.pbSpeed
             if speedHash.key?(speed)
                 speedHash[speed].push(battler)
             else

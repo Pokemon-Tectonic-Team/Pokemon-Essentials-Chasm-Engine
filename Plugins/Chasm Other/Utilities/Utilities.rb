@@ -3,9 +3,9 @@
 #===============================================================================
 def _pbNextComb(comb, length)
     i = comb.length - 1
-    begin
+    loop do
         valid = true
-        for j in i...comb.length
+        (i...comb.length).each do |j|
             if j == i
                 comb[j] += 1
             else
@@ -18,7 +18,8 @@ def _pbNextComb(comb, length)
         end
         return true if valid
         i -= 1
-    end while i >= 0
+        break unless i >= 0
+    end
     return false
 end
 
@@ -30,22 +31,23 @@ def pbEachCombination(array, num)
         yield array
         return
     elsif num == 1
-        for x in array
+        array.each do |x|
             yield [x]
         end
         return
     end
     currentComb = []
     arr = []
-    for i in 0...num
+    (0...num).each do |i|
         currentComb[i] = i
     end
-    begin
-        for i in 0...num
+    loop do
+        (0...num).each do |i|
             arr[i] = array[currentComb[i]]
         end
         yield arr
-    end while _pbNextComb(currentComb, array.length)
+        break unless _pbNextComb(currentComb, array.length)
+    end
 end
 
 # Returns a language ID
@@ -77,7 +79,7 @@ end
 #===============================================================================
 def getConstantName(mod, value)
     mod = Object.const_get(mod) if mod.is_a?(Symbol)
-    for c in mod.constants
+    mod.constants.each do |c|
         return c.to_s if mod.const_get(c.to_sym) == value
     end
     raise _INTL("Value {1} not defined by a constant in {2}", value, mod.name)
@@ -85,7 +87,7 @@ end
 
 def getConstantNameOrValue(mod, value)
     mod = Object.const_get(mod) if mod.is_a?(Symbol)
-    for c in mod.constants
+    mod.constants.each do |c|
         return c.to_s if mod.const_get(c.to_sym) == value
     end
     return value.inspect
@@ -99,7 +101,7 @@ def pbTimeEvent(variableNumber, secs = 86_400)
         secs = 0 if secs < 0
         timenow = pbGetTimeNow
         $game_variables[variableNumber] = [timenow.to_f, secs]
-        $game_map.refresh if $game_map
+        $game_map&.refresh
     end
 end
 
@@ -110,7 +112,7 @@ def pbTimeEventDays(variableNumber, days = 0)
         time = timenow.to_f
         expiry = (time % 86_400.0) + (days * 86_400.0)
         $game_variables[variableNumber] = [time, expiry - time]
-        $game_map.refresh if $game_map
+        $game_map&.refresh
     end
 end
 
@@ -125,44 +127,44 @@ def pbTimeEventValid(variableNumber)
         end
         unless retval
             $game_variables[variableNumber] = 0
-            $game_map.refresh if $game_map
+            $game_map&.refresh
         end
     end
     return retval
 end
 
-def pbExclaim(event,id=Settings::EXCLAMATION_ANIMATION_ID,tinting=false)
+def pbExclaim(event, id = Settings::EXCLAMATION_ANIMATION_ID, tinting = false)
     if event.is_a?(Array)
-      sprite = nil
-      done = []
-      for i in event
-        if !done.include?(i.id)
-          pbExclaim(i,id,tinting)
-          done.push(i.id)
+        sprite = nil
+        done = []
+        event.each do |i|
+            if !done.include?(i.id)
+                pbExclaim(i, id, tinting)
+                done.push(i.id)
+            end
         end
-      end
     else
-      xPos = event.x
-      xPos += (event.width-1)/2.0
-      yPos = event.y
-      yPos -= (event.height-1)/2.0
-      sprite = $scene.spriteset.addUserAnimation(id,xPos,yPos,tinting,2)
+        xPos = event.x
+        xPos += (event.width - 1) / 2.0
+        yPos = event.y
+        yPos -= (event.height - 1) / 2.0
+        sprite = $scene.spriteset.addUserAnimation(id, xPos, yPos, tinting, 2)
     end
-    while !sprite.disposed?
-      Graphics.update
-      Input.update
-      pbUpdateSceneMap
+    until sprite.disposed?
+        Graphics.update
+        Input.update
+        pbUpdateSceneMap
     end
 end
 
 def pbNoticePlayer(event)
-    if !pbFacingEachOther(event,$game_player)
-      pbExclaim(event)
+    if !pbFacingEachOther(event, $game_player)
+        pbExclaim(event)
     end
-    pbTurnTowardEvent($game_player,event)
+    pbTurnTowardEvent($game_player, event)
     pbMoveTowardPlayer(event)
-  end
-  
+end
+
 def noticePlayer
     pbNoticePlayer(get_self)
 end
@@ -189,23 +191,23 @@ def selectPlayerAppearance
     GameData::Metadata.get_players.each do |playerMetaData|
         trainerTypeID = playerMetaData[0]
         trainerTypeData = GameData::TrainerType.get(trainerTypeID)
-        commands.push(trainerTypeData.name)  
+        commands.push(trainerTypeData.name)
     end
     commands.push(_INTL("Cancel"))
 
-    appearanceSelection = pbMessage(_INTL("Which appearance would you like?"),commands,commands.length,nil,$Trainer.character_ID)
+    appearanceSelection = pbMessage(_INTL("Which appearance would you like?"), commands, commands.length, nil, $Trainer.character_ID)
     return if appearanceSelection >= commands.length
     pbChangePlayer(appearanceSelection, true)
 end
 
-def pbChangePlayer(id,showMessage = false)
+def pbChangePlayer(id, showMessage = false)
     return false if id < 0 || id >= 8
     meta = GameData::Metadata.get_player(id)
     return false if !meta
     $Trainer.character_ID = id
     $Trainer.trainer_type = meta[0]
     $game_player.character_name = meta[1]
-    pbMessage(_INTL("Appearance changed to {1}!",GameData::TrainerType.get(meta[0]).name)) if showMessage
+    pbMessage(_INTL("Appearance changed to {1}!", GameData::TrainerType.get(meta[0]).name)) if showMessage
 end
 
 def pbTrainerName(name = nil, outfit = 0)
@@ -227,12 +229,12 @@ end
 def pbSuggestTrainerName(_gender)
     userName = pbGetUserName
     userName = userName.gsub(/\s+.*$/, "")
-    if userName.length > 0 && userName.length < Settings::MAX_PLAYER_NAME_SIZE
+    if !userName.empty? && userName.length < Settings::MAX_PLAYER_NAME_SIZE
         userName[0, 1] = userName[0, 1].upcase
         return userName
     end
     userName = userName.gsub(/\d+$/, "")
-    if userName.length > 0 && userName.length < Settings::MAX_PLAYER_NAME_SIZE
+    if !userName.empty? && userName.length < Settings::MAX_PLAYER_NAME_SIZE
         userName[0, 1] = userName[0, 1].upcase
         return userName
     end
@@ -330,7 +332,7 @@ end
 def pbGetCurrentRegion(default = -1)
     return default unless $game_map
     map_metadata = GameData::MapMetadata.try_get($game_map.map_id)
-    map_pos = map_metadata ? map_metadata.town_map_position : nil
+    map_pos = map_metadata&.town_map_position
     return map_pos ? map_pos[0] : default
 end
 
@@ -339,7 +341,7 @@ end
 # defined, they would each be specified as 0 and 1.
 def pbGetRegionalNumber(region, species)
     dex_list = pbLoadRegionalDexes[region]
-    return 0 if !dex_list || dex_list.length == 0
+    return 0 if !dex_list || dex_list.empty?
     species_data = GameData::Species.try_get(species)
     return 0 unless species_data
     dex_list.each_with_index do |s, index|
@@ -352,7 +354,7 @@ end
 def pbAllRegionalSpecies(region_dex)
     return nil if region_dex < 0
     dex_list = pbLoadRegionalDexes[region_dex]
-    return nil if !dex_list || dex_list.length == 0
+    return nil if !dex_list || dex_list.empty?
     return dex_list.clone
 end
 
@@ -386,11 +388,8 @@ def pbMoveTutorAnnotations(move, movelist = nil)
             ret[i] = _INTL("LEARNED")
         else
             species = pkmn.species
-            if movelist && movelist.any? { |j| j == species }
-                # Checked data from movelist given in parameter
-                ret[i] = _INTL("ABLE")
-            elsif pkmn.compatible_with_move?(move)
-                # Checked data from Pokémon's tutor moves in pokemon.txt
+            if movelist&.any? { |j| j == species } || pkmn.compatible_with_move?(move)
+                # Checked data from movelist given in parameter OR Checked data from Pokémon's tutor moves in pokemon.txt
                 ret[i] = _INTL("ABLE")
             else
                 ret[i] = _INTL("NOT ABLE")
@@ -416,9 +415,9 @@ end
 def pbConvertItemToItem(variable, array)
     item = GameData::Item.get(pbGet(variable))
     pbSet(variable, nil)
-    for i in 0...(array.length / 2)
+    (0...(array.length / 2)).each do |i|
         next if item != array[2 * i]
-        pbSet(variable, array[2 * i + 1])
+        pbSet(variable, array[(2 * i) + 1])
         return
     end
 end
@@ -426,9 +425,9 @@ end
 def pbConvertItemToPokemon(variable, array)
     item = GameData::Item.get(pbGet(variable))
     pbSet(variable, nil)
-    for i in 0...(array.length / 2)
+    (0...(array.length / 2)).each do |i|
         next if item != array[2 * i]
-        pbSet(variable, GameData::Species.get(array[2 * i + 1]).id)
+        pbSet(variable, GameData::Species.get(array[(2 * i) + 1]).id)
         return
     end
 end
@@ -455,12 +454,13 @@ def pbCommonEvent(id)
     celist = ce.list
     interp = Interpreter.new
     interp.setup(celist, 0)
-    begin
+    loop do
         Graphics.update
         Input.update
         interp.update
         pbUpdateSceneMap
-    end while interp.running?
+        break unless interp.running?
+    end
     return true
 end
 
@@ -500,7 +500,7 @@ def pbHideVisibleObjects
 end
 
 def pbShowObjects(visibleObjects)
-    for o in visibleObjects
+    visibleObjects.each do |o|
         next if pbDisposed?(o)
         o.visible = true
     end
@@ -525,27 +525,34 @@ def pbLoadRpgxpScene(scene)
 end
 
 def pbChooseLanguage
-    commands = []
-    for lang in Settings::LANGUAGES
-        commands.push(lang[0])
+    commands = Settings::LANGUAGES.map do |lang|
+        lang[0]
     end
     return pbShowCommands(nil, commands)
 end
 
-DIR_SCREENSHOTS = "Screenshots"
+# Creates the folder unless it exists. Rescuing the error, rather than checking
+# first, can't race another writer. The engine's Ruby has no FileUtils.
+def makeFolder(path)
+    Dir.mkdir(path)
+rescue Errno::EEXIST
+    # Already there.
+end
+
+DIR_SCREENSHOTS = "Screenshots".freeze
 
 def pbScreenCapture(label = nil, show_message = false)
     if label
-        fileName = sprintf("%s %s", label, getCurrentTimeLabel)
+        fileName = "#{label} #{getCurrentTimeLabel}"
     else
         fileName = getCurrentTimeLabel
     end
-  	Dir.mkdir(DIR_SCREENSHOTS) if !safeExists?(DIR_SCREENSHOTS)
-  	capturefile = sprintf("%s/%s.png", DIR_SCREENSHOTS, fileName)
-  	Graphics.screenshot(capturefile)
-  	pbSEPlay("Pkmn exp full") if FileTest.audio_exist?("Audio/SE/Pkmn exp full")
+    Dir.mkdir(DIR_SCREENSHOTS) if !safeExists?(DIR_SCREENSHOTS)
+    capturefile = "#{DIR_SCREENSHOTS}/#{fileName}.png"
+    Graphics.screenshot(capturefile)
+    pbSEPlay("Pkmn exp full") if FileTest.audio_exist?("Audio/SE/Pkmn exp full")
 
-	pbMessage(_INTL("Screenshot saved to folder {1}\1",DIR_SCREENSHOTS)) if show_message
+    pbMessage(_INTL("Screenshot saved to folder {1}\1", DIR_SCREENSHOTS)) if show_message
 end
 
 def getCurrentTimeLabel

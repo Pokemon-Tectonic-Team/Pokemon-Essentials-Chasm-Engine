@@ -35,12 +35,15 @@ require_relative "test_reset"
 require_relative "record_factories"
 require_relative "move_factory"
 require_relative "assertions"
+require_relative "settings_override"
+require_relative "rules_helpers"
 
 CoreScripts.load(File.join(repo_root, "Data", "Scripts.rxdata"), PluginFiles::CORE_SCRIPTS)
 require_relative "localisation_stubs"
 PluginLoader.load(repo_root, PluginFiles::PLUGIN_FILES)
 require_relative "test_battler"
 require_relative "test_battle"
+require_relative "option_test_battle"
 require_relative "weather_test_battle"
 
 TestReset.baseline = StateSnapshot.take
@@ -48,3 +51,4 @@ Minitest::Test.include(TestReset)
 Minitest::Test.include(RecordFactories)
 Minitest::Test.include(MoveFactory)
 Minitest::Test.include(Assertions)
+Minitest::Test.include(SettingsOverride)

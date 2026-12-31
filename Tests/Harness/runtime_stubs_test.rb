@@ -206,6 +206,10 @@ class RuntimeStubsTest < Minitest::Test
         refute_match(/android/i, System.platform)
     end
 
+    def test_the_user_language_is_english
+        assert_equal 2, pbGetLanguage
+    end
+
     def test_input_update_does_nothing
         assert_nil Input.update
     end
@@ -215,7 +219,7 @@ class RuntimeStubsTest < Minitest::Test
             path = File.join(dir, "data.dat")
             save_data({ a: [1, "b"] }, path)
 
-            assert_equal({ a: [1, "b"] }, Marshal.load(File.binread(path))) # rubocop:disable Security/MarshalLoad -- the file the test just wrote
+            assert_equal({ a: [1, "b"] }, Marshal.load(File.binread(path)))
         end
     end
 

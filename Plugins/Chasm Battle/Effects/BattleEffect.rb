@@ -611,6 +611,18 @@ module GameData
             end
         end
 
+        # A sub-effect is cleared with its main effect, so it may be inactive while the main one is
+        # active (Bide before taking damage), but never active while the main one is inactive.
+        # @param effects [Hash{Symbol => Object}] the effect hash of the holder of this effect
+        # @return [Array<Symbol>] the sub-effects active while this effect is inactive
+        def sub_effects_active_without_main(effects)
+            return [] if !effects.key?(@id) || active_value?(effects[@id])
+            return @sub_effects.select do |subEffect|
+                subData = GameData::BattleEffect.get(subEffect)
+                effects.key?(subEffect) && subData.valid_value?(effects[subEffect]) && subData.active_value?(effects[subEffect])
+            end
+        end
+
         def each_sub_effect(yield_data = false)
             @sub_effects.each do |otherEffect|
                 otherEffectData = GameData::BattleEffect.get(otherEffect)

@@ -118,16 +118,17 @@ class PokemonSummary_Scene
         pbUpdateSpriteHash(@sprites)
     end
 
-    def pbStartScene(party, partyindex, battle = nil)
+    def pbStartScene(party, partyindex, battle = nil, markings: true)
         @viewport = Viewport.new(0, 0, Graphics.width, Graphics.height)
         @viewport.z = 99_999
         @party      = party
         @partyindex = partyindex
         @pokemon    = @party[@partyindex]
         @battle     = battle
+        @hide_markings = !markings
         @page = 1
         @forget = false
-        @typebitmap    = AnimatedBitmap.new(addLanguageSuffix(("Graphics/Pictures/types")))
+        @typebitmap    = AnimatedBitmap.new(addLanguageSuffix("Graphics/Pictures/types"))
         @markingbitmap = AnimatedBitmap.new("Graphics/Pictures/Summary/markings")
         @sprites = {}
         @sprites["background"] = IconSprite.new(0, 0, @viewport)
@@ -219,7 +220,7 @@ class PokemonSummary_Scene
         @pokemon    = @party[@partyindex]
         @page = 4
         @forget = true
-        @typebitmap = AnimatedBitmap.new(addLanguageSuffix(("Graphics/Pictures/types")))
+        @typebitmap = AnimatedBitmap.new(addLanguageSuffix("Graphics/Pictures/types"))
         @sprites = {}
         @sprites["background"] = IconSprite.new(0, 0, @viewport)
         @sprites["overlay"] = BitmapSprite.new(Graphics.width, Graphics.height, @viewport)
@@ -316,7 +317,7 @@ class PokemonSummary_Scene
         @battle     = nil
         @page = 4
         @forget = true
-        @typebitmap = AnimatedBitmap.new(addLanguageSuffix(("Graphics/Pictures/types")))
+        @typebitmap = AnimatedBitmap.new(addLanguageSuffix("Graphics/Pictures/types"))
         @sprites = {}
         @sprites["background"] = IconSprite.new(0, 0, @viewport)
         @sprites["overlay"] = BitmapSprite.new(Graphics.width, Graphics.height, @viewport)
@@ -447,7 +448,7 @@ class PokemonSummary_Scene
         markrect = Rect.new(0, 0, 16, 16)
         (0...6).each do |i|
             markrect.x = i * 16
-            markrect.y = (markings.nobits?((1 << i))) ? 0 : 16
+            markrect.y = markings.nobits?(1 << i) ? 0 : 16
             bitmap.blt(x + (i * 16), y, @markingbitmap.bitmap, markrect)
         end
     end
@@ -1203,7 +1204,7 @@ class PokemonSummary_Scene
                 @sprites["markingoverlay"].bitmap.clear
                 (0...6).each do |i|
                     markrect.x = i * 16
-                    markrect.y = (markings.nobits?((1 << i))) ? 0 : 16
+                    markrect.y = markings.nobits?(1 << i) ? 0 : 16
                     @sprites["markingoverlay"].bitmap.blt(300 + (58 * (i % 3)), 154 + (50 * (i / 3)), @markingbitmap.bitmap,
     markrect)
                 end
@@ -1416,7 +1417,7 @@ class PokemonSummary_Scene
                     pbPlayDecisionSE
                     pbRibbonSelection
                     dorefresh = true
-                elsif @battle.nil?
+                elsif @battle.nil? && !@hide_markings
                     pbPlayDecisionSE
                     dorefresh = pbOptions
                 end
@@ -1495,13 +1496,15 @@ end
 #
 #===============================================================================
 class PokemonSummaryScreen
-    def initialize(scene, battle = nil)
+    # @param markings [Boolean] false hides the markings menu, as a battle does
+    def initialize(scene, battle = nil, markings: true)
         @scene = scene
         @battle = battle
+        @markings = markings
     end
 
     def pbStartScreen(party, partyindex)
-        @scene.pbStartScene(party, partyindex, @battle)
+        @scene.pbStartScene(party, partyindex, @battle, markings: @markings)
         ret = @scene.pbScene
         @scene.pbEndScene
         return ret

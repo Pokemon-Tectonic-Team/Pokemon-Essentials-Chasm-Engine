@@ -5,14 +5,9 @@ def incrementSuccessfulCaptureCount(ball)
     else
         $PokemonGlobal.capture_counts_per_ball[ball] = 1
     end
-    checkForCapturesWithBallsAchievements unless $battle.is_replayed
+    checkForCapturesWithBallsAchievements
 end
 
-def checkForCapturesWithBallsAchievements
+def checkForCapturesWithBallsAchievements; end
 
-end
-
-
-def checkForCaptureAchievements(ball, battle, pkmn)
-
-end
+def checkForCaptureAchievements(ball, battle, pkmn); end

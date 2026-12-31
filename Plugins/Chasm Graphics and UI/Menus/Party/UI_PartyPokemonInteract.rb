@@ -50,7 +50,7 @@ class TilingCardsPokemonMenu_Scene < TilingCardsMenu_Scene
                           inPokestate? ? @party.length > 1 : canEditTeam
                       end,
                       :press_proc => proc do |_scene|
-                          if 	inPokestate?
+                          if inPokestate?
                               if $PokEstate.setDownIntoEstate(@pkmn)
                                   @party[@pkmnid] = nil
                                   @party.compact!
@@ -81,7 +81,7 @@ class TilingCardsPokemonMenu_Scene < TilingCardsMenu_Scene
                           $Trainer.has_pokedex || $DEBUG
                       end,
                       :press_proc => proc do |_scene|
-                            openPartyDexScreen(@pkmn,@pkmnid)
+                          openPartyDexScreen(@pkmn, @pkmnid)
                       end,
                   },
                   :SEND_PC => {
@@ -121,15 +121,13 @@ class TilingCardsPokemonMenu_Scene < TilingCardsMenu_Scene
 
     def itemCommandMenu
         itemcommands = []
-        cmdUseItem   = -1
-        cmdGiveItem  = -1
         cmdTakeItems = -1
         cmdTakeOneItem = -1
         cmdSwapItemOrder = -1
         cmdMoveItem = -1
         cmdSetItemType = -1
         # Build the commands
-        itemcommands[cmdSetItemType = itemcommands.length] = _INTL("Set Item Type") if @pkmn.hasTypeSetterItem?
+        itemcommands[cmdSetItemType = itemcommands.length] = _INTL("Set Item Type") if @pkmn.typeSetterItem
         itemcommands[cmdGiveItem = itemcommands.length] = _INTL("Give")
         if @pkmn.hasItem?
             if @pkmn.hasMultipleItems?
@@ -207,28 +205,26 @@ class TilingCardsPokemonMenu_Scene < TilingCardsMenu_Scene
         chosenNumber = @partyScene.pbShowCommands(_INTL("What type should {1} become?", @pkmn.name), typeCommands,
 existingIndex)
         if chosenNumber > -1 && chosenNumber < typeCommands.length - 1
-            typeSettingItem = @pkmn.hasTypeSetterItem?
+            typeSettingItem = @pkmn.typeSetterItem
             pbDisplay(_INTL("{1} changed its {2} to {3}-type!", @pkmn.name, getItemName(typeSettingItem), typeCommands[chosenNumber]))
             @pkmn.itemTypeChosen = typesArray[chosenNumber]
         end
     end
 
     def modifyCommandMenu
-        commands   = []
-        cmdRename  = -1
-        cmdSwapPokeBall = -1
+        commands = []
         cmdDeleteMove = -1
-        cmdEvolve  = -1
+        cmdEvolve = -1
         cmdStyle = -1
         cmdSwapAbility = -1
         cmdChangeForm = -1
 
         # Build the commands
-        commands[cmdStyle = commands.length]        = _INTL("Set Style") if pbHasItem?(:STYLINGKIT)
-        commands[cmdSwapAbility = commands.length]        = _INTL("Swap Ability") if pbHasItem?(:VIRALHELIX) && pbCanSwapAbility?(@pkmn)
-        commands[cmdChangeForm = commands.length]        = _INTL("Change Form") if pbHasItem?(:UNIVERSALFORMALIZER) && pbCanChangePokemonForm?(@pkmn)
-        commands[cmdRename = commands.length]       = _INTL("Rename")
-        commands[cmdSwapPokeBall = commands.length]   = _INTL("Swap Ball")
+        commands[cmdStyle = commands.length] = _INTL("Set Style") if pbHasItem?(:STYLINGKIT)
+        commands[cmdSwapAbility = commands.length] = _INTL("Swap Ability") if pbHasItem?(:VIRALHELIX) && pbCanSwapAbility?(@pkmn)
+        commands[cmdChangeForm = commands.length] = _INTL("Change Form") if pbHasItem?(:UNIVERSALFORMALIZER) && pbCanChangePokemonForm?(@pkmn)
+        commands[cmdRename = commands.length] = _INTL("Rename")
+        commands[cmdSwapPokeBall = commands.length] = _INTL("Swap Ball")
         commands[cmdDeleteMove = commands.length] = _INTL("Delete Move") if @pkmn.numMoves > 1
         newspecies = @pkmn.check_evolution_on_level_up(false)
         commands[cmdEvolve = commands.length]       = _INTL("Evolve") if newspecies
@@ -238,13 +234,13 @@ existingIndex)
         if cmdRename >= 0 && modifyCommand == cmdRename
             currentName = @pkmn.name
             pbTextEntry(_INTL("{1}'s nickname?", currentName), 0, Pokemon::MAX_NAME_SIZE, 5)
-            if pbGet(5) == "" || pbGet(5) == currentName
+            if ["", currentName].include?(pbGet(5))
                 @pkmn.name = currentName
             else
                 @pkmn.name = pbGet(5)
             end
         elsif cmdSwapPokeBall >= 0 && modifyCommand == cmdSwapPokeBall
-			@pkmn.switchBall
+            @pkmn.switchBall
         elsif cmdDeleteMove >= 0 && modifyCommand == cmdDeleteMove
             moveDeletion(@pkmn)
         elsif cmdEvolve >= 0 && modifyCommand == cmdEvolve
@@ -310,10 +306,11 @@ existingIndex)
         return @partyScene.pbShowCommands(helptext, commands, index)
     end
 
-    def pbRefreshAnnotations(ableProc) # For after using an evolution stone
+    # For after using an evolution stone
+    def pbRefreshAnnotations(ableProc)
         return unless @partyScene.pbHasAnnotations?
         annot = []
-        for pkmn in @party
+        @party.each do |pkmn|
             elig = ableProc.call(pkmn)
             annot.push(elig ? _INTL("ABLE") : _INTL("NOT ABLE"))
         end
@@ -328,10 +325,10 @@ existingIndex)
         @partyScene.pbSetHelpText(helptext)
     end
 
-    def pbChoosePokemon(helptext=nil)
+    def pbChoosePokemon(helptext = nil)
         @partyScene.pbSetHelpText(helptext) if helptext
         return @partyScene.pbChoosePokemon
-      end
+    end
 
     def supportsFusion?; return true; end
 end

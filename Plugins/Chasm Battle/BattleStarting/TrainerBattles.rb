@@ -34,11 +34,11 @@ def pbTrainerBattleCore(*args)
     foeEndSpeeches = []
     foeParty       = []
     foePartyStarts = []
-    for arg in args
+    args.each do |arg|
         if arg.is_a?(NPCTrainer)
             foeTrainers.push(arg)
             foePartyStarts.push(foeParty.length)
-            arg.party = arg.party.shuffle if randomOrder
+            arg.party = arg.party.shuffle if randomOrder # rubocop:disable Chasm/RawRandom -- before the battle starts, which records the parties as shuffled
             arg.party.each { |pkmn| foeParty.push(pkmn) }
             foeEndSpeeches.push(arg.lose_text)
             foeItems.push(arg.items)
@@ -51,7 +51,7 @@ def pbTrainerBattleCore(*args)
             Events.onTrainerPartyLoad.trigger(nil, trainer)
             foeTrainers.push(trainer)
             foePartyStarts.push(foeParty.length)
-            trainer.party = trainer.party.shuffle if randomOrder
+            trainer.party = trainer.party.shuffle if randomOrder # rubocop:disable Chasm/RawRandom -- before the battle starts, which records the parties as shuffled
             trainer.party.each { |pkmn| foeParty.push(pkmn) }
             foeEndSpeeches.push(arg[3] || trainer.lose_text)
             foeItems.push(trainer.items)
@@ -114,8 +114,7 @@ def loadPartnerTrainer(playerTrainers, playerParty, playerPartyStarts)
         ally.party = $PokemonGlobal.partner[3]
         ally.flags = $PokemonGlobal.partner[4]
         playerTrainers.push(ally)
-        playerParty = []
-        $Trainer.party.each { |pkmn| playerParty.push(pkmn) }
+        playerParty = $Trainer.party.map { |pkmn| pkmn }
         playerPartyStarts.push(playerParty.length)
         ally.party.each { |pkmn| playerParty.push(pkmn) }
         setBattleRule("double") unless $PokemonTemp.battleRules["size"]
@@ -145,7 +144,7 @@ def pbTrainerBattle(trainerID, trainerName, endSpeech = nil,
         # Find all other triggered trainer events
         triggeredEvents = $game_player.pbTriggeredTrainerEvents([2], false)
         otherEvent = []
-        for i in triggeredEvents
+        triggeredEvents.each do |i|
             next if i.id == thisEvent.id
             next if $game_self_switches[[$game_map.map_id, i.id, "A"]]
             otherEvent.push(i)
@@ -171,7 +170,6 @@ def pbTrainerBattle(trainerID, trainerName, endSpeech = nil,
     setBattleRule("randomOrder") if random
     # Perform the battle
     if $PokemonTemp.waitingTrainer
-        waitingTrainer = $PokemonTemp.waitingTrainer
         decision = pbTrainerBattleCore($PokemonTemp.waitingTrainer,
         [trainerID, trainerName, trainerPartyID, endSpeech]
         )
@@ -237,7 +235,7 @@ def trackPerfectBattle(perfectingState)
 end
 
 def battlePerfected?
-	return $game_switches[PERFECTED_SWITCH]
+    return $game_switches[PERFECTED_SWITCH]
 end
 
 TIME_OUT_SWITCH = 37

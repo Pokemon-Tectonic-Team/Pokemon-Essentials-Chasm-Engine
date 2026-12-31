@@ -1,20 +1,18 @@
 require_relative "../../../../support/test_helper"
 
 class AbilitiesOnSwitchInTest < Minitest::Test
-    # A TestBattler that knows attacks of attacking_types, is the player's or not as given, and
-    # records the arguments of each pbInitialize call.
+    # A TestBattler that knows attacks of attacking_types, and records the arguments of each
+    # pbInitialize call.
     class SwitchInBattler < TestBattler
         attr_reader :initialized_with
 
-        def initialize(attacking_types: [], player: false, **keywords)
+        def initialize(attacking_types: [], **keywords)
             super(**keywords)
             @attacking_types = attacking_types
-            @player = player
             @initialized_with = []
         end
 
         def pbHasAttackingType?(type) = @attacking_types.include?(type)
-        def pbOwnedByPlayer? = @player
 
         def pbInitialize(pokemon, partyIndex)
             @initialized_with << [pokemon, partyIndex]
@@ -23,13 +21,11 @@ class AbilitiesOnSwitchInTest < Minitest::Test
 
     # A TestBattle that records each forced move, answering it with a score of 40.
     class SwitchInBattle < TestBattle
-        attr_reader :forced_moves, :scene, :sides, :autoTesting
+        attr_reader :forced_moves, :sides
 
-        def initialize(scene: nil, sides: [], **keywords)
+        def initialize(sides: [], **keywords)
             super(**keywords)
-            @scene = scene
             @sides = sides
-            @autoTesting = false
             @forced_moves = []
         end
 
@@ -176,42 +172,34 @@ class AbilitiesOnSwitchInTest < Minitest::Test
 
     # FALSEFRONT
 
-    # A scene whose player always picks the choice at the index given, recording the choices shown.
-    class ChoiceScene
-        attr_reader :choices
-
-        def initialize(pick)
-            @pick = pick
-        end
-
-        def pbChooseWithThinkingLoop(_message, choices)
-            @choices = choices
-            @pick
-        end
-    end
-
-    # The effects False Front applies to a battler given these keywords.
-    def false_front(scene: nil, **battler)
+    # Triggers False Front on a battler with attacks of the types given, and returns the battler.
+    def false_front(battle, attacking_types: [])
         %i[FIGHTING DARK FAIRY].each { |type| create_type(id: type) }
-        battle = SwitchInBattle.new(scene: scene)
-        holder = SwitchInBattler.new(battle: battle, **battler)
+        holder = SwitchInBattler.new(battle: battle, attacking_types: attacking_types)
         trigger(:FALSEFRONT, holder, battle)
-        holder.applied_effects
+        holder
     end
 
-    def test_false_front_lets_the_player_choose_a_type_by_name
-        scene = ChoiceScene.new(1)
+    def test_false_front_adds_the_type_picked_by_name
+        battle = OptionTestBattle.new
+        holder = false_front(battle)
 
-        assert_equal [[:Type3, :DARK]], false_front(scene: scene, player: true)
-        assert_equal %w[Fighting Dark Fairy], scene.choices
+        assert_equal [holder, %w[Fighting Dark Fairy]], battle.asked.first(2)
+        assert_equal [[:Type3, :FAIRY]], holder.applied_effects
     end
 
-    def test_false_front_gives_a_trainers_pokemon_a_type_it_attacks_with
-        assert_equal [[:Type3, :FAIRY]], false_front(attacking_types: [:FAIRY])
+    def test_false_fronts_ai_default_is_the_last_type_it_attacks_with
+        battle = OptionTestBattle.new
+        false_front(battle, attacking_types: %i[FIGHTING DARK])
+
+        assert_equal 1, battle.asked.last
     end
 
-    def test_false_front_gives_a_trainers_pokemon_fighting_when_it_attacks_with_none_of_them
-        assert_equal [[:Type3, :FIGHTING]], false_front
+    def test_false_fronts_ai_default_is_fighting_when_it_attacks_with_none_of_them
+        battle = OptionTestBattle.new
+        false_front(battle)
+
+        assert_equal 0, battle.asked.last
     end
 
     # SCREENCLEANER

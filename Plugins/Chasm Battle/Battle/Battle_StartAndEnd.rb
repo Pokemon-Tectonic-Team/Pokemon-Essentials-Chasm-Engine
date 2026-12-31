@@ -1,6 +1,10 @@
 class PokeBattle_Battle
     class BattleAbortedException < StandardError; end
 
+    # A disconnect or desync. Passed up to whoever started the battle, not
+    # reported as a battle bug.
+    class BattleInterruptedError < StandardError; end
+
     def pbAbort
         raise BattleAbortedException, "Battle aborted"
     end
@@ -308,8 +312,10 @@ class PokeBattle_Battle
         begin
             pbStartBattleCore
         rescue BattleAbortedException
-            @decision = 0
+            # Keeps a decision set before the abort, such as a Cable Club forfeit's win.
             @scene.pbEndBattle(@decision)
+        rescue BattleInterruptedError
+            raise
         rescue StandardError
             pbMessage(_INTL("\\wmA major error has occured! Please screen-shot the following error message and share it in our bug channel."))
             pbPrintException($!)
@@ -347,11 +353,12 @@ class PokeBattle_Battle
             end
         end
 
+        return @decision
+    ensure # A BattleInterruptedError skips the rest
+        $battle = nil
+
         # Return the speaker box to being visible if it was hidden by the battle
         showSpeaker if reshowSpeakerWindow
-
-        $battle = nil
-        return @decision
     end
 
     def updateTribeCounts
@@ -920,6 +927,25 @@ class PokeBattle_Battle
         # Reset the state of all moves
         pbPriority.each do |b|
             b.getMoves.each(&:resetMoveUsageState)
+        end
+    end
+end
+
+# Core logonerr swallows every StandardError; let BattleInterruptedError and
+# BattleAbortedException through, which are battle control flow, not bugs.
+module PBDebug
+    class << self
+        alias_method :logonerr_swallowing_interruptions, :logonerr
+
+        def logonerr
+            interruption = nil
+            result = logonerr_swallowing_interruptions do
+                yield
+            rescue PokeBattle_Battle::BattleInterruptedError, PokeBattle_Battle::BattleAbortedException => e
+                interruption = e
+            end
+            raise interruption if interruption
+            return result
         end
     end
 end

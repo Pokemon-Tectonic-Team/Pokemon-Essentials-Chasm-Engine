@@ -126,9 +126,6 @@ class PokeBattle_AI
             @battle.choices[idxBattler][2] = @battle.struggle # Struggle PokeBattle_Move object
             @battle.choices[idxBattler][3] = -1 # No target chosen yet
         end
-
-        # Trigger things that happen after the boss has made a choice
-        bossMovesChosen(user, @battle.choices[idxBattler], bossAI)
     end
 
     def bossMovesChosen(user, choice, bossAI)

@@ -69,4 +69,35 @@ class MoveUsageTest < Minitest::Test
         refute move.pbMoveFailedTargetAlreadyMoved?(target, false)
         assert_empty battle.messages
     end
+
+    # pbImmunityByAbility
+
+    # A battle with no Mold Breaker, before any foretold move lands.
+    class ForetoldBattle < TestBattle
+        def moldBreaker = false
+        def foretoldMove = false
+    end
+
+    # A target on the ground, alone on its side, whose abilities all apply.
+    class GroundedTarget < TestBattler
+        def semiInvulnerable? = false
+        def eachAbilityShouldApply(_aiCheck, &) = @abilities.each(&)
+        def eachAlly; end
+    end
+
+    def immune_by_ability?(move_class)
+        BattleHandlers::MoveImmunityTargetAbility.add(:IMMUNE, proc { |*| true })
+        battle = ForetoldBattle.new
+        move = make_move(move_class, battle: battle)
+        move.pbImmunityByAbility(TestBattler.new, GroundedTarget.new(abilities: [:IMMUNE]), false)
+    end
+
+    def test_an_immunity_ability_stops_a_move
+        assert immune_by_ability?(PokeBattle_Move)
+    end
+
+    # The setting-up turn deals no damage, so there is nothing to be immune to.
+    def test_an_immunity_ability_lets_a_foretold_move_set_up
+        refute immune_by_ability?(PokeBattle_ForetoldMove)
+    end
 end

@@ -356,6 +356,31 @@ class BattleEffectTest < Minitest::Test
         refute yielded
     end
 
+    # sub_effects_active_without_main
+
+    def test_sub_effects_active_without_main_lists_active_subs_of_an_inactive_main
+        register(:Battler, :SUBA)
+        register(:Battler, :SUBB, type: :Integer)
+        main = effect(type: :Integer, sub_effects: [:SUBA, :SUBB])
+
+        assert_equal [:SUBA], main.sub_effects_active_without_main({ TEST: 0, SUBA: true, SUBB: 0 })
+    end
+
+    def test_sub_effects_active_without_main_allows_an_inactive_sub_of_an_active_main
+        register(:Battler, :SUBA, type: :Integer)
+        main = effect(type: :Integer, sub_effects: [:SUBA])
+
+        assert_empty main.sub_effects_active_without_main({ TEST: 2, SUBA: 0 })
+    end
+
+    def test_sub_effects_active_without_main_skips_effects_missing_from_the_hash
+        register(:Battler, :SUBA)
+        main = effect(sub_effects: [:SUBA])
+
+        assert_empty main.sub_effects_active_without_main({ TEST: false }), "missing sub"
+        assert_empty main.sub_effects_active_without_main({ SUBA: true }), "missing main"
+    end
+
     # register_effect and iteration
 
     def test_register_effect_sets_the_location_and_registers

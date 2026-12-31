@@ -89,8 +89,8 @@ class PokeBattle_Battle
     # on the given side of battle.
     def pbNumPositions(side, idxTrainer)
         ret = 0
-        for i in 0...pbSideSize(side)
-            t = pbGetOwnerIndexFromBattlerIndex(i * 2 + side)
+        (0...pbSideSize(side)).each do |i|
+            t = pbGetOwnerIndexFromBattlerIndex((i * 2) + side)
             next if t != idxTrainer
             ret += 1
         end
@@ -132,7 +132,7 @@ class PokeBattle_Battle
     def pbAbleCount(idxBattler = 0)
         party = pbParty(idxBattler)
         count = 0
-        party.each_with_index { |pkmn, i| count += 1 if pkmn && pkmn.able?(false, getAbleParametersByBattlerIndex(i, idxBattler)) }
+        party.each_with_index { |pkmn, i| count += 1 if pkmn&.able?(false, getAbleParametersByBattlerIndex(i, idxBattler)) }
         return count
     end
 
@@ -216,18 +216,18 @@ class PokeBattle_Battle
     def isLastMeetingConditionInTeam?(idxPokemon, side, idxTrainer)
         final_index = -1
         eachInTeam(side, idxTrainer) do |pkmn, i|
-            if (yield pkmn, i)
+            if yield pkmn, i
                 if final_index != -1 # If another mon was already registered as meeting the condition
                     return false # More than 1 battler is meeting the condition
                 end
                 final_index = i
             end
         end
-        return (final_index == idxPokemon)
+        return final_index == idxPokemon
     end
 
     def isLastAboveHalfHealthInTeam?(idxPokemon, side, idxTrainer)
-        return isLastMeetingConditionInTeam?(idxPokemon, side, idxTrainer) { |pkmn, i| pkmn.hp > pkmn.totalhp / 2}
+        return isLastMeetingConditionInTeam?(idxPokemon, side, idxTrainer) { |pkmn, _i| pkmn.hp > pkmn.totalhp / 2 }
     end
 
     def getAbleParameters(idxPokemon, side, idxTrainer)
@@ -333,7 +333,7 @@ class PokeBattle_Battle
         end
         return nil
     end
-    
+
     def pbCheckOtherAbility(abil, idxBattler = 0, nearOnly = false)
         eachOtherSideBattler(idxBattler) do |b|
             next if nearOnly && !b.near?(idxBattler)
@@ -352,6 +352,9 @@ class PokeBattle_Battle
     # Used when choosing a target and pressing up/down to move the cursor to the
     # opposite side, and also when deciding which target to select first for some
     # moves.
+    # Ties between equally close battlers are broken so that a side-1 row is the
+    # side-0 row of the mirrored side sizes with each index ^ 1. A Cable Club
+    # client sees itself as side 0, so both clients then agree on the battler.
     def pbGetOpposingIndicesInOrder(idxBattler)
         case pbSideSize(0)
         when 1
@@ -369,23 +372,23 @@ class PokeBattle_Battle
         when 2
             case pbSideSize(1)
             when 1   # 2v1
-                return [0, 2] if opposes?(idxBattler)
+                return [2, 0] if opposes?(idxBattler)
                 return [1]
             when 2   # 2v2 double
                 return [[3, 1], [2, 0], [1, 3], [0, 2]][idxBattler]
             when 3   # 2v3
-                return [[5, 3, 1], [2, 0], [3, 1, 5]][idxBattler] if idxBattler < 3
+                return [[5, 3, 1], [2, 0], [3, 1, 5], [2, 0]][idxBattler] if idxBattler < 4
                 return [0, 2]
             end
         when 3
             case pbSideSize(1)
             when 1   # 3v1
-                return [2, 0, 4] if opposes?(idxBattler)
+                return [2, 4, 0] if opposes?(idxBattler)
                 return [1]
             when 2   # 3v2
-                return [[3, 1], [2, 4, 0], [3, 1], [2, 0, 4], [1, 3]][idxBattler]
+                return [[3, 1], [4, 2, 0], [3, 1], [2, 0, 4], [1, 3]][idxBattler]
             when 3   # 3v3 triple
-                return [[5, 3, 1], [4, 2, 0], [3, 5, 1], [2, 0, 4], [1, 3, 5], [0, 2, 4]][idxBattler]
+                return [[5, 3, 1], [4, 2, 0], [3, 5, 1], [2, 4, 0], [1, 3, 5], [0, 2, 4]][idxBattler]
             end
         end
         return [idxBattler]
@@ -476,7 +479,7 @@ class PokeBattle_Battle
     def pokemonIsActiveBattler?(pokemon)
         eachBattler do |b|
             next unless b.pokemon.personalID == pokemon.personalID
-            return true 
+            return true
         end
         return false
     end
