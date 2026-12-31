@@ -200,8 +200,8 @@ class BattleInfoDisplay < SpriteWrapper
                     end
                     distanceFromFade = [calcedY - scrollingBoundYMin, scrollingBoundYMax - calcedY].min
                     textAlpha = scrolling ? ([distanceFromFade / 20.0, 1.0].min * 255).floor : 255
-                    textBase = Color.new(base.red, base.blue, base.green, textAlpha)
-                    textShadow = Color.new(shadow.red, shadow.blue, shadow.green, textAlpha)
+                    textBase = Color.new(base.red, base.green, base.blue, textAlpha)
+                    textShadow = Color.new(shadow.red, shadow.green, shadow.blue, textAlpha)
                     textToDraw.push([effectName, xStart, calcedY, 0, textBase, textShadow])
                 end
             end
@@ -257,14 +257,9 @@ class BattleInfoDisplay < SpriteWrapper
         calculatedStatInfo = {}
 
         # Display the info about each stat
-        highestStat = nil
-        highestStatValue = -65_536 # I chose these caps somewhat arbitrarily
-        lowestStat = nil
-        lowestStatValue = 65_536
         statsToNames.each do |stat, name|
             statValuesArray = []
 
-            statData = GameData::Stat.get(stat)
             statValuesArray.push(name)
 
             # Stat step
@@ -282,19 +277,6 @@ class BattleInfoDisplay < SpriteWrapper
                 value = battler.getFinalStat(stat)
             end
             statValuesArray.push(value)
-
-            # Track the highest and lowest main battle stat (not accuracy or evasion)
-            if statData.type == :main_battle
-                if value > highestStatValue
-                    highestStat = stat
-                    highestStatValue = value
-                end
-
-                if value < lowestStatValue
-                    lowestStat = stat
-                    lowestStatValue = value
-                end
-            end
 
             calculatedStatInfo[stat] = statValuesArray
         end
@@ -372,8 +354,8 @@ class BattleInfoDisplay < SpriteWrapper
                     next if calcedY < scrollingBoundYMin || calcedY > scrollingBoundYMax
                     distanceFromFade = [calcedY - scrollingBoundYMin, scrollingBoundYMax - calcedY].min
                     textAlpha = scrolling ? ([distanceFromFade / 20.0, 1.0].min * 255).floor : 255
-                    textBase = Color.new(base.red, base.blue, base.green, textAlpha)
-                    textShadow = Color.new(shadow.red, shadow.blue, shadow.green, textAlpha)
+                    textBase = Color.new(base.red, base.green, base.blue, textAlpha)
+                    textShadow = Color.new(shadow.red, shadow.green, shadow.blue, textAlpha)
                     textToDraw.push([effectName, battlerEffectsX, calcedY, 0, textBase, textShadow])
                 end
             end
