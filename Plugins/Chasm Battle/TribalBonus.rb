@@ -37,7 +37,7 @@ class TribalBonus
         end
     end
 
-    def getActiveBonusesList(concat = true, foe = false)
+    def getActiveBonusesList(concat = true)
         list = []
         @tribesGivingBonus.each do |tribeID|
             description = getTribeName(tribeID)

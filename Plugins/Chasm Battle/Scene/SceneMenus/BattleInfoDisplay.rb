@@ -1,9 +1,9 @@
 DEBUGGING_EFFECT_DISPLAY = false
 
 class BattleInfoDisplay < SpriteWrapper
-    attr_accessor   :battle
-    attr_accessor   :selected
-    attr_accessor	:individual
+    attr_accessor :battle
+    attr_accessor :selected
+    attr_accessor :individual
 
     def initialize(viewport, z, battle)
         super(viewport)
@@ -12,19 +12,19 @@ class BattleInfoDisplay < SpriteWrapper
         self.battle = battle
 
         @sprites = {}
-        @spriteX      			= 0
-        @spriteY      			= 0
-        @selected	= 0
+        @spriteX                = 0
+        @spriteY                = 0
+        @selected   = 0
         @individual = nil
-        @field	= false
+        @field = false
         main_path = "Graphics/Pictures/Battle/battle_info_main"
         main_path += "_dark" if darkMode?
-        @battleInfoMain	= AnimatedBitmap.new(main_path)
+        @battleInfoMain = AnimatedBitmap.new(main_path)
         individual_path = "Graphics/Pictures/Battle/battle_info_individual"
         individual_path += "_dark" if darkMode?
-        @battleInfoIndividual	= AnimatedBitmap.new(individual_path)
+        @battleInfoIndividual = AnimatedBitmap.new(individual_path)
         @backgroundBitmap = @battleInfoMain
-        @statusCursorBitmap	= AnimatedBitmap.new("Graphics/Pictures/Battle/cursor_status")
+        @statusCursorBitmap = AnimatedBitmap.new("Graphics/Pictures/Battle/cursor_status")
 
         @contents = BitmapWrapper.new(@backgroundBitmap.width, @backgroundBitmap.height)
         self.bitmap = @contents
@@ -48,7 +48,7 @@ class BattleInfoDisplay < SpriteWrapper
 
     def visible=(value)
         super
-        for i in @sprites
+        @sprites.each do |i|
             i[1].visible = value unless i[1].disposed?
         end
     end
@@ -57,14 +57,14 @@ class BattleInfoDisplay < SpriteWrapper
         bitmap.clear
 
         if @individual
-            @backgroundBitmap	= @battleInfoIndividual
+            @backgroundBitmap = @battleInfoIndividual
             bitmap.blt(0, 0, @backgroundBitmap.bitmap,
-  				Rect.new(0, 0, @backgroundBitmap.width, @backgroundBitmap.height))
+                  Rect.new(0, 0, @backgroundBitmap.width, @backgroundBitmap.height))
             drawIndividualBattlerInfo(@individual)
         else
-            @backgroundBitmap	= @battleInfoMain
+            @backgroundBitmap = @battleInfoMain
             bitmap.blt(0, 0, @backgroundBitmap.bitmap,
-  				Rect.new(0, 0, @backgroundBitmap.width, @backgroundBitmap.height))
+                  Rect.new(0, 0, @backgroundBitmap.width, @backgroundBitmap.height))
             drawWholeBattleInfo
         end
     end
@@ -72,8 +72,8 @@ class BattleInfoDisplay < SpriteWrapper
     def drawWholeBattleInfo
         base        = MessageConfig.pbDefaultTextMainColor
         shadow      = MessageConfig.pbDefaultTextShadowColor
-        lightBase   = MessageConfig::pbDefaultTextMainColor(opposite: true)
-        lightShadow = MessageConfig::pbDefaultTextShadowColor(opposite: true)
+        lightBase   = MessageConfig.pbDefaultTextMainColor(opposite: true)
+        lightShadow = MessageConfig.pbDefaultTextShadowColor(opposite: true)
         fadedColor  = MessageConfig.pbDefaultFadedTextColor
 
         textToDraw = []
@@ -99,7 +99,7 @@ class BattleInfoDisplay < SpriteWrapper
             textToDraw.push([b.name, battlerNameX, yPos + battlerNameOffset, 0, base, shadow])
             cursorX = @selected == battlerIndex ? @statusCursorBitmap.width / 2 : 0
             bitmap.blt(battlerCursorX, yPos, @statusCursorBitmap.bitmap,
-  				Rect.new(cursorX, 0, @statusCursorBitmap.width / 2, @statusCursorBitmap.height / 2))
+                  Rect.new(cursorX, 0, @statusCursorBitmap.width / 2, @statusCursorBitmap.height / 2))
             if @turnOrder.key?(b.index)
                 turnDescription = @turnOrder[b.index].to_s
                 textToDraw.push([turnDescription, battlerCursorX + 140, yPos + 4, 0, base,
@@ -117,7 +117,7 @@ class BattleInfoDisplay < SpriteWrapper
             textToDraw.push([b.name, battlerNameX, yPos + battlerNameOffset, 0, base, shadow])
             cursorX = @selected == battlerIndex ? @statusCursorBitmap.width / 2 : 0
             bitmap.blt(battlerCursorX, yPos, @statusCursorBitmap.bitmap,
-  				Rect.new(cursorX, @statusCursorBitmap.height / 2, @statusCursorBitmap.width / 2, @statusCursorBitmap.height / 2))
+                  Rect.new(cursorX, @statusCursorBitmap.height / 2, @statusCursorBitmap.width / 2, @statusCursorBitmap.height / 2))
             if @turnOrder.key?(b.index)
                 turnDescription = @turnOrder[b.index].to_s
                 textToDraw.push([turnDescription, battlerCursorX + 140, yPos + 4, 0, base,
@@ -150,28 +150,28 @@ class BattleInfoDisplay < SpriteWrapper
         wholeFieldX = 320
         wholeFieldY = 54
         textToDraw.push([_INTL("Field Effects"), wholeFieldX, wholeFieldY, 0, lightBase, lightShadow])
-        drawFieldEffects(@battle.field,wholeFieldX,wholeFieldY)
+        drawFieldEffects(@battle.field, wholeFieldX, wholeFieldY)
 
         wholeFieldY += 112
         textToDraw.push([_INTL("Our Side"), wholeFieldX, wholeFieldY, 0, lightBase, lightShadow])
-        ourTribesList = $Trainer.tribalBonus.getActiveBonusesList(true, false)
-        drawFieldEffects(@battle.sides[0],wholeFieldX,wholeFieldY,ourTribesList)
-        
+        ourTribesList = $Trainer.tribalBonus.getActiveBonusesList
+        drawFieldEffects(@battle.sides[0], wholeFieldX, wholeFieldY, ourTribesList)
+
         wholeFieldY += 112
         textToDraw.push([_INTL("Their Side"), wholeFieldX, wholeFieldY, 0, lightBase, lightShadow])
         theirTribesList = []
         @battle.opponent&.each do |opponent|
-            theirTribesList.concat(opponent.tribalBonus.getActiveBonusesList(true, true))
+            theirTribesList.concat(opponent.tribalBonus.getActiveBonusesList)
         end
-        drawFieldEffects(@battle.sides[1],wholeFieldX,wholeFieldY,theirTribesList)
+        drawFieldEffects(@battle.sides[1], wholeFieldX, wholeFieldY, theirTribesList)
 
         pbDrawTextPositions(bitmap, textToDraw)
     end
 
     def drawFieldEffects(effectHolder, xStart, yStart, tribesList = [])
-        base = MessageConfig::pbDefaultTextMainColor
-        shadow = MessageConfig::pbDefaultTextShadowColor
-        fadedColor = MessageConfig::pbDefaultFadedTextColor
+        base = MessageConfig.pbDefaultTextMainColor
+        shadow = MessageConfig.pbDefaultTextShadowColor
+        fadedColor = MessageConfig.pbDefaultFadedTextColor
 
         textToDraw = []
 
@@ -183,14 +183,16 @@ class BattleInfoDisplay < SpriteWrapper
         baseEffectY = yStart + 12
         scrollingBoundYMin = yStart + 32
         scrollingBoundYMax = yStart + 70
-        if fieldEffects.length != 0
+        if fieldEffects.empty?
+            textToDraw.push([_INTL("None"), xStart, baseEffectY + 24, 0, fadedColor, shadow])
+        else
             scrolling = true if fieldEffects.length > 2
             index = 0
             repeats = scrolling ? 2 : 1
-            for repeat in 0...repeats
+            (0...repeats).each do
                 fieldEffects.each do |effectName|
                     index += 1
-                    calcedY = baseEffectY + 24 * index
+                    calcedY = baseEffectY + (24 * index)
                     if scrolling
                         calcedY -= @fieldScrollingValue
                         calcedY += 12
@@ -203,12 +205,10 @@ class BattleInfoDisplay < SpriteWrapper
                     textToDraw.push([effectName, xStart, calcedY, 0, textBase, textShadow])
                 end
             end
-        else
-            textToDraw.push([_INTL("None"), xStart, baseEffectY + 24, 0, fadedColor, shadow])
         end
 
         # Reset the scrolling once its scrolled through the entire list once
-        @fieldScrollingValue = 0 if @fieldScrollingValue > (fieldEffects.length + 2) * 32 + 6
+        @fieldScrollingValue = 0 if @fieldScrollingValue > ((fieldEffects.length + 2) * 32) + 6
 
         pbDrawTextPositions(bitmap, textToDraw)
     end
@@ -216,9 +216,9 @@ class BattleInfoDisplay < SpriteWrapper
     def drawIndividualBattlerInfo(battler)
         base = MessageConfig.pbDefaultTextMainColor
         shadow = MessageConfig.pbDefaultTextShadowColor
-		lightBase = MessageConfig::pbDefaultTextMainColor(opposite: true)
-    	lightShadow = MessageConfig::pbDefaultTextShadowColor(opposite: true)
-        fadedColor = MessageConfig::pbDefaultFadedTextColor
+        lightBase = MessageConfig.pbDefaultTextMainColor(opposite: true)
+        lightShadow = MessageConfig.pbDefaultTextShadowColor(opposite: true)
+        fadedColor = MessageConfig.pbDefaultFadedTextColor
         textToDraw = []
 
         battlerName = battler.name
@@ -300,14 +300,14 @@ class BattleInfoDisplay < SpriteWrapper
         end
 
         index = 0
-        calculatedStatInfo.each do |stat, calculatedInfo|
-            name 		= calculatedInfo[0]
-            step 		= calculatedInfo[1]
-            statMult	= calculatedInfo[2]
-            statValue	= calculatedInfo[3]
+        calculatedStatInfo.each_value do |calculatedInfo|
+            name        = calculatedInfo[0]
+            step        = calculatedInfo[1]
+            statMult    = calculatedInfo[2]
+            statValue   = calculatedInfo[3]
 
             # Calculate text display info
-            y = statStepsSectionTopY + 40 + 40 * index
+            y = statStepsSectionTopY + 40 + (40 * index)
 
             # Display the stat's name
             textToDraw.push([name, statLabelX, y, 0, base, shadow])
@@ -316,7 +316,7 @@ class BattleInfoDisplay < SpriteWrapper
             x = statStepX
             x -= 12 if step != 0
             stepLabel = step.to_s
-            stepLabel = "+" + stepLabel if step > 0
+            stepLabel = "+#{stepLabel}" if step > 0
             textToDraw.push([stepLabel, x, y, 0, base, shadow])
 
             # Display the stat multiplier
@@ -335,8 +335,8 @@ class BattleInfoDisplay < SpriteWrapper
         # Compile a descriptor for each effect on the battler or its position
         battlerEffects = []
         if battler.form != 0
-            formName = GameData::Species.get_species_form(battler.species_data.id,battler.form).form_name
-            battlerEffects.push(_INTL("{1} Form",formName)) unless formName.blank?
+            formName = GameData::Species.get_species_form(battler.species_data.id, battler.form).form_name
+            battlerEffects.push(_INTL("{1} Form", formName)) unless formName.blank?
         end
         pushEffectDescriptorsToArray(battler, battlerEffects)
         pushEffectDescriptorsToArray(@battle.positions[battler.index], battlerEffects)
@@ -361,11 +361,13 @@ class BattleInfoDisplay < SpriteWrapper
         scrollingBoundYMax = statStepsSectionTopY + 290
         index = 0
         repeats = scrolling ? 2 : 1
-        if battlerEffects.length != 0
-            for repeat in 0...repeats
+        if battlerEffects.empty?
+            textToDraw.push([_INTL("None"), battlerEffectsX, statStepsSectionTopY + 36, 0, fadedColor, shadow])
+        else
+            (0...repeats).each do
                 battlerEffects.each do |effectName|
                     index += 1
-                    calcedY = statStepsSectionTopY + 4 + 32 * index
+                    calcedY = statStepsSectionTopY + 4 + (32 * index)
                     calcedY -= @battlerScrollingValue if scrolling
                     next if calcedY < scrollingBoundYMin || calcedY > scrollingBoundYMax
                     distanceFromFade = [calcedY - scrollingBoundYMin, scrollingBoundYMax - calcedY].min
@@ -375,8 +377,6 @@ class BattleInfoDisplay < SpriteWrapper
                     textToDraw.push([effectName, battlerEffectsX, calcedY, 0, textBase, textShadow])
                 end
             end
-        else
-            textToDraw.push([_INTL("None"), battlerEffectsX, statStepsSectionTopY + 36, 0, fadedColor, shadow])
         end
 
         # Reset the scrolling once its scrolled through the entire list once
@@ -393,12 +393,12 @@ class BattleInfoDisplay < SpriteWrapper
                 effectData.info_custom_description.call(value, effectData.value_to_string(value, @battle), effectDescriptionArray)
                 descriptorsArray.push("#{effectData.name}:")
                 effectDescriptionArray.each do |effectDescriptionLine|
-                    descriptorsArray.push("  #{effectDescriptionLine}") # offset slightly 
+                    descriptorsArray.push("  #{effectDescriptionLine}") # offset slightly
                 end
             else
                 effectDescription = effectData.name
                 effectDescription = "#{effectDescription}: #{effectData.value_to_string(value, @battle)}" if effectData.type != :Boolean
-                descriptorsArray.push(effectDescription)  
+                descriptorsArray.push(effectDescription)
             end
         end
     end
@@ -408,9 +408,9 @@ class BattleInfoDisplay < SpriteWrapper
         pbUpdateSpriteHash(@sprites)
         if @individual.nil?
             @battlerScrollingValue = 0
-            @fieldScrollingValue += 1 if frameCounter % 2 == 0
+            @fieldScrollingValue += 1 if frameCounter.even?
         else
-            @battlerScrollingValue += 1 if frameCounter % 2 == 0
+            @battlerScrollingValue += 1 if frameCounter.even?
             @fieldScrollingValue = 0
         end
     end
