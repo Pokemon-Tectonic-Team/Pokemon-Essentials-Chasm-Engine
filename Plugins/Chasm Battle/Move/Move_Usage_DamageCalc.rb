@@ -314,14 +314,14 @@ class PokeBattle_Move
                     end
                 end
             end
+        end
 
-            # Repulsion Field
-            if baseDamage >= 100 && target.pbOwnSide.effectActive?(:RepulsionField)
-                if @battle.pbSideBattlerCount(target) > 1
-                    multipliers[:final_damage_multiplier] *= 2 / 3.0
-                else
-                    multipliers[:final_damage_multiplier] *= 0.5
-                end
+        # Repulsion Field
+        if baseDamage >= 100 && target.pbOwnSide.effectActive?(:RepulsionField)
+            if @battle.pbSideBattlerCount(target) > 1
+                multipliers[:final_damage_multiplier] *= 2 / 3.0
+            else
+                multipliers[:final_damage_multiplier] *= 0.5
             end
         end
         # Partial protection moves
