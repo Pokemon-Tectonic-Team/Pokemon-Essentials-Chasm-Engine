@@ -319,6 +319,14 @@ class CableClubConnectingTest < Minitest::Test
         assert_empty @messages
     end
 
+    def test_a_partner_with_different_plugins_is_refused_with_the_differences
+        refused = ->(_partner_id) { raise Connection::Disconnected, "different plugins\nOnly you have Cheats" }
+        left = attempt(refused)
+
+        assert_equal [false, ["I'm sorry, you and the other trainer must have the same plugins installed."],
+                      ["Issues:\n- Only you have Cheats"]], [left, @scene.shown, @messages]
+    end
+
     def test_a_desync_with_no_state_to_recover_ends_the_session_with_a_report
         reports = []
         desynced = ->(_partner_id) { raise CableClub::DesyncError, "Unknown message: ok" }
@@ -347,10 +355,19 @@ class CableClubConnectingTest < Minitest::Test
         assert_equal [["host", 9999], ["desync,Unknown message: ok"]], [opened, socket.written]
     end
 
-    def test_the_party_is_sent_then_the_partner_is_met
+    # A plugin whose meta.txt gives no version is sent with an empty one.
+    def test_the_plugins_and_party_are_sent_then_the_partner_is_met
         connection = connection("found,1,Val,PLAYER,2,3,0,0")
-        CableClub.stub(:write_pkmn, ->(writer, pkmn) { writer.str(pkmn.name) }) { @screen.await_server(connection, "54321") }
-        find = "find,#{Settings::GAME_VERSION},54321,Luna,#{$Trainer.id},PLAYER,0,0,1,#{$Trainer.party[0].name}"
+        versions = { "Chasm Battle" => nil, "A Mod" => "1.2" }
+        PluginManager.stub(:plugins, versions.keys) do
+            PluginManager.stub(:version, ->(name) { versions[name] }) do
+                CableClub.stub(:write_pkmn, ->(writer, pkmn) { writer.str(pkmn.name) }) do
+                    @screen.await_server(connection, "54321")
+                end
+            end
+        end
+        find = "find,#{Settings::GAME_VERSION},2,Chasm Battle,,A Mod,1.2,54321,Luna,#{$Trainer.id},PLAYER,0,0,1," \
+               "#{$Trainer.party[0].name}"
 
         assert_equal [[find], ["Val connected!"], [:await_choose_activity]], [@socket.written, @scene.shown, @screen.menus]
     end

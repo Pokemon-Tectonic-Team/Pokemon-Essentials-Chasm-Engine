@@ -346,10 +346,10 @@ class CableClubScreen
                 pbDisplay(_INTL("Thank you for using the Cable Club. We hope to see you again soon."))
                 return true
             when /\Ainvalid party/
-                msg = _INTL("I'm sorry, your party contains Pokémon not allowed in the Cable Club.")
-                details = e.message.split("\n")[1..]
-                pbDisplay(msg)
-                pbMessageIssues(details) # cable club's own pbDisplay override doesn't support multiple lines
+                pbDisplayRefusal(_INTL("I'm sorry, your party contains Pokémon not allowed in the Cable Club."), e)
+                return false
+            when /\Adifferent plugins/
+                pbDisplayRefusal(_INTL("I'm sorry, you and the other trainer must have the same plugins installed."), e)
                 return false
             when "peer disconnected"
                 pbDisplay(_INTL("I'm sorry, the other trainer has disconnected."))
@@ -382,6 +382,12 @@ class CableClubScreen
         ensure
             pbHideMessageBox
         end
+    end
+
+    # Shows msg, then the details the server gave on the lines after its reason.
+    def pbDisplayRefusal(msg, error)
+        pbDisplay(msg)
+        pbMessageIssues(error.message.split("\n")[1..]) # pbDisplay here doesn't support multiple lines
     end
 
     # The ID to connect to, or nil. With no friends saved, goes straight to typing one.
@@ -423,6 +429,7 @@ class CableClubScreen
                 connection.send do |writer|
                     writer.sym(:find)
                     writer.str(Settings::GAME_VERSION)
+                    CableClub.write_plugins(writer)
                     writer.int(partner_id)
                     writer.str($Trainer.name)
                     writer.int($Trainer.id)

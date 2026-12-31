@@ -221,6 +221,16 @@ module CableClub
         }
     end
 
+    # The loaded plugins, which the server requires both players to share.
+    def self.write_plugins(writer)
+        plugins = PluginManager.plugins
+        writer.int(plugins.length)
+        plugins.each do |name|
+            writer.str(name)
+            writer.str(PluginManager.version(name).to_s)
+        end
+    end
+
     def self.write_party(writer)
         writer.int($Trainer.party_count)
         $Trainer.party.each do |pkmn|

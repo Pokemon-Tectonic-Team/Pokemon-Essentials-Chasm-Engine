@@ -272,6 +272,50 @@ class ServerReceiveTest(unittest.TestCase):
         self.assertEqual(self.messages, [b"one", b"two"])
 
 
+class PluginMatchingTest(unittest.TestCase):
+    """Two players search for each other, each with their own plugins."""
+
+    def setUp(self):
+        self.server = server_without_data()
+        self.sockets = []
+
+    def tearDown(self):
+        for s in self.sockets:
+            s.close()
+
+    def search(self, own_id, peer_id, plugins):
+        """Send a player's search to the server, and return their end of the connection and the server's."""
+        client, server_end = socket.socketpair()
+        client.settimeout(5)
+        self.sockets += [client, server_end]
+        st = self.server.clients[server_end] = cc.State(("127.0.0.1", 0))
+        plugin_fields = [field for plugin in plugins.items() for field in plugin]
+        fields = ["find", "0.0.1", str(len(plugins)), *plugin_fields, str(peer_id), "Luna", str(own_id), "PLAYER"]
+        self.server.handle_connecting(server_end, st, ",".join([*fields, "0", "0", "0"]).encode())
+        return client, server_end
+
+    def test_players_with_the_same_plugins_in_any_order_are_connected(self):
+        _, first = self.search(1, 2, {"Battle": "", "Mod": "1.0"})
+        _, second = self.search(2, 1, {"Mod": "1.0", "Battle": ""})
+        states = [self.server.clients[s].state for s in (first, second)]
+        self.assertEqual([st.peer for st in states], [second, first])
+
+    def test_players_with_different_plugins_are_both_refused_with_the_differences(self):
+        first, _ = self.search(1, 2, {"Battle": "", "Cheats": "1.0", "Mod": "1.0"})
+        second, _ = self.search(2, 1, {"Battle": "", "Extra": "", "Mod": ""})
+        self.assertEqual(self.server.clients, {})
+        self.assertEqual(
+            first.recv(4096).decode(),
+            "disconnect,different plugins,Only you have Cheats,Only the other trainer has Extra,"
+            "Mod: you have version 1.0\\, they have unknown\n",
+        )
+        self.assertEqual(
+            second.recv(4096).decode(),
+            "disconnect,different plugins,Only the other trainer has Cheats,Only you have Extra,"
+            "Mod: you have version unknown\\, they have 1.0\n",
+        )
+
+
 class PeerDisconnectTest(unittest.TestCase):
     """One player's connection fails while their peer's is waiting in the same pass of the loop."""
 

@@ -128,6 +128,7 @@ class Finding(NamedTuple):
     party: list[str]
     win_text: int
     lose_text: int
+    plugins: dict[str, str]  # names to versions
 
 
 class Connected(NamedTuple):
@@ -373,6 +374,7 @@ class Server:
             if not Version(version) >= GAME_VERSION:
                 self.disconnect(s, "invalid version")
             else:
+                plugins = {record.str(): record.str() for _ in range(record.int())}
                 peer_id = record.int()
                 name = record.str()
                 id = record.int()
@@ -392,10 +394,10 @@ class Server:
                 if party_errors:
                     self.disconnect(s, "invalid party", party_errors)
                 else:
-                    st.state = Finding(peer_id, name, id, ttype, party, win_text, lose_text)
+                    st.state = Finding(peer_id, name, id, ttype, party, win_text, lose_text, plugins)
                     # Is the peer already waiting?
                     candidates = [
-                        s_
+                        (s_, st_.state.plugins)
                         for s_, st_ in self.clients.items()
                         if st is not st_
                         and isinstance(st_.state, Finding)
@@ -403,8 +405,13 @@ class Server:
                         and st_.state.peer_id == public_id(id)
                     ]
                     if candidates:
-                        self.connect(s, candidates[0])
-                        for s_ in candidates[1:]:
+                        peer, peer_plugins = candidates[0]
+                        if plugins != peer_plugins:
+                            self.disconnect(s, "different plugins", plugin_differences(plugins, peer_plugins))
+                            self.disconnect(peer, "different plugins", plugin_differences(peer_plugins, plugins))
+                            return
+                        self.connect(s, peer)
+                        for s_, _ in candidates[1:]:
                             self.disconnect(s_, "peer already connected")
 
     # Finding, simply ignore messages until the peer connects.
@@ -457,6 +464,20 @@ class Server:
 
 def public_id(id_: int) -> int:
     return id_ & 0xFFFF
+
+
+def plugin_differences(own: dict[str, str], peer: dict[str, str]) -> list[str]:
+    """How a player's plugins differ from their peer's, worded for that player."""
+    differences: list[str] = []
+    for name in sorted(own.keys() | peer.keys()):
+        if name not in peer:
+            differences.append(f"Only you have {name}")
+        elif name not in own:
+            differences.append(f"Only the other trainer has {name}")
+        elif own[name] != peer[name]:
+            versions = f"you have version {own[name] or 'unknown'}, they have {peer[name] or 'unknown'}"
+            differences.append(f"{name}: {versions}")
+    return differences
 
 
 class Pokemon(NamedTuple):
