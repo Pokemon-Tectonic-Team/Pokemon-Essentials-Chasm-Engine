@@ -99,6 +99,64 @@ class RulesetsTest < Minitest::Test
             ruleset.pokemonInvalidReasons(fainted)
     end
 
+    def test_a_pokemon_breaking_no_rule_gets_only_the_general_reason
+        ruleset = PokemonRuleSet.new(1).addPokemonRule(NoLegendaryRestriction.new)
+
+        assert_equal ["Sparky is not allowed."], ruleset.pokemonInvalidReasons(make_pokemon(:PIKACHU, name: "Sparky"))
+    end
+
+    def test_an_empty_slot_makes_a_team_invalid
+        ruleset = ruleset_of(1, 2)
+        team = [make_pokemon(:PIKACHU), nil]
+
+        assert_equal [false, ["This team is not allowed."]], [ruleset.isValid?(team), ruleset.validityErrors(team)]
+    end
+
+    def test_validity_errors_says_how_many_may_enter
+        team = [make_pokemon(:PIKACHU), make_pokemon(:CHARMANDER)]
+
+        assert_equal ["No more than 1 Pokémon may enter."], ruleset_of(1, 1).validityErrors(team)
+    end
+
+    def test_a_negative_size_means_a_full_party
+        assert_equal Settings::MAX_PARTY_SIZE, PokemonRuleSet.new(-1).number
+    end
+
+    def test_has_valid_team_looks_for_a_combination_that_meets_the_team_rules
+        ruleset = ruleset_of(2, 2).addTeamRule(SpeciesClause.new)
+        teams = [%i[PIKACHU PIKACHU CHARMANDER], %i[PIKACHU PIKACHU PIKACHU]].map { |party| party.map { |id| make_pokemon(id) } }
+
+        assert_equal([true, false], teams.map { |team| ruleset.hasValidTeam?(team) })
+    end
+
+    def test_a_copy_has_the_same_rules_and_changing_it_leaves_the_original_alone
+        ruleset = ruleset_of(1, 3).addPokemonRule(NoLegendaryRestriction.new).addTeamRule(SpeciesClause.new)
+        copy = ruleset.copy
+        teams = [%i[PIKACHU CHARMANDER], %i[PIKACHU PIKACHU], %i[MEWTWO]].map { |party| party.map { |id| make_pokemon(id) } }
+
+        assert_equal([true, false, false], teams.map { |team| copy.isValid?(team) })
+        copy.addPokemonRule(MaximumLevelRestriction.new(10))
+
+        assert_equal([false, true], [copy, ruleset].map { |rules| rules.isValid?(teams[0]) })
+    end
+
+    def test_the_suggested_level_is_the_highest_the_level_rules_allow
+        limited = ruleset_of(3, 3).addPokemonRule(NoLegendaryRestriction.new).addTeamRule(SpeciesClause.new)
+        limited.addPokemonRule(MinimumLevelRestriction.new(10)).addPokemonRule(MaximumLevelRestriction.new(50))
+
+        assert_equal [GameData::GrowthRate.max_level, 50], [ruleset_of(3, 3).suggestedLevel, limited.suggestedLevel]
+    end
+
+    def test_the_suggested_level_shares_out_a_total_level_down_to_the_minimum
+        levels = [10, 40].map do |minimum|
+            ruleset = ruleset_of(3, 3).addTeamRule(TotalLevelRestriction.new(90))
+            ruleset.addPokemonRule(MinimumLevelRestriction.new(minimum)).addPokemonRule(MaximumLevelRestriction.new(50))
+            ruleset.suggestedLevel
+        end
+
+        assert_equal [30, 40], levels
+    end
+
     private
 
     def ruleset_of(min, max)

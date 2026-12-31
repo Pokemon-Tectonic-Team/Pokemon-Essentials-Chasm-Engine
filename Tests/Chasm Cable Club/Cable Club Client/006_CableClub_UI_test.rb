@@ -851,8 +851,12 @@ class CableClubBattleSettingsTest < Minitest::Test
     def test_a_preset_either_side_cannot_meet_is_refused_with_the_reasons
         preset = ["Doubles", "Two at a time", PokemonOnlineRules.new.setNumberRange(2, 6)]
         select([1, 0, 1, 2, -1], [@pidgey], [preset])
+        $Trainer.party.push(make_pokemon(:EEVEE))
+        select([1, 0, 1, 2, -1], [@pidgey], [preset])
 
         assert_equal ["I'm sorry, you do not have a valid Pokémon team with these rules.",
+                      "Issues:\n- 2 Pokémon are needed.",
+                      "I'm sorry, your partner does not have a valid Pokémon team with these rules.",
                       "Issues:\n- 2 Pokémon are needed."], @shown
     end
 

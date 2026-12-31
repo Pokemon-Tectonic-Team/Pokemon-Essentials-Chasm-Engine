@@ -39,6 +39,20 @@ class LevelAdjustmentsTest < Minitest::Test
         assert_equal [[70, 70], [70]], [team1.map(&:level), team2.map(&:level)]
     end
 
+    # The Pokémon already at the level isn't changed either way.
+    def test_unadjusting_puts_back_both_teams_levels_and_stats
+        teams = [[10, 70], [70, 20]].map { |levels| levels.map { |level| make_pokemon(:PIKACHU, level: level) } }
+        state = -> { teams.map { |team| team.map { |pkmn| [pkmn.level, pkmn.exp, pkmn.totalhp] } } }
+        before = state.call
+        adjustment = FixedLevelAdjustment.new(70)
+        old_exp = adjustment.adjustLevels(*teams)
+
+        refute_equal before, state.call
+        adjustment.unadjustLevels(*teams, old_exp)
+
+        assert_equal before, state.call
+    end
+
     def test_capped_level_adjustment_lowers_only_pokemon_above_the_cap
         team1 = [make_pokemon(:PIKACHU, level: 60)]
         team2 = [make_pokemon(:CHARMANDER, level: 40)]

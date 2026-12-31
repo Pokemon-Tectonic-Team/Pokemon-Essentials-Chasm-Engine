@@ -5,7 +5,7 @@ require_relative "../../support/test_helper"
 class CableClubRulesetBuilderTest < Minitest::Test
     FOLDER = CableClub::FOLDER_FOR_BATTLE_PRESETS
 
-    # Each prompt takes the next of @answers: a menu, the start of the entry to pick.
+    # Each prompt takes the next of @answers: a menu, the start of the entry to pick, or :cancelMenu.
     def run(...)
         Dir.mktmpdir do |dir|
             Dir.chdir(dir) do
@@ -30,6 +30,8 @@ class CableClubRulesetBuilderTest < Minitest::Test
         return unless commands
 
         wanted = @answers.shift
+        return -1 if wanted == :cancelMenu
+
         commands.index { |command| command.start_with?(wanted) } || flunk("#{wanted} isn't in #{commands}")
     end
 
@@ -217,6 +219,116 @@ class CableClubRulesetBuilderTest < Minitest::Test
         saved = pbSaveRuleset(RulesetBuilder.new("Cup", "x", nil, "cup.rules"), true)
 
         assert_equal [false, ["Taken"]], [saved, CableClub.load_local_rules.map(&:first)]
+    end
+
+    def test_long_menu_text_is_cut_to_twenty_characters
+        assert_equal(["a" * 20, "#{'a' * 17}..."], ["a" * 20, "a" * 21].map { |text| pbTruncateForMenu(text) })
+    end
+
+    def test_backing_out_of_choosing_a_ruleset_returns_to_the_first_menu
+        write("cup.rules", "Cup")
+        manage("Edit Existing", :cancelMenu, "Cancel")
+
+        assert_equal ["What do you want to do with custom rulesets?", "Edit which ruleset?",
+                      "What do you want to do with custom rulesets?"], @shown
+    end
+
+    def test_an_empty_name_or_description_keeps_the_old_one
+        builder = RulesetBuilder.new("Cup", "x")
+        edit(builder, "Name", "", "Description", "", "Back")
+
+        assert_equal %w[Cup x], [builder.name, builder.description]
+    end
+
+    def test_a_team_rule_is_added_to_the_team_rules
+        builder = RulesetBuilder.new("Cup", "x")
+        edit(builder, "Team Rules", "Add Clause", "Species Clause", "Add This", "Back", "Back", true)
+
+        assert_equal [[], [[SpeciesClause]]], builder.rules.rules_hash.values_at(:pokemon, :team)
+    end
+
+    def test_keeping_unsaved_changes_returns_to_the_ruleset
+        builder = RulesetBuilder.new("Cup", "x")
+        edit(builder, "Name", "New", "Back", false, "Name", "Newer", "Back", true)
+
+        assert_equal "Newer", builder.name
+    end
+
+    def test_leaving_after_a_failed_save_returns_nothing
+        assert_nil edit(RulesetBuilder.new, "Save", "Back")
+    end
+
+    def test_save_as_makes_a_second_file_unless_no_name_is_typed
+        write("cup.rules", "Cup")
+        saved = ["", "copy"].map do |typed|
+            edit(RulesetBuilder.new("Cup", "x", rules_with, "cup.rules"), "Save As", typed, "Back")&.last
+        end
+
+        assert_equal [nil, "copy.rules"], saved
+        assert_equal ["copy.rules", "cup.rules"], Dir.children(FOLDER).sort
+    end
+
+    def test_declining_to_overwrite_leaves_the_file_as_it_was
+        write("cup.rules", "Old")
+        @answers = [false]
+        saved = pbSaveRuleset(RulesetBuilder.new("New", "x", rules_with, "cup.rules"), false)
+
+        assert_equal [false, ["Old"]], [saved, CableClub.load_local_rules.map(&:first)]
+    end
+
+    def test_cancelling_the_battle_mode_keeps_it
+        rules = rules_with.setBattleMode("double")
+        @answers = [:cancelMenu]
+        pbEditBattleMode(rules)
+
+        assert_equal "double", rules.battle_mode
+    end
+
+    # Out of the list, out of an adjustment's details, and out of its number prompt.
+    def test_backing_out_of_the_level_adjustment_keeps_it
+        rules = rules_with.setLevelAdjustment(FixedLevelAdjustment, 50)
+        @answers = ["Level Cap", "Back", "Level Cap", "Use This", :cancelNumber, "Back"]
+        pbEditLevelAdjustment(rules)
+
+        assert_equal [[FixedLevelAdjustment, [:int, 50]], []], [rules.rules_hash[:level_adjust], @answers]
+    end
+
+    def test_the_level_adjustment_can_be_removed
+        rules = rules_with.setLevelAdjustment(FixedLevelAdjustment, 50)
+        @answers = ["None"]
+        pbEditLevelAdjustment(rules)
+
+        assert_nil rules.rules_hash[:level_adjust]
+    end
+
+    def test_backing_out_of_a_rule_s_details_neither_adds_nor_removes_it
+        rules = rules_with([NoLegendaryRestriction])
+        @answers = ["No Held Items", "Back", "Back"]
+        pbAddClause(rules, :addPokemonRule, PokemonRuleMetadata.classes)
+        @answers = ["Back"]
+        pbEditExistingClauseEntry(rules, :pokemon, 0, "No Legendaries")
+
+        assert_equal [[NoLegendaryRestriction]], rules.rules_hash[:pokemon]
+    end
+
+    def test_item_and_move_lists_use_their_own_pickers
+        create_item(id: :LEFTOVERS)
+        create_move(id: :TACKLE)
+        @answers = %w[Done Done]
+        args = stub(:pbListScreen, :LEFTOVERS) do
+            stub(:pbChooseMoveList, :TACKLE) do
+                [BannedItemRestriction, BannedMoveRestriction].map { |klass| pbPromptClauseArgs(klass) }
+            end
+        end
+
+        assert_equal [[:LEFTOVERS], [:TACKLE]], args
+    end
+
+    def test_cancelling_a_clause_discards_what_was_picked
+        create_species(id: :MEW)
+        @answers = ["Cancel Clause"]
+
+        assert_nil(stub(:pbChooseSpeciesList, :MEW) { pbPromptClauseArgs(BannedSpeciesRestriction) })
     end
 
     def test_a_typed_file_name_is_cleaned_before_saving

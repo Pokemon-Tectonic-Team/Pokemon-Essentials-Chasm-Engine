@@ -246,6 +246,40 @@ class IllusionRevealsTest < Minitest::Test
         assert_equal [true, true], shown
     end
 
+    def test_seeing_an_empty_position_shows_nobody
+        disguised(1, online: true)
+        @battle.pbSetSeen(nil)
+
+        assert_equal [false, true], shown
+    end
+
+    def test_a_disguised_pokemon_is_registered_in_the_pokedex_as_its_disguise
+        battler = disguised(1, online: false)
+        @battle.internalBattle = true
+        @battle.pbSetSeen(battler)
+
+        assert_equal([false, true], %i[ZORUA EEVEE].map { |species| $Trainer.pokedex.seen?(species) })
+    end
+
+    # pbShowAbilitySplash's note for a Pokémon that isn't a battler.
+    def test_an_opponent_s_shown_ability_is_noted_only_online
+        noted = [[0, false], [1, false], [1, true]].map do |side, online|
+            disguised(1, online: online)
+            zorua = @battle.pbParty(side)[0]
+            @battle.aiLearnsPokemonAbility(zorua, side, :ILLUSION)
+            @battle.aiKnownAbilities(zorua)
+        end
+
+        assert_equal [[:ILLUSION], [], [:ILLUSION]], noted
+    end
+
+    def test_a_pokemon_new_to_the_battle_starts_with_only_what_its_species_gives_away
+        disguised(1, online: true)
+        newcomer = make_pokemon(:EEVEE)
+
+        assert_equal [[:RUNAWAY], []], [@battle.aiKnownAbilities(newcomer), @battle.aiKnownItems(newcomer)]
+    end
+
     # The AI ignores the moves until it learns of the Illusion.
     def test_offline_the_ai_still_records_what_a_disguised_pokemon_reveals
         battler = disguised(0, online: false)

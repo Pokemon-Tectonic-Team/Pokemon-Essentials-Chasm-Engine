@@ -91,4 +91,53 @@ class TeamRulesTest < Minitest::Test
 
         assert_equal [true, []], [NicknameClause.new.isValid?(team), NicknameClause.new.errorMessage(team)]
     end
+
+    def test_nickname_clause_names_the_shared_nickname
+        team = [make_pokemon(:PIKACHU, name: "Same"), make_pokemon(:MEW, name: "Buzz"), make_pokemon(:CHARMANDER, name: "Same")]
+
+        assert_equal ["Same and Same can't have the same nickname."], NicknameClause.new.errorMessage(team)
+    end
+
+    def test_restricted_species_restriction_counts_only_the_listed_species
+        team = [make_pokemon(:MEW, name: "A"), nil, make_pokemon(:PIKACHU, name: "B"), make_pokemon(:MEWTWO, name: "C")]
+        allowed = [1, 2].map { |max| RestrictedSpeciesRestriction.new(max, :MEW, :MEWTWO).isValid?(team) }
+
+        assert_equal [false, true], allowed
+        assert_equal ["Only 1 of these Pokémon may be on your team: A, C"],
+            RestrictedSpeciesRestriction.new(1, :MEW, :MEWTWO).errorMessage(team)
+    end
+
+    def test_restricted_legends_restriction_counts_only_legendaries
+        team = [make_pokemon(:MEW, name: "A"), nil, make_pokemon(:PIKACHU, name: "B"), make_pokemon(:MEWTWO, name: "C")]
+        allowed = [1, 2].map { |max| RestrictedLegendsRestriction.new(max).isValid?(team) }
+
+        assert_equal [false, true], allowed
+        assert_equal ["Sorry, you can only have 1 legendary on your team! You have: A, C"],
+            RestrictedLegendsRestriction.new(1).errorMessage(team)
+    end
+
+    def test_same_species_clause_names_each_pokemon_unlike_the_first
+        team = [nil, make_pokemon(:PIKACHU, name: "A"), make_pokemon(:PIKACHU, name: "B"), make_pokemon(:MEW, name: "C")]
+        rule = SameSpeciesClause.new
+
+        assert_equal [true, false], [rule.isValid?(team.first(3)), rule.isValid?(team)]
+        assert_equal ["C must be the same species as A."], rule.errorMessage(team)
+    end
+
+    def test_same_species_clause_has_nobody_to_name_on_an_empty_team
+        assert_empty SameSpeciesClause.new.errorMessage([nil])
+    end
+
+    def test_species_clause_ignores_empty_slots
+        team = [make_pokemon(:PIKACHU), nil, nil, make_pokemon(:MEW)]
+
+        assert_equal [true, []], [SpeciesClause.new.isValid?(team), SpeciesClause.new.errorMessage(team)]
+    end
+
+    def test_total_level_restriction_ignores_empty_slots
+        team = [make_pokemon(:PIKACHU, level: 60), nil, make_pokemon(:CHARMANDER, level: 60)]
+
+        assert_equal([true, false], [120, 119].map { |level| TotalLevelRestriction.new(level).isValid?(team) })
+        assert_equal ["The combined level of these Pokémon (120) exceeds 119."], TotalLevelRestriction.new(119).errorMessage(team)
+    end
 end

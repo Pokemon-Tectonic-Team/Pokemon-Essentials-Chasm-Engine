@@ -1,6 +1,6 @@
 require_relative "../support/test_helper"
 
-# TribalBonus#updateTribeCount: which of a trainer's Pokémon count towards their tribes.
+# Which of a trainer's Pokémon count towards their tribes, and whether any tribe is shared.
 class TribalBonusTest < Minitest::Test
     include RulesHelpers
 
@@ -31,6 +31,13 @@ class TribalBonusTest < Minitest::Test
         @trainer.party.push(make_pokemon(:PIDGEY))
 
         assert_equal [{ LOYAL: 2, CLEVER: 1 }, [:LOYAL]], counted
+    end
+
+    def test_two_pokemon_sharing_a_tribe_overlap
+        alone = @trainer.tribalBonus.hasAnyTribeOverlap?
+        @trainer.party.push(make_pokemon(:PIDGEY))
+
+        assert_equal [false, true], [alone, @trainer.tribalBonus.hasAnyTribeOverlap?]
     end
 
     def test_a_standby_party_is_counted_instead_of_the_party
