@@ -198,7 +198,7 @@ module Compiler
     #
     #=============================================================================
     def safequote(x)
-        x = x.gsub('"#\'\\') { |a| "\\#{a}" }
+        x = x.gsub(/["#'\\]/) { |a| "\\#{a}" }
         x = x.gsub("\t", "\\t")
         x = x.gsub("\r", "\\r")
         x = x.gsub("\n", "\\n")
@@ -206,7 +206,7 @@ module Compiler
     end
 
     def safequote2(x)
-        x = x.gsub('"#\'\\') { |a| "\\#{a}" }
+        x = x.gsub(/["#'\\]/) { |a| "\\#{a}" }
         x = x.gsub("\t", "\\t")
         x = x.gsub("\r", "\\r")
         x = x.gsub("\n", " ")
