@@ -1,13 +1,16 @@
 # The game code the tests load for real: core script entries by archive name, and plugin files
 # relative to Plugins/. Both load in the engine's order, whatever their order here.
 module PluginFiles
-    CORE_SCRIPTS = %w[
-        RubyUtilities
-        FileTests
-        Intl_Messages
-        Errors
-        Compiler
-        PluginManager
+    # The bootstrap entry's name is double-encoded in the archive: "Pokémon"'s UTF-8 bytes
+    # read as Latin-1 and encoded again. Match it byte for byte, in the archive's encoding.
+    CORE_SCRIPTS = [
+        "Pok\xC3\x83\xC2\xA9mon Essentials".b,
+        "RubyUtilities",
+        "FileTests",
+        "Intl_Messages",
+        "Errors",
+        "Compiler",
+        "PluginManager"
     ].freeze
 
     PLUGIN_FILES = [
@@ -15,11 +18,24 @@ module PluginFiles
         "Chasm Core/009_Input.rb",
         "Chasm Core/014_PBDebug.rb",
         "Chasm Core/017_Validation.rb",
+        "Chasm Core/018_Deprecation.rb",
+        "Chasm Core/022_FileMixins.rb",
+        "Chasm Core/023_HTTP_Utilities.rb",
         "Chasm Core/026_SaveData.rb",
         "Chasm Core/027_SaveData_Value.rb",
+        "Chasm Core/028_SaveData_Conversion.rb",
+        "Chasm Core/029_Game_SaveValues.rb",
+        "Chasm Core/030_Game_SaveConversions.rb",
+        "Chasm Core/033_Game_System.rb",
+        "Chasm Core/038_GlobalStateHandlers.rb",
+        "Chasm Core/039_Game_Switches.rb",
+        "Chasm Core/040_Game_Variables.rb",
+        "Chasm Core/041_Game_SelfSwitches.rb",
         "Chasm Core/044_PictureEx.rb",
+        "Chasm Core/045_Interpolators.rb",
         "Chasm Core/046_ScreenPosHelper.rb",
         "Chasm Core/053_Compiler.rb",
+        "Chasm Save Conversions/FixingIllegalitiesForever.rb",
         "_Settings/GameSettings.rb",
         "Chasm Game Data/GameData.rb",
         "Chasm Game Data/AvatarConstants.rb",
@@ -102,9 +118,12 @@ module PluginFiles
         "Chasm Graphics and UI/Sprites/Item Sprites/DynamicItemIcons.rb",
         "Chasm Graphics and UI/Menus/MoveInfo.rb",
         "Chasm Other/EffectivenessColorConstants.rb",
+        "Chasm Other/Utilities/Utilities.rb",
         "Chasm Game Processing/Scene_Map.rb",
         "Chasm Game Processing/MapFilter.rb",
         "Chasm Game Processing/OverworldEvents.rb",
+        "Chasm Game Processing/Interpreter.rb",
+        "Chasm Game Processing/Interpreter_Commands.rb",
         "Chasm Game Data/Static Data/TerrainTag.rb",
         "Chasm Graphics and UI/Sprites/SpriteSet_Map.rb",
         "Chasm Graphics and UI/Sprites/SpriteSet_Global.rb",
@@ -140,6 +159,7 @@ module PluginFiles
         "Chasm Graphics and UI/Objects and windows/Dialogue Portraits/DialoguePortraits.rb",
         "Chasm Graphics and UI/Objects and windows/Sprite Window/WindowskinInsets.rb",
         "Chasm Graphics and UI/Graphics Code/BitmapHueShifts.rb",
+        "Chasm Graphics and UI/Graphics Code/Game_Map.rb",
         "Chasm Graphics and UI/Graphics Code/TilemapRenderer.rb",
         "Chasm Graphics and UI/Graphics Code/Overlays/BrightLightEffect.rb",
         "Chasm Graphics and UI/Graphics Code/Weather/OverworldWeather.rb",

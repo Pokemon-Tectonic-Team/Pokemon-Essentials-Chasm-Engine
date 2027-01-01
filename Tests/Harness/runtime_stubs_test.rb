@@ -225,4 +225,16 @@ class RuntimeStubsTest < Minitest::Test
         assert_empty out
         assert_empty err
     end
+
+    def test_echo_prints_nothing
+        out, err = capture_io { echo("a", "b") }
+
+        assert_empty out
+        assert_empty err
+    end
+
+    def test_httplite_needs_a_stub
+        assert_raises(HarnessError) { HTTPLite.get("http://example.com") }
+        assert_raises(HarnessError) { HTTPLite.post_body("http://example.com", "", "text/plain", {}) }
+    end
 end
