@@ -8,10 +8,8 @@ def pbPostData(url, postdata, filename = nil, _depth = 0)
         host = Regexp.last_match(1)
         userAgent = "Mozilla/5.0 (Windows; U; Windows NT 5.1; en-US; rv:1.9.0.14) Gecko/2009082707 Firefox/3.0.14"
         body = postdata.map { |key, value|
-            keyString   = key.to_s
-            valueString = value.to_s
-            keyString.gsub!(/[^a-zA-Z0-9_.-]/n) { |s| format("%%%02x", s.ord) }
-            valueString.gsub!(/[^a-zA-Z0-9_.-]/n) { |s| format("%%%02x", s.ord) }
+            keyString   = key.to_s.gsub(/[^a-zA-Z0-9_.-]/n) { |s| format("%%%02x", s.ord) }
+            valueString = value.to_s.gsub(/[^a-zA-Z0-9_.-]/n) { |s| format("%%%02x", s.ord) }
             next "#{keyString}=#{valueString}"
         }.join("&")
         ret = begin

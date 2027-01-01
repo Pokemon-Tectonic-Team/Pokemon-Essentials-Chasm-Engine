@@ -19,9 +19,7 @@ class HTTPUtilitiesTest < Minitest::Test
             sent = [url, body, type, headers]
             answer
         }) do
-            # pbPostData gsubs key.to_s and value.to_s in place. Ruby 4.0 yields frozen string
-            # hash keys, so the keys go in as symbols, whose to_s is a fresh mutable string.
-            assert_equal "ok", pbPostData("http://example.com/post", { :"a b" => +"c&d" })
+            assert_equal "ok", pbPostData("http://example.com/post", { "a b" => "c&d" })
         end
 
         assert_equal ["http://example.com/post", "a%20b=c%26d", "application/x-www-form-urlencoded"], sent.first(3)
@@ -36,7 +34,7 @@ class HTTPUtilitiesTest < Minitest::Test
             sent = body
             { status: 200, body: "" }
         }) do
-            pbPostData("http://example.com", { k: +"\\1&" })
+            pbPostData("http://example.com", { "k" => "\\1&" })
         end
 
         assert_equal "k=%5c1%26", sent
