@@ -152,7 +152,7 @@ class SpriteAnimation
     end
 
     def effect?
-        @_animation_duration if !@_animation_duration
+        return false if @_animation_duration.nil?
         return @_animation_duration > 0
     end
 
