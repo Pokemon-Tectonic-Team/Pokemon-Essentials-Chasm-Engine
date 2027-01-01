@@ -1,3 +1,4 @@
 Name         = Chasm MoveDex
+Requires     = Chasm Core
 Credits      = Essentials v19 Team,Zinnia
 Requires	 = Chasm Graphics and UI

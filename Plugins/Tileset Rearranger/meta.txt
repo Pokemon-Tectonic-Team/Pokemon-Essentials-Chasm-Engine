@@ -1,4 +1,5 @@
 ﻿Name       = Tileset Rearranger
+Requires   = Chasm Core
 Version    = 1.2
 Credits    = Maruno
 Requires   = Chasm Graphics and UI

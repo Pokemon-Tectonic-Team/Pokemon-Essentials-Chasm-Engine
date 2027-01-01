@@ -1,2 +1,3 @@
 Name         = Chasm Battle Frontier
+Requires     = Chasm Core
 Credits      = Essentials v19 Team,Zinnia

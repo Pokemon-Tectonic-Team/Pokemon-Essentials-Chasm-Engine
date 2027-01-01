@@ -1,3 +1,4 @@
 Name         = Chasm Game Data
+Requires     = Chasm Core
 Credits      = Essentials v19 Team,Zinnia
 Scripts		 = Trainers and Player/Trainer.rb

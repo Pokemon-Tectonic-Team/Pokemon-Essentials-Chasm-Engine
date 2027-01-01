@@ -1,4 +1,5 @@
 Name         = Chasm Battle
+Requires     = Chasm Core
 Requires	 = Chasm MasterDex
 Requires	 = Chasm Game Data
 Credits      = Essentials v19 Team,Zinnia,Agentbla,Divock,Brickbat,MrPanda1

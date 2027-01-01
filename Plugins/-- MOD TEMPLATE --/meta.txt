@@ -1,3 +1,4 @@
 ﻿Name      = YOUR MOD NAME HERE
+Requires  = Chasm Core
 Requires  = Chasm Modding Base
 Credits   = YOUR NAME HERE

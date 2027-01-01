@@ -7,6 +7,7 @@ require_relative "harness_error"
 require_relative "plugin_loader"
 
 def echoln(*); end
+def echo(*); end
 
 # Core MKXP_Compatibility's, which titles mkxp-z's window. The compilers and PBS writers call it.
 def pbSetWindowText(_string); end
@@ -351,6 +352,15 @@ module Input
     def self.press?(_button)
         return false
     end
+
+    # The mouse sits at the window's top left; a test stubs a position.
+    def self.mouse_x
+        return 0
+    end
+
+    def self.mouse_y
+        return 0
+    end
 end
 
 # RGSS's load_data: the Marshalled object in the file
@@ -383,5 +393,39 @@ module System
     # A non-US locale, so the MoveDex shows metric units.
     def self.user_language
         return "en_GB"
+    end
+
+    def self.mouse_in_window
+        return true
+    end
+end
+
+# mkxp-z's audio playback. Nothing sounds; a test stubs a method to record what would play.
+module Audio
+    def self.bgm_play(*); end
+    def self.bgm_stop; end
+    def self.bgm_fade(_milliseconds); end
+
+    def self.bgm_pos
+        return 0
+    end
+
+    def self.me_play(*); end
+    def self.me_stop; end
+    def self.bgs_play(*); end
+    def self.bgs_stop; end
+    def self.bgs_fade(_milliseconds); end
+    def self.se_play(*); end
+    def self.se_stop; end
+end
+
+# mkxp-z's HTTP client. No test reaches the network: a test stubs these to answer for it.
+module HTTPLite
+    def self.post_body(*)
+        raise HarnessError, "HTTPLite.post_body needs a stub"
+    end
+
+    def self.get(*)
+        raise HarnessError, "HTTPLite.get needs a stub"
     end
 end

@@ -1,2 +1,3 @@
 Name 		= Chasm DexNav
+Requires    = Chasm Core
 Credits 	= Zinnia,Phantombass,Suzerain,Nuri Yuri,SimpleEncounterUI Team

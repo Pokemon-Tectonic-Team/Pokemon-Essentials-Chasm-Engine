@@ -1,3 +1,4 @@
 Name         = Chasm Achievements
+Requires     = Chasm Core
 Credits      = Zinnia
 Scripts		 = AchievementHandlers.rb

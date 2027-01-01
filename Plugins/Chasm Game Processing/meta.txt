@@ -1,2 +1,3 @@
 Name         = Chasm Game Processing
+Requires     = Chasm Core
 Credits      = Essentials v19 Team,Zinnia

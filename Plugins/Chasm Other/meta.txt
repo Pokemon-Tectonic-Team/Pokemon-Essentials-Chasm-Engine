@@ -1,3 +1,4 @@
 Name         = Chasm Other
+Requires     = Chasm Core
 Credits      = Essentials v19 Team,Zinnia,Divock
 Requires	 = Chasm Battle
