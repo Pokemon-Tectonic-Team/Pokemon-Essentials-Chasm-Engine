@@ -61,15 +61,15 @@ class PokeBattle_Battler
         @moves          = []
 
         # Boss stuff
-        @boss	= false
-        @bossStatus	= :NONE
+        @boss = false
+        @bossStatus = :NONE
         @bossStatusCount = 0
-        @empowered	= false
-        @empoweredTimer	= 0
-        @extraMovesPerTurn	= 0
+        @empowered = false
+        @empoweredTimer = 0
+        @extraMovesPerTurn = 0
         @indicesTargetedRoundBeforeLast = []
-        @indicesTargetedLastRound	= []
-        @indicesTargetedThisRound	= []
+        @indicesTargetedLastRound = []
+        @indicesTargetedThisRound = []
         @dmgMult = 1
         @dmgResist = 0
         @bossAI = nil

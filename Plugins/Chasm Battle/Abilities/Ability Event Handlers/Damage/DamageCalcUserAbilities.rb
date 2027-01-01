@@ -942,10 +942,10 @@ BattleHandlers::DamageCalcUserAbility.add(:DEBRISFIELD,
 
 BattleHandlers::DamageCalcUserAbility.add(:BLENDIN,
   proc { |ability, user, _target, _move, mults, _baseDmg, types, aiCheck|
-    if user.blendInType && types.include?(user.blendInType)
-      mults[:base_damage_multiplier] *= 13 / 10.0
-      user.aiLearnsAbility(ability) unless aiCheck
-    end
+      if user.blendInType && types.include?(user.blendInType)
+          mults[:base_damage_multiplier] *= 13 / 10.0
+          user.aiLearnsAbility(ability) unless aiCheck
+      end
   }
 )
 
