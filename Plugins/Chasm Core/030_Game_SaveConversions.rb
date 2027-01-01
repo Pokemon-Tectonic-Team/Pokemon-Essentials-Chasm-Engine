@@ -220,6 +220,7 @@ SaveData.register_conversion(:v19_convert_game_player) do
         game_player.sprite_size = [Game_Map::TILE_WIDTH, Game_Map::TILE_HEIGHT]
         game_player.pattern_surf ||= 0
         game_player.lock_pattern ||= false
+        game_player.move_speed_real = game_player.get_speed_from_speed_index(game_player.move_speed)
     end
 end
 
