@@ -223,7 +223,7 @@ class PokemonMapFactory
     def getTerrainTagFromCoords(mapid, x, y, countBridge = false)
         tile = getRealTilePos(mapid, x, y)
         return GameData::TerrainTag.get(:None) if !tile
-        return getTerrainTag(tile[0], tile[1], tile[2])
+        return getTerrainTag(tile[0], tile[1], tile[2], countBridge)
     end
 
     def areConnected?(mapID1, mapID2)
