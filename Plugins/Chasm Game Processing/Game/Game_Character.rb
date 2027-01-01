@@ -115,7 +115,7 @@ class Game_Character
     end
 
     def move_speed_real
-        self.move_speed = @move_speed unless @move_speed_real
+        self.move_speed_real = get_speed_from_speed_index(@move_speed) unless @move_speed_real
         ret = @move_speed_real
         ret *= 1.5 if cellBoosterActive? && @dependent_event
         return ret
