@@ -427,7 +427,7 @@ class SpeciesTest < Minitest::Test
     # Runs the block in an empty game folder with PBS/ and Data/, restoring the registered PBS
     # extensions afterwards
     def in_game_folder(&)
-        extensions = Compiler.class_variable_get(:@@pbs_extentions)
+        extensions = Compiler.instance_variable_get(:@pbs_extentions)
         saved = extensions.transform_values(&:dup)
         Dir.mktmpdir do |dir|
             Dir.chdir(dir) do

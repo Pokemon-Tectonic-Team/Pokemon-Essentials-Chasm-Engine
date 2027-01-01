@@ -1,3 +1,4 @@
 Name         = Chasm MasterDex
+Requires     = Chasm Core
 Credits      = Essentials v19 Team,Zinnia,Beta
 Requires	 = Chasm Graphics and UI

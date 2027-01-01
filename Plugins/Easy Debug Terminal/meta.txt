@@ -1,4 +1,5 @@
 Name      = Easy Debug Terminal
+Requires  = Chasm Core
 Version   = 1.0
 Credits   = ENLS
 Requires  = Chasm Graphics and UI

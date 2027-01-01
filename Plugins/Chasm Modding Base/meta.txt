@@ -1,4 +1,5 @@
 ﻿Name      = Chasm Modding Base
+Requires  = Chasm Core
 Requires  = Chasm Battle
 Requires  = Chasm Battle Frontier
 Requires  = Chasm Debug

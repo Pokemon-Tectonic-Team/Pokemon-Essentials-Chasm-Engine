@@ -141,6 +141,7 @@ module GameData
 
         # Yields all data in alphabetical order.
         def each
+            return enum_for(:each) unless block_given?
             keys = self::DATA.keys.sort { |a, b| self::DATA[a].id <=> self::DATA[b].id }
             keys.each { |key| yield self::DATA[key] }
         end

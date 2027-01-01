@@ -1,4 +1,5 @@
 Name         = Chasm PokEstate
+Requires     = Chasm Core
 Requires	 = Chasm Game Processing
 Credits      = Zinnia
 Scripts		 = PokEstateMain.rb

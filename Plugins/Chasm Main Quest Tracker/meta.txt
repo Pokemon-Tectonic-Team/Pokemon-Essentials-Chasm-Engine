@@ -1,2 +1,3 @@
 Name         = Chasm Main Quest Tracker
+Requires     = Chasm Core
 Credits      = Zinnia

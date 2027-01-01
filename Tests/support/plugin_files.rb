@@ -5,20 +5,21 @@ module PluginFiles
         RubyUtilities
         FileTests
         Intl_Messages
-        Input
-        PBDebug
         Errors
-        Validation
         Compiler
         PluginManager
-        EventSystem
-        SaveData
-        SaveData_Value
-        PictureEx
-        ScreenPosHelper
     ].freeze
 
     PLUGIN_FILES = [
+        "Chasm Core/003_EventSystem.rb",
+        "Chasm Core/009_Input.rb",
+        "Chasm Core/014_PBDebug.rb",
+        "Chasm Core/017_Validation.rb",
+        "Chasm Core/026_SaveData.rb",
+        "Chasm Core/027_SaveData_Value.rb",
+        "Chasm Core/044_PictureEx.rb",
+        "Chasm Core/046_ScreenPosHelper.rb",
+        "Chasm Core/053_Compiler.rb",
         "_Settings/GameSettings.rb",
         "Chasm Game Data/GameData.rb",
         "Chasm Game Data/AvatarConstants.rb",

@@ -1,4 +1,5 @@
 Name         = Chasm Graphics and UI
+Requires     = Chasm Core
 Credits      = Essentials v19 Team,Zinnia,Brickbat,MrPanda1,LunaFlare,AenaonDogsky,Mr. Gela,rainefall,Beta
 Requires	 = Chasm Game Data
 Requires	 = Chasm Game Processing
