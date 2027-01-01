@@ -652,24 +652,6 @@ BattleHandlers::DamageCalcUserAbility.add(:TERRITORIAL,
   }
 )
 
-BattleHandlers::DamageCalcUserAbility.add(:SOULREAD,
-  proc { |ability, user, target, _move, mults, _baseDmg, _types, aiCheck|
-      if target.lastMoveUsedOffType?
-          mults[:attack_multiplier] *= 2.0
-          user.aiLearnsAbility(ability) unless aiCheck
-      end
-  }
-)
-
-BattleHandlers::DamageCalcUserAbility.add(:DOUBLECHECK,
-  proc { |ability, user, target, _move, mults, _baseDmg, _types, aiCheck|
-      if target.tookDamage
-          mults[:base_damage_multiplier] *= 3 / 2.0
-          user.aiLearnsAbility(ability) unless aiCheck
-      end
-  }
-)
-
 BattleHandlers::DamageCalcUserAbility.add(:DRAGONSLAYER,
   proc { |ability, user, target, _move, mults, _baseDmg, _types, aiCheck|
       if target.hasType?(:DRAGON)
@@ -789,32 +771,12 @@ BattleHandlers::DamageCalcUserAbility.add(:PREEMINENCE,
   }
 )
 
-BattleHandlers::DamageCalcUserAbility.add(:LATEBLOOMER,
-  proc { |ability, user, target, _move, mults, _baseDmg, _types, aiCheck|
-      if user.pbSpeed < target.pbSpeed
-          mults[:base_damage_multiplier] *= 13 / 10.0
-          user.aiLearnsAbility(ability) unless aiCheck
-      end
-  }
-)
-
 BattleHandlers::DamageCalcUserAbility.add(:VANDAL,
   proc { |ability, user, target, _move, mults, _baseDmg, _types, aiCheck|
       if target.hasAnyItem?
           mults[:attack_multiplier] *= 13 / 10.0
           user.aiLearnsAbility(ability) unless aiCheck
       end
-  }
-)
-
-BattleHandlers::DamageCalcUserAbility.add(:TEAMPLAYER,
-  proc { |ability, user, _target, _move, mults, _baseDmg, _types, aiCheck|
-      allyCount = 0
-      user.eachAlly do |_b|
-          allyCount += 1
-      end
-      mults[:attack_multiplier] *= (1 + (0.25 * allyCount))
-      user.aiLearnsAbility(ability) unless aiCheck
   }
 )
 
@@ -978,6 +940,15 @@ BattleHandlers::DamageCalcUserAbility.add(:DEBRISFIELD,
   }
 )
 
+BattleHandlers::DamageCalcUserAbility.add(:BLENDIN,
+  proc { |ability, user, _target, _move, mults, _baseDmg, types, aiCheck|
+      if user.blendInType && types.include?(user.blendInType)
+          mults[:base_damage_multiplier] *= 13 / 10.0
+          user.aiLearnsAbility(ability) unless aiCheck
+      end
+  }
+)
+
 ############################################
 # Ability Code for cut or unused abilities
 ############################################
@@ -1049,5 +1020,43 @@ BattleHandlers::DamageCalcUserAbility.add(:TERRORIZE,
   proc { |ability, user, _target, _move, mults, _baseDmg, _types, aiCheck|
       mults[:base_damage_multiplier] *= 0.9
       user.aiLearnsAbility(ability) unless aiCheck
+  }
+)
+
+BattleHandlers::DamageCalcUserAbility.add(:LATEBLOOMER,
+  proc { |ability, user, target, _move, mults, _baseDmg, _types, aiCheck|
+      if user.pbSpeed < target.pbSpeed
+          mults[:base_damage_multiplier] *= 13 / 10.0
+          user.aiLearnsAbility(ability) unless aiCheck
+      end
+  }
+)
+
+BattleHandlers::DamageCalcUserAbility.add(:TEAMPLAYER,
+  proc { |ability, user, _target, _move, mults, _baseDmg, _types, aiCheck|
+      allyCount = 0
+      user.eachAlly do |_b|
+          allyCount += 1
+      end
+      mults[:attack_multiplier] *= (1 + (0.25 * allyCount))
+      user.aiLearnsAbility(ability) unless aiCheck
+  }
+)
+
+BattleHandlers::DamageCalcUserAbility.add(:SOULREAD,
+  proc { |ability, user, target, _move, mults, _baseDmg, _types, aiCheck|
+      if target.lastMoveUsedOffType?
+          mults[:attack_multiplier] *= 2.0
+          user.aiLearnsAbility(ability) unless aiCheck
+      end
+  }
+)
+
+BattleHandlers::DamageCalcUserAbility.add(:DOUBLECHECK,
+  proc { |ability, user, target, _move, mults, _baseDmg, _types, aiCheck|
+      if target.tookDamage
+          mults[:base_damage_multiplier] *= 3 / 2.0
+          user.aiLearnsAbility(ability) unless aiCheck
+      end
   }
 )
