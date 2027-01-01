@@ -97,7 +97,7 @@ class SpriteAnimation
         return if @_loop_animation.nil?
         @_loop_animation_index = 0
         fr = 20
-        if @_animation.name[/\[\s*(\d+?)\s*\]\s*$/]
+        if @_loop_animation.name[/\[\s*(\d+?)\s*\]\s*$/]
             fr = $~[1].to_i
         end
         @_loop_animation_frame_skip = Graphics.frame_rate / fr
