@@ -93,8 +93,8 @@ class Game_Character
     end
 
     def each_occupied_tile
-        for i in @x...(@x + @width)
-            for j in (@y - @height + 1)..@y
+        (@x...(@x + @width)).each do |i|
+            ((@y - @height + 1)..@y).each do |j|
                 yield i, j
             end
         end
@@ -148,7 +148,7 @@ class Game_Character
         # 4 => 64    # 1.6 seconds
         # 5 => 30    # 0.75 seconds
         # 6 => 0     # 0 seconds, i.e. continuous movement
-        self.move_frequency_real = (40 - val * 2) * (6 - val)
+        self.move_frequency_real = (40 - (val * 2)) * (6 - val)
     end
 
     def move_frequency_real
@@ -207,7 +207,6 @@ class Game_Character
         if @tile_id > 0 || @always_on_top || jumping?
             @bush_depth = 0
         else
-            deep_bush = regular_bush = false
             xbehind = @x + (if @direction == 4
                                 1
                             else
@@ -252,7 +251,7 @@ class Game_Character
             return false unless map.passable?(x, y, d, self)
             return false unless map.passable?(new_x, new_y, 10 - d, self)
         end
-        for event in map.events.values
+        map.events.each_value do |event|
             next if self == event
             next unless event.at_coordinate?(new_x, new_y)
             next if event.through
@@ -269,24 +268,24 @@ class Game_Character
         case dir
         when 2, 8   # Down, up
             y_diff = (dir == 8) ? @height - 1 : 0
-            for i in start_x...(start_x + @width)
+            (start_x...(start_x + @width)).each do |i|
                 return false unless passable?(i, start_y - y_diff, dir, strict)
             end
             return true
         when 4, 6   # Left, right
             x_diff = (dir == 6) ? @width - 1 : 0
-            for i in (start_y - @height + 1)..start_y
+            ((start_y - @height + 1)..start_y).each do |i|
                 return false unless passable?(start_x + x_diff, i, dir, strict)
             end
             return true
         when 1, 3   # Down diagonals
             # Treated as moving down first and then horizontally, because that
             # describes which tiles the character's feet touch
-            for i in start_x...(start_x + @width)
+            (start_x...(start_x + @width)).each do |i|
                 return false unless passable?(i, start_y, 2, strict)
             end
             x_diff = (dir == 3) ? @width - 1 : 0
-            for i in (start_y - @height + 1)..start_y
+            ((start_y - @height + 1)..start_y).each do |i|
                 return false unless passable?(start_x + x_diff, i + 1, dir + 3, strict)
             end
             return true
@@ -294,11 +293,11 @@ class Game_Character
             # Treated as moving horizontally first and then up, because that describes
             # which tiles the character's feet touch
             x_diff = (dir == 9) ? @width - 1 : 0
-            for i in (start_y - @height + 1)..start_y
+            ((start_y - @height + 1)..start_y).each do |i|
                 return false unless passable?(start_x + x_diff, i, dir - 3, strict)
             end
             x_offset = (dir == 9) ? 1 : -1
-            for i in start_x...(start_x + @width)
+            (start_x...(start_x + @width)).each do |i|
                 return false unless passable?(i + x_offset, start_y - @height + 1, 8, strict)
             end
             return true
@@ -335,7 +334,7 @@ class Game_Character
             else
                 jump_fraction = 0.5
             end
-            ret += @jump_peak * (4 * jump_fraction**2 - 1)
+            ret += @jump_peak * ((4 * (jump_fraction**2)) - 1)
         end
         return ret
     end
@@ -345,7 +344,7 @@ class Game_Character
         z = screen_y_ground
         if @tile_id > 0
             begin
-                return z + map.priorities[@tile_id] * 32
+                return z + (map.priorities[@tile_id] * 32)
             rescue StandardError
                 raise "Event's graphic is an out-of-range tile (event #{@id}, map #{map.map_id})"
             end
@@ -421,8 +420,8 @@ class Game_Character
     end
 
     def move_type_toward_player
-        sx = @x + @width / 2.0 - ($game_player.x + $game_player.width / 2.0)
-        sy = @y - @height / 2.0 - ($game_player.y - $game_player.height / 2.0)
+        sx = @x + (@width / 2.0) - ($game_player.x + ($game_player.width / 2.0))
+        sy = @y - (@height / 2.0) - ($game_player.y - ($game_player.height / 2.0))
         if sx.abs + sy.abs >= 20
             move_random
             return
@@ -477,7 +476,7 @@ class Game_Character
                 @move_route_index += 1
                 return
             end
-            if command.code >= 16 && command.code <= 26
+            if command.code.between?(16, 26)
                 case command.code
                 when 16 then turn_down
                 when 17 then turn_left
@@ -538,7 +537,7 @@ class Game_Character
             when 42 then @opacity = command.parameters[0]
             when 43 then @blend_type = command.parameters[0]
             when 44 then pbSEPlay(command.parameters[0])
-            when 45 then eval(command.parameters[0])
+            when 45 then eval(command.parameters[0]) # rubocop:disable Security/Eval -- runs the move route's own Script command
             end
             @move_route_index += 1
         end
@@ -640,7 +639,8 @@ class Game_Character
         end
     end
 
-    def moveLeft90 # anticlockwise
+    # anticlockwise
+    def moveLeft90
         case direction
         when 2 then move_right   # down
         when 4 then move_down    # left
@@ -649,7 +649,8 @@ class Game_Character
         end
     end
 
-    def moveRight90 # clockwise
+    # clockwise
+    def moveRight90
         case direction
         when 2 then move_left    # down
         when 4 then move_up      # left
@@ -683,7 +684,7 @@ class Game_Character
             dirs.push(0) if @y < @original_y + yrange
             dirs.push(3) if @y > @original_y - yrange
         end
-        return if dirs.length == 0
+        return if dirs.empty?
         case dirs[rand(dirs.length)]
         when 0 then move_down(false)
         when 1 then move_left(false)
@@ -701,11 +702,11 @@ class Game_Character
     end
 
     def move_toward_player
-        myXPos = @x + (@width - 1) / 2.0
-        playerXPos = ($game_player.x + ($game_player.width - 1) / 2.0)
+        myXPos = @x + ((@width - 1) / 2.0)
+        playerXPos = ($game_player.x + (($game_player.width - 1) / 2.0))
         xDifference = myXPos - playerXPos
-        myYPos = @y - (@height - 1) / 2.0
-        playerYPos = ($game_player.y - ($game_player.height - 1) / 2.0)
+        myYPos = @y - ((@height - 1) / 2.0)
+        playerYPos = ($game_player.y - (($game_player.height - 1) / 2.0))
         yDifference = myYPos - playerYPos
         abs_xDif = xDifference.abs
         abs_yDif = yDifference.abs
@@ -727,11 +728,11 @@ class Game_Character
     end
 
     def move_away_from_player
-        myXPos = @x + (@width - 1) / 2.0
-        playerXPos = ($game_player.x + ($game_player.width - 1) / 2.0)
+        myXPos = @x + ((@width - 1) / 2.0)
+        playerXPos = ($game_player.x + (($game_player.width - 1) / 2.0))
         xDifference = myXPos - playerXPos
-        myYPos = @y - (@height - 1) / 2.0
-        playerYPos = ($game_player.y - ($game_player.height - 1) / 2.0)
+        myYPos = @y - ((@height - 1) / 2.0)
+        playerYPos = ($game_player.y - (($game_player.height - 1) / 2.0))
         yDifference = myYPos - playerYPos
         abs_xDif = xDifference.abs
         abs_yDif = yDifference.abs
@@ -791,7 +792,7 @@ class Game_Character
         end
         @x += x_plus
         @y += y_plus
-        real_distance = Math.sqrt(x_plus * x_plus + y_plus * y_plus)
+        real_distance = Math.sqrt((x_plus * x_plus) + (y_plus * y_plus))
         distance = [1, real_distance].max
         @jump_peak = distance * Game_Map::TILE_HEIGHT * 3 / 8 # 3/4 of tile for ledge jumping
         @jump_distance = [x_plus.abs * Game_Map::REAL_RES_X, y_plus.abs * Game_Map::REAL_RES_Y].max
@@ -833,10 +834,10 @@ class Game_Character
         pbCheckEventTriggerAfterTurning if dir != oldDirection
     end
 
-    def turn_down;  turn_generic(2); end
-    def turn_left;  turn_generic(4); end
+    def turn_down; turn_generic(2); end
+    def turn_left; turn_generic(4); end
     def turn_right; turn_generic(6); end
-    def turn_up;    turn_generic(8); end
+    def turn_up; turn_generic(8); end
 
     def turn_right_90
         case @direction
@@ -879,8 +880,8 @@ class Game_Character
     end
 
     def turn_toward_player
-        sx = @x + @width / 2.0 - ($game_player.x + $game_player.width / 2.0)
-        sy = @y - @height / 2.0 - ($game_player.y - $game_player.height / 2.0)
+        sx = @x + (@width / 2.0) - ($game_player.x + ($game_player.width / 2.0))
+        sy = @y - (@height / 2.0) - ($game_player.y - ($game_player.height / 2.0))
         return if sx == 0 && sy == 0
         if sx.abs > sy.abs
             (sx > 0) ? turn_left : turn_right
@@ -890,8 +891,8 @@ class Game_Character
     end
 
     def turn_away_from_player
-        sx = @x + @width / 2.0 - ($game_player.x + $game_player.width / 2.0)
-        sy = @y - @height / 2.0 - ($game_player.y - $game_player.height / 2.0)
+        sx = @x + (@width / 2.0) - ($game_player.x + ($game_player.width / 2.0))
+        sy = @y - (@height / 2.0) - ($game_player.y - ($game_player.height / 2.0))
         return if sx == 0 && sy == 0
         if sx.abs > sy.abs
             (sx > 0) ? turn_right : turn_left
@@ -1068,7 +1069,7 @@ class Game_Character
         when 8 then move_up
         end
 
-        $PokemonMap.addMovedEvent(@id) if $PokemonMap
+        $PokemonMap&.addMovedEvent(@id)
 
         if old_x != @x || old_y != @y
             $game_player.lock
