@@ -215,6 +215,10 @@ Flags = HailSynergy
 Name = Bladebrained
 Description = Boosts the power of this Pokémon's slice moves by 30%. Slice moves ignore the target's modified Defense and Sp. Def.
 #-------------------------------
+[BLENDIN]
+Name = Blend In
+Description = This Pokémon's primary type becomes the type of the last used move on entry. Its moves of that type deal 30% more damage.
+#-------------------------------
 [BLINDING]
 Name = Blinding
 Description = After this Pokémon uses a light move, lowers each foe's Sp. Def.

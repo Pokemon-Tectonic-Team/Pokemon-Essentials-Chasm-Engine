@@ -1054,6 +1054,25 @@ BattleHandlers::AbilityOnSwitchIn.add(:TYPINGTROJAN,
   }
 )
 
+BattleHandlers::AbilityOnSwitchIn.add(:BLENDIN,
+  proc { |ability, battler, battle, aiCheck|
+      next 0 if aiCheck
+      lastMove = battle.lastMoveUsed
+      battler.blendInType = nil
+      if lastMove && lastMove != :STRUGGLE
+          moveType = GameData::Move.get(lastMove).type
+          unless GameData::Type.get(moveType).pseudo_type
+              battler.blendInType = moveType
+          end
+      end
+      battle.pbShowAbilitySplash(battler, ability)
+      battle.pbAnimation(:CONVERSION, battler, nil, 0)
+      battle.pbDisplay(_INTL("{1} is adapting to the environment!", battler.pbThis))
+      battle.pbHideAbilitySplash(battler)
+      battle.scene.pbRefresh
+  }
+)
+
 BattleHandlers::AbilityOnSwitchIn.add(:IONIZEDALLOY,
   proc { |ability, battler, battle, aiCheck|
       next 0 if aiCheck

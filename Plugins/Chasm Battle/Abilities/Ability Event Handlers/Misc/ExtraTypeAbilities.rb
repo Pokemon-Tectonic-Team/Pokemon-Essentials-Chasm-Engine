@@ -102,3 +102,12 @@ BattleHandlers::TypeCalcAbility.add(:TYPINGTROJAN,
         next types
     }
 )
+
+BattleHandlers::TypeCalcAbility.add(:BLENDIN,
+    proc { |ability, battler, types|
+        if battler.blendInType
+            types[0] = battler.blendInType
+        end
+        next types
+    }
+)

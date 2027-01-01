@@ -268,6 +268,7 @@ class PokeBattle_Battler
         @lastRoundMoveFailed   = false
         @movesUsed             = []
         @turnCount             = 0
+        @blendInType           = nil
 
         # Boss stuff
         @avatarPhase           = 1

@@ -14,6 +14,7 @@ class PokeBattle_Battler
     attr_accessor :damageState, :initialHP, :lastRoundHighestTypeModFromFoe
     attr_accessor :movesUsedThisTurn, :movesUsedLastTurn
     attr_accessor :ignoreChoiceLock
+    attr_accessor :blendInType
 
     # Avatar stuff
     attr_accessor :boss, :avatarPhase, :phaseTransitioning
