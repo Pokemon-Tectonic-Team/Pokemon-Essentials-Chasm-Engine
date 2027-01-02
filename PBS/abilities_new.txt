@@ -1540,6 +1540,10 @@ Name = Night Vision
 Description = During moonglow, this Pokémon is twice as likely to crit and its Speed is boosted by 50%.
 Flags = MoonglowSynergy
 #-------------------------------
+[NIMBLEGNASHER]
+Name = Nimble Gnasher
+Description = This Pokémon's Speed is doubled while using biting moves.
+#-------------------------------
 [NOBLEBLADE]
 Name = Noble Blade
 Description = This Pokémon deals no damage to a target while they are using a status move.

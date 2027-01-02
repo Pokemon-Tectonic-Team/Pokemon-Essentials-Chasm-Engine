@@ -338,6 +338,15 @@ BattleHandlers::AbilityOnSwitchIn.add(:SWIFTSTOMPS,
   }
 )
 
+BattleHandlers::AbilityOnSwitchIn.add(:NIMBLEGNASHER,
+  proc { |ability, battler, battle, aiCheck|
+      next 0 if aiCheck
+      battle.pbShowAbilitySplash(battler, ability)
+      battle.pbDisplay(_INTL("{1} is eager to take a bite!", battler.pbThis))
+      battle.pbHideAbilitySplash(battler)
+  }
+)
+
 BattleHandlers::AbilityOnSwitchIn.add(:BREAKTHROUGH,
   proc { |ability, battler, battle, aiCheck|
       next 0 if aiCheck

@@ -42,6 +42,17 @@ BattleHandlers::MoveSpeedModifierAbility.add(:SWIFTSTOMPS,
     }
 )
 
+BattleHandlers::MoveSpeedModifierAbility.add(:NIMBLEGNASHER,
+    proc { |ability, battler, move, _battle, mult, aiCheck|
+        next unless (aiCheck && move.nil?) || move.bitingMove?
+        if aiCheck
+            next mult * 2.0
+        else
+            battler.applyEffect(:MoveSpeedDoubled, ability)
+        end
+    }
+)
+
 BattleHandlers::MoveSpeedModifierAbility.add(:SHARPSHOOTER,
     proc { |ability, battler, move, _battle, mult, aiCheck|
         next unless (aiCheck && move.nil?) || move.canRandomCrit?
