@@ -54,7 +54,7 @@ def pbMountBike
     end
     map_metadata = GameData::MapMetadata.try_get($game_map.map_id)
     bike_anim = !(map_metadata && map_metadata.always_bicycle)
-    $PokemonTemp.dependentEvents.refresh_sprite(bike_anim)
+    refreshFollow(true)
 end
 
 def pbDismountBike
@@ -62,6 +62,6 @@ def pbDismountBike
     $PokemonGlobal.bicycle = false
     pbUpdateVehicle
     $game_map.autoplayAsCue if $Options.bike_bgm == 0
-    $PokemonTemp.dependentEvents.refresh_sprite(true)
+    refreshFollow(true)
 end
   
